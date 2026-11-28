@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.24.1', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.25.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -177,7 +177,8 @@
       return '<label class="rp-med"><span>' + rot + '</span><input type="number" step="10" data-path="' + path + '" data-tipo="num" value="' + Math.round(getPath(s, path)) + '"><i>mm</i></label>';
     }
     var h = '<div class="rp-grupo">' + medida('L', 'L') + '<b class="rp-x">×</b>' + medida('P', 'D') + '<b class="rp-x">×</b>' + medida('A', 'H') + '</div>';
-    h += '<div class="rp-grupo"><span class="rp-rot">colunas</span><span class="passo"><button data-act="rpCol:-1" title="Tirar coluna">−</button><span>' + s.colunas.length + '</span><button data-act="rpCol:1" title="Pôr coluna">+</button></span></div>';
+    h += '<div class="rp-grupo"><span class="rp-rot">divisórias</span><span class="passo"><button data-act="rpCol:-1" title="Tirar uma divisória (uma coluna a menos, mesma largura total)">−</button><span>' + Math.max(0, s.colunas.length - 1) + '</span><button data-act="rpCol:1" title="Pôr uma divisória (uma coluna a mais, mesma largura total)">+</button></span></div>';
+    h += '<div class="rp-grupo rp-mods"><span class="rp-rot">+ módulo</span>' + ['portas', 'gavetas', 'nicho', 'basculante'].filter(function (t) { return !E.SECOES_POR_TIPO[s.tipo] || E.SECOES_POR_TIPO[s.tipo].indexOf(t) >= 0; }).map(function (t) { return '<button class="rp-mod" data-act="rpMod:' + t + '" title="Acrescenta um módulo de ' + t + ' no fim (o móvel cresce)">' + (IC[t] || IC_MOD[t] || '') + '</button>'; }).join('') + '<button class="rp-mod tirar" data-act="rpModTirar" title="Tira o módulo selecionado (o móvel diminui)">−</button></div>';
     if (c && sc) {
       var permR = E.SECOES_POR_TIPO[s.tipo] || ['portas', 'gavetas', 'nicho', 'correr', 'basculante'];
       var tipos = [['portas', 'portas'], ['gavetas', 'gavetas'], ['basculante', 'basculante'], ['nicho', 'nicho'], ['correr', 'correr']].filter(function (t) { return permR.indexOf(t[0]) >= 0; }).slice(0, 4);
@@ -744,6 +745,7 @@
       h += '<button class="card-op' + (sec.tipo === k ? ' ativo' : '') + '" data-act="secTipo:' + k + '">' + (IC[k] || IC['sec_' + k] || '') + '<span>' + E.TIPOS_SECAO[k] + '</span></button>';
     });
     h += '</div>';
+    h += '<div class="linha-botoes"><button class="botao pequeno" data-act="secTodas">Aplicar "' + esc((E.TIPOS_SECAO[sec.tipo] || '').toLowerCase()) + '" em todas as colunas</button></div>';
     if (permitidas) h += '<p class="ver-todas"><button class="link" data-act="todasFaixas">' + (st.todasFaixas ? 'mostrar só as que fazem sentido aqui' : 'ver todas as opções') + '</button></p>';
     h += opcoesSecao(sec);
     h += '</div></div>';
@@ -1103,6 +1105,44 @@
         if (cm.tipos.indexOf(s.tipo) < 0) { st.spec = E.aplicarTipo(Object.assign(s, { ambiente: cm.ambiente }), cm.tipos[0]); st.spec.nome = E.TIPOS[cm.tipos[0]].nome; st.sel = { col: 0, secao: 0 }; }
         else s.ambiente = cm.ambiente;
         st.spec.comodo = p[1]; st.spec.ambiente = cm.ambiente;
+        break;
+      }
+      case 'secTodas': {
+        // a mesma faixa (na mesma altura) de todas as colunas recebe o tipo desta
+        var orig = secSel(), vmO = (st.modelo.vaos || []).filter(function (v) { return v.colunas.some(function (c) { return c.idx === st.sel.col; }); })[0];
+        var smO = vmO && vmO.secoes.filter(function (x) { return x.idx === st.sel.secao; })[0];
+        var n0 = 0;
+        s.colunas.forEach(function (c, ci) {
+          if (ci === st.sel.col) return;
+          var vmC = (st.modelo.vaos || []).filter(function (v) { return v.colunas.some(function (cc) { return cc.idx === ci; }); })[0];
+          var alvoK = -1;
+          (vmC ? vmC.secoes : []).forEach(function (sc) { if (smO && Math.abs(sc.z0 - smO.z0) < 40 && Math.abs(sc.z1 - smO.z1) < 40) alvoK = sc.idx; });
+          if (alvoK < 0 && c.secoes.length === 1 && colSel().secoes.length === 1) alvoK = 0;
+          if (alvoK >= 0) { var cp = JSON.parse(JSON.stringify(orig)); cp.altura = c.secoes[alvoK].altura; c.secoes[alvoK] = cp; n0++; }
+        });
+        toast(n0 ? '"' + (E.TIPOS_SECAO[orig.tipo] || '').toLowerCase() + '" em ' + (n0 + 1) + ' colunas' : 'Nenhuma outra coluna tem uma faixa na mesma altura');
+        break;
+      }
+      case 'rpMod': {
+        // criar por módulos: o móvel cresce com cada módulo novo
+        var larg = { portas: 450, gavetas: 450, nicho: 400, basculante: 600, correr: 900 }[p[1]] || 450;
+        var secN = E.novaSecao(p[1], { prateleiras: 2 });
+        if (p[1] === 'gavetas') secN.itens = E.itensGaveta(3);
+        s.colunas.forEach(function (cc, k2) { if (!cc.largura) cc.largura = Math.round((st.modelo.colunas[k2] || {}).larg || 450); });
+        s.colunas.push(E.novaColuna(larg, [secN]));
+        s.L = Math.round(s.L + larg);
+        st.sel = { col: s.colunas.length - 1, secao: 0 };
+        toast('Módulo de ' + (E.TIPOS_SECAO[p[1]] || p[1]).toLowerCase() + ' com ' + (larg / 10) + ' cm · móvel com ' + (s.L / 1000).toFixed(2).replace('.', ',') + ' m');
+        break;
+      }
+      case 'rpModTirar': {
+        if (s.colunas.length < 2) break;
+        var lgT = Math.round((st.modelo.colunas[st.sel.col] || {}).larg || 0);
+        s.colunas.forEach(function (cc, k2) { if (!cc.largura) cc.largura = Math.round((st.modelo.colunas[k2] || {}).larg || 450); });
+        s.colunas.splice(st.sel.col, 1);
+        s.L = Math.max(300, s.L - lgT);
+        st.sel = { col: Math.max(0, st.sel.col - 1), secao: 0 };
+        toast('Módulo tirado · móvel com ' + (s.L / 1000).toFixed(2).replace('.', ',') + ' m');
         break;
       }
       case 'todasFaixas': st.todasFaixas = !st.todasFaixas; renderPainel(); return;
@@ -1467,6 +1507,28 @@
   }
 
   // ---------------------------------------------------------------- Ruby -> JS
+  // ---------------------------------------------------------------- arrastar divisões entre colunas
+  (function () {
+    var arr = null, quadro = 0;
+    document.addEventListener('pointerdown', function (ev) {
+      var g = ev.target.closest && ev.target.closest('svg.frontal g.divisa');
+      if (!g) return;
+      ev.preventDefault();
+      var svg = g.ownerSVGElement, k = +g.getAttribute('data-k'), cols = st.modelo.colunas;
+      arr = { k: k, x: ev.clientX, esc: svg.getScreenCTM().a, a: cols[k].larg, b: cols[k + 1].larg };
+      st.spec.colunas.forEach(function (cc, i) { if (!cc.largura) cc.largura = Math.round(cols[i].larg); });
+    }, true);
+    document.addEventListener('pointermove', function (ev) {
+      if (!arr) return;
+      var d = (ev.clientX - arr.x) / arr.esc, min = 150;
+      var na = Math.round(Math.max(min, Math.min(arr.a + arr.b - min, arr.a + d)) / 5) * 5;
+      st.spec.colunas[arr.k].largura = na;
+      st.spec.colunas[arr.k + 1].largura = Math.round(arr.a + arr.b - na);
+      if (!quadro) quadro = requestAnimationFrame(function () { quadro = 0; atualizar(true); });
+    });
+    document.addEventListener('pointerup', function () { if (arr) { arr = null; atualizar(); } });
+  })();
+
   // ---------------------------------------------------------------- prévia 3D: girar, abrir e editar
   st.cam = { az: 31.8, el: 27.7 };
   st.abertos = {};

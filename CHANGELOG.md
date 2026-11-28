@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.25.0
+- "Aplicar em todas as colunas": escolheu basculante (ou outro) numa faixa, um clique passa para a mesma faixa de todas as colunas
+- Arraste a divisão entre duas colunas direto na vista frontal para mudar a largura; a largura de cada coluna aparece embaixo do desenho
+- Divisórias com − e + na barra rápida (mesma largura total)
+- Criar por módulos: + portas, + gavetas, + nicho ou + basculante acrescenta um módulo no fim e o móvel cresce; "−" tira o módulo selecionado e o móvel diminui
+
 ## 1.24.1
 - Cada móvel mostra só as faixas que fazem sentido (aéreo: porta, basculante, nicho, correr, coifa/depurador, micro-ondas); "ver todas as opções" libera o resto
 - Cabideiro e interior por módulos só no guarda-roupa (e no closet/personalizado); a barra rápida também segue o tipo do móvel

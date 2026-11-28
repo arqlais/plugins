@@ -616,3 +616,14 @@ body.dicas .cab-etapa > p { display: block; }
 
 .prat-alturas .prat-item input { width: 58px !important; border: 0 !important; padding: 2px 0 !important; background: transparent !important; }
 .prat-alturas > label { display: block; line-height: 1.3; }
+
+/* divisões arrastáveis e larguras */
+.desenho g.divisa { cursor: ew-resize; }
+.desenho g.divisa .pega { fill: #fff; stroke: var(--rose-ink); stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: .85; }
+.desenho g.divisa:hover .pega { fill: var(--rose); }
+.desenho .larg-col { fill: var(--rose-ink); font-weight: 600; }
+.rp-mods { gap: 4px; }
+.rp-mod { border: 1px solid var(--linha); background: #fff; border-radius: 10px; width: 32px; height: 30px; display: grid; place-items: center; padding: 0; color: var(--texto-2); }
+.rp-mod svg { width: 18px; height: 18px; }
+.rp-mod:hover { border-color: var(--rose); color: var(--texto); }
+.rp-mod.tirar { font-size: 16px; color: var(--rose-ink); }

@@ -304,6 +304,19 @@
       });
     }
 
+    // alças para arrastar as divisões entre colunas (muda a largura das duas vizinhas)
+    if (opts.clicavel && (M.colunas || []).length > 1) {
+      M.colunas.forEach(function (c, k) {
+        if (k === M.colunas.length - 1) return;
+        var xd = c.x1, hw = Math.max(fs * 0.9, 18);
+        s.push('<g class="divisa" data-k="' + k + '"><rect x="' + n1(+X(xd) - hw / 2) + '" y="' + Y(d.zTop) + '" width="' + n1(hw) + '" height="' + n1(d.zTop - d.z0) + '" fill="transparent"/>' +
+          '<rect class="pega" x="' + n1(+X(xd) - fs * 0.22) + '" y="' + Y(d.z0 + (d.zTop - d.z0) / 2 + fs * 1.4) + '" width="' + n1(fs * 0.44) + '" height="' + n1(fs * 2.8) + '" rx="' + n1(fs * 0.22) + '"/></g>');
+      });
+      // largura de cada coluna, embaixo do desenho
+      M.colunas.forEach(function (c) {
+        s.push('<text class="larg-col" x="' + X((c.x0 + c.x1) / 2) + '" y="' + n1(+Y(0) + fs * 2.9) + '" font-size="' + n1(fs * 0.62) + '" text-anchor="middle">' + Math.round(c.x1 - c.x0) + '</text>');
+      });
+    }
     // rótulo e cotas
     if (!(completo && M.cuba)) s.push('<text class="rotulo" x="' + X(xMin) + '" y="' + n1(Y(topoZ) - fs * (M.cuba ? 2.2 : 1)) + '" font-size="' + n1(fs * 0.9) + '">' + esc(opts.rotulo || 'Frente 1') + '</text>');
     var yC = Y(0) + fs * 1.3;
