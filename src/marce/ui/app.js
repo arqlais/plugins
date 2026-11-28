@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.25.1', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.26.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -1288,7 +1288,13 @@
         var sc = secSel(); var t = p[1];
         var nova = E.novaSecao(t, { altura: sc.altura });
         if (t === 'portas') nova.prateleiras = colSel().secoes.length > 1 ? 1 : pratComum();
-        if (t === 'gavetas') nova.itens = E.itensGaveta(colSel().secoes.length > 1 ? 2 : 3);
+        if (t === 'gavetas') {
+          // quantas gavetas cabem com caixa útil decente (frente de ~15 cm ou mais)
+          var vmG = (st.modelo.vaos || []).filter(function (v) { return v.colunas.some(function (c) { return c.idx === st.sel.col; }); })[0];
+          var smG = vmG && vmG.secoes.filter(function (x) { return x.idx === st.sel.secao; })[0];
+          var nG0 = smG ? Math.max(1, Math.min(4, Math.floor(smG.alt / 170))) : (colSel().secoes.length > 1 ? 2 : 3);
+          nova.itens = E.itensGaveta(nG0);
+        }
         if (t === 'temperos' && !colSel().largura) colSel().largura = 250;
         if (t === 'lixeira' && !colSel().largura) colSel().largura = 400;
         if (t === 'geladeira') { aplicarGeladeira(colSel(), GELADEIRAS.padrao); break; }

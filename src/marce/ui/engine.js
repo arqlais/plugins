@@ -709,10 +709,28 @@
     var nV = grupos.length;
     var divs = [];
     var vaosM = [];
+    // Divisória dupla (dica de marcenaria): entre um vão com corrediças (gavetas, aramados) e um vão com
+    // prateleiras/dobradiças, uma chapa recebe os parafusos da corrediça e a outra os da prateleira e da
+    // dobradiça (numa chapa só, os parafusos dos dois lados se encontram)
+    function temCorredica(gr) {
+      return spec.colunas[gr[0]].secoes.some(function (sc) { return ['gavetas', 'temperos', 'lixeira', 'fruteira'].indexOf(sc.tipo) >= 0 || (Array.isArray(sc.interno) && sc.interno.some(function (m) { return m.tipo === 'gavetas'; })); });
+    }
+    function temParafusoOutro(gr) {
+      return spec.colunas[gr[0]].secoes.some(function (sc) { return ['portas', 'nicho', 'basculante', 'arco', 'forno', 'micro', 'correr'].indexOf(sc.tipo) >= 0; });
+    }
+    var duplaDir = grupos.map(function (gr, k) {
+      if (k === grupos.length - 1 || spec.divisoriaDupla === false) return 0;
+      var a = grupos[k], b = grupos[k + 1];
+      if (temCorredica(a) && !temCorredica(b) && temParafusoOutro(b)) return 1;   // a 2ª chapa fica do lado de b
+      if (temCorredica(b) && !temCorredica(a) && temParafusoOutro(a)) return -1;  // a 2ª chapa fica do lado de a
+      return 0;
+    });
     grupos.forEach(function (gr, vi) {
       var x0 = xs[gr[0]], x1 = xs[gr[gr.length - 1] + 1];
       var il = vi === 0 ? T : x0 + T / 2;
       var ir = vi === nV - 1 ? L - T : x1 - T / 2;
+      if (vi > 0 && duplaDir[vi - 1] === 1) il += T;
+      if (duplaDir[vi] === -1) ir -= T;
       if (vi > 0) divs.push(x0);
       var col0 = spec.colunas[gr[0]];
       var vm = { idx: vi, x0: x0, x1: x1, il: il, ir: ir, larg: x1 - x0, largInt: ir - il,
@@ -826,10 +844,22 @@
       fab.chapa({ nome: 'Divisória', grupo: 'caixa', mat: matInt, eixoEsp: 'x',
         x: xc - T / 2, y: 0, z: z0 + T, dx: T, dy: Dc, dz: Hc - 2 * T, veio: 'z', fitas: ['z'],
         obs: adjCuba ? 'Recorte p/ cuba (2 cm de folga)' : '' });
+      if (duplaDir[k]) {
+        fab.chapa({ nome: 'Divisória (2ª chapa)', grupo: 'caixa', mat: matInt, eixoEsp: 'x',
+          x: duplaDir[k] === 1 ? xc + T / 2 : xc - 3 * T / 2, y: 0, z: z0 + T, dx: T, dy: Dc, dz: Hc - 2 * T, veio: 'z', fitas: ['z'],
+          obs: 'Divisória dupla: uma chapa para as corrediças, outra para prateleiras e dobradiças' });
+        cont.divDuplas = (cont.divDuplas || 0) + 1;
+      }
     });
+    if (cont.divDuplas) info('Divisória dupla em ' + cont.divDuplas + ' lugar(es), ao lado das gavetas: uma chapa recebe as corrediças e a outra as prateleiras e dobradiças (os parafusos não se encontram).');
 
     // Fundo (o vão livre das pernas fica sem fundo; leva uma travessa de fundo no alto que trava o móvel)
     function vaoLivre(vm) { return vm.secoes[0] && vm.secoes[0].cfg && vm.secoes[0].cfg.tipo === 'livre'; }
+    // módulo da cuba sem fundo: travessa de fundo no alto (estrutura), deixando sifão e registros livres
+    vaosM.forEach(function (vm) {
+      if (!vm.cuba || (spec.cuba && spec.cuba.fundo === 'furo')) return;
+      fab.chapa({ nome: 'Travessa de fundo', grupo: 'caixa', mat: matInt, eixoEsp: 'y', x: vm.il, y: Dc - T, z: zTop - T - 100, dx: vm.largInt, dy: T, dz: 100, veio: 'x', fitas: ['x'], vao: vm.idx, obs: 'Estrutura do módulo da cuba (sem fundo): trava o esquadro' });
+    });
     vaosM.forEach(function (vm) {
       if (!vaoLivre(vm)) return;
       var hT2 = Math.min(250, Math.max(120, (zTop - z0) * 0.3));
@@ -1088,7 +1118,7 @@
         // bloco do fabricante (.skp): encaixado pelo caneco no furo da porta (o Ruby acha o caneco no bloco);
         // se não der, ficam o caneco, a base e o braço desenhados abaixo
         var troca = bibDob && !spec.leve ? bibDob.id : null;
-        fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: xc, y: yBack - 11, z: zz - 17.5, dx: 35, dy: 12.5, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
+        fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: xc, y: yBack - 11, z: zz - 17.5, dx: 35, dy: 11, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
           biblio: troca ? { id: bibDob.id, modo: 'dobradica', alvo: { x: r1(xc + 17.5), y: yBack, z: r1(zz) }, sinal: lado === 'esq' ? -1 : 1 } : null }, r0));
         if (spec.leve) continue;
         var eB = 10; // base (calço) saindo 10 mm da lateral
@@ -1599,7 +1629,9 @@
           var lenC = compCorredica(profUtil - yBox - 10);
           if (!lenC) erro(rot + ': profundidade útil (' + fmtMm(profUtil - yBox) + ') não comporta corrediça (mínimo 250 mm).', ref);
           var bx0 = vm.il + clear, bx1 = vm.ir - clear, bW = bx1 - bx0;
-          if (vm.largInt < 300) aviso(rot + ': gaveta com ' + fmtCm(vm.largInt) + ' de vão interno não é recomendada (mínimo 30 cm). Por quê: a corrediça ocupa 2,5 cm e as laterais da caixa mais 3 cm, sobrando só ' + fmtCm(Math.max(0, vm.largInt - 25 - 2 * Tg)) + ' por dentro: não cabe talher nem utensílio e a gaveta fica instável. Para vãos de 15 a 30 cm use porta-temperos (aramado de correr) ou nicho.', ref);
+          // gaveta inviável: o projeto "fecha", mas por dentro não cabe nada (dica de marcenaria)
+          if (bW - 2 * Tg < 200) erro(rot + ': a caixa da gaveta fica com só ' + fmtCm(Math.max(0, bW - 2 * Tg)) + ' de largura útil por dentro. Por quê: no projeto parece viável, mas na obra a gaveta fica minúscula e não serve para o cliente. Use porta-temperos, nicho ou junte com a coluna ao lado (mínimo 20 cm úteis).', ref);
+          else if (vm.largInt < 300) aviso(rot + ': gaveta com ' + fmtCm(vm.largInt) + ' de vão interno não é recomendada (mínimo 30 cm). Por quê: a corrediça ocupa 2,5 cm e as laterais da caixa mais 3 cm, sobrando só ' + fmtCm(Math.max(0, vm.largInt - 25 - 2 * Tg)) + ' por dentro: não cabe talher nem utensílio e a gaveta fica instável. Para vãos de 15 a 30 cm use porta-temperos (aramado de correr) ou nicho.', ref);
           if (vm.largInt > 900) aviso(rot + ': gaveta com ' + fmtCm(vm.largInt) + ' de vão interno passa do recomendado (até 90 cm). Por quê: o fundo de 6 mm enverga com o peso e as corrediças comuns (até 35 kg) ficam no limite. Use fundo de 15 mm, corrediça reforçada (45 kg ou mais) ou divida em duas colunas.', ref);
           if (vm.cuba) aviso(rot + ': gavetas no módulo da cuba precisam de recorte em "U" para o sifão — confirme com o marceneiro.', ref);
           var zf = reg.z0, fz = [];
@@ -1626,7 +1658,7 @@
             var zBox = Math.max(f0 + (cavaTrav && k3 > 0 ? (oculta ? 32 : 21) : 20), sm.ib + 12);
             var lim = k3 === nG - 1 ? itCorre - folgaTopoCorre : fz[k3 + 1][0] - (cavaTrav ? 25 : -8);
             var hb = Math.min(fh - 40, lim - zBox);
-            if (hb < 60) { aviso(rot + ': ' + nomeG.toLowerCase() + ' com caixa de só ' + fmtMm(hb) + ' de altura. Por quê: abaixo de 6 cm a gaveta não guarda quase nada (talher deitado já pede uns 6 cm). Aumente a frente ou use menos gavetas na coluna.', ref); hb = Math.max(hb, 40); }
+            if (hb < 70) { erro(rot + ': ' + nomeG.toLowerCase() + ' com caixa de só ' + fmtMm(hb) + ' de altura útil. Por quê: no projeto parece viável, mas abaixo de 7 cm não cabe talher deitado nem pano de prato e a gaveta fica sem uso. Aumente a frente ou use menos gavetas na coluna.', ref); hb = Math.max(hb, 40); }
             var obsG = nomeG + (vm.cuba ? ' · recorte p/ sifão' : '');
             var hI = 80, temInterna = it3.tipo === 'interna' && hb - hI - 25 >= 100;
             if (it3.tipo === 'interna' && !temInterna) aviso(rot + ': o gavetão não tem altura para gaveta interna (precisa de ~' + fmtCm(hI + 25 + 100 + 40) + ' de frente).', ref);
@@ -1776,7 +1808,8 @@
                 fab.objeto(Object.assign({ nome: 'Borda do cesto', x: cx0 + 5, y: cy0, z: zc2 + 5, dx: cW - 10, dy: 5, dz: bordaC }, rT));
                 fab.objeto(Object.assign({ nome: 'Borda do cesto', x: cx0 + 5, y: cy1 - 5, z: zc2 + 5, dx: cW - 10, dy: 5, dz: bordaC }, rT));
               }
-              if (cfg.tipo === 'temperos') { cont.temperos++; if (vm.largInt > 350) dica(rot + ': porta-temperos costuma ter 15–30 cm de largura.', ref); if (vm.largInt < 120) aviso(rot + ': porta-temperos com ' + fmtCm(vm.largInt) + ' interno é estreito demais.', ref); }
+              if (cfg.tipo === 'temperos') { cont.temperos++; if (vm.largInt > 350) dica(rot + ': porta-temperos costuma ter 15–30 cm de largura.', ref); if (vm.largInt < 150) erro(rot + ': porta-temperos com ' + fmtCm(vm.largInt) + ' de vão interno. Por quê: tirando corrediças e o aramado, sobra menos que um frasco de tempero (~5 cm); use no mínimo 15 cm (ideal 20 cm).', ref); else if (vm.largInt < 200) aviso(rot + ': porta-temperos com ' + fmtCm(vm.largInt) + ' de vão: cabe só uma fila de frascos pequenos (ideal 20 cm).', ref);
+                var alturaNivel = vaoLiv / nc - 20; if (alturaNivel < 110) aviso(rot + ': com ' + nc + ' cestos, cada nível fica com ' + fmtCm(alturaNivel) + ' de altura para os frascos. Por quê: frasco de tempero tem 10–12 cm; tire um cesto.', ref); }
               else cont.fruteiras++;
               R.elementos.push({ tipo: cfg.tipo, nome: nomeA, col: colIdx0, frenteW: regW, frenteH: regH, cestos: nc, corredica: lenA,
                 texto: nc + ' cesto(s) aramado(s) cromado(s); corrediça de extração total de ' + lenA + ' mm, montada no fundo/lateral.' + (cfg.tipo === 'temperos' ? ' Frasco de até ~' + Math.round(vaoLiv / nc - 20) + ' mm de altura por nível.' : '') });

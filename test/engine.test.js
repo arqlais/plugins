@@ -610,3 +610,21 @@ test('vãos de eletros: lava-louças e fogão até o piso sem base, cooktop, dep
   const ma = E.calcular(a);
   assert.ok(ma.pecas.some((p) => p.nome === 'Coifa embutida') && !ma.pecas.some((p) => /^Duto/.test(p.nome)), 'depurador sem duto');
 });
+
+test('dicas da marcenaria: divisória dupla ao lado de gavetas, cuba sem fundo com travessa, gaveta e porta-temperos inviáveis', () => {
+  const s = E.specPadrao('balcao');
+  const m = E.calcular(s);
+  const duplas = m.pecas.filter((p) => p.nome === 'Divisória (2ª chapa)');
+  assert.ok(duplas.length > 0, 'divisória dupla entre gavetas e portas');
+  assert.ok(m.pecas.some((p) => p.nome === 'Contrafrente') && m.pecas.some((p) => p.nome === 'Frente gaveta'), 'gaveta com frente visível e contrafrente');
+  assert.ok(m.pecas.filter((p) => p.nome === 'Contrafrente').every((p) => p.mat === 'gaveta'), 'caixa da gaveta no MDF da gaveta (branco), não no de cor');
+  const c = E.specPadrao('balcao'); c.cuba.ativa = true; c.cuba.centro = 900;
+  const mc = E.calcular(c);
+  const vc = mc.vaos.find((v) => v.cuba);
+  assert.ok(!mc.pecas.some((p) => p.grupo === 'fundo' && p.x < vc.ir && p.x + p.dx > vc.il), 'sem fundo sob a pia');
+  assert.ok(mc.pecas.some((p) => p.nome === 'Travessa de fundo' && p.vao === vc.idx), 'travessa estrutural no lugar do fundo');
+  const g = E.specPadrao('balcao'); g.colunas = [E.novaColuna(250, [E.novaSecao('gavetas')]), E.novaColuna(null, [E.novaSecao('portas')])];
+  assert.ok(E.calcular(g).avisos.some((a) => a.nivel === 'erro' && /largura útil/.test(a.msg)), 'gaveta estreita demais vira erro');
+  const t = E.specPadrao('balcao'); t.colunas = [E.novaColuna(160, [E.novaSecao('temperos')]), E.novaColuna(null, [E.novaSecao('portas')])];
+  assert.ok(E.calcular(t).avisos.some((a) => a.nivel === 'erro' && /porta-temperos/.test(a.msg)), 'porta-temperos estreito vira erro');
+});

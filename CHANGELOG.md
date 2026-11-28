@@ -1,5 +1,13 @@
 # Novidades da planê.mob
 
+## 1.26.0
+- Regras de quem faz marcenaria:
+- Divisória dupla ao lado de gavetas: uma chapa recebe as corrediças e a outra as prateleiras e dobradiças (os parafusos não se encontram)
+- Debaixo da pia não há fundo: o módulo da cuba leva só uma travessa estrutural atrás
+- Gaveta que "fecha" no projeto mas fica minúscula na obra agora é erro (menos de 20 cm úteis de largura ou 7 cm de altura de caixa), com a explicação
+- Porta-temperos estreito demais é erro (menos de 15 cm de vão) e há aviso quando o nível não comporta o frasco
+- Ao trocar uma faixa para gavetas, a quantidade sai pela altura (sem gaveta rasa demais)
+
 ## 1.25.1
 - Base conforme o móvel: aéreo é sempre suspenso (só a altura do piso); gabinete, criado-mudo e rack também podem ser suspensos
 - Correção: coluna de portas de correr não se junta mais com a coluna de portas ao lado (as portas ficavam sem divisória para a dobradiça)

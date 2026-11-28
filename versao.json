@@ -1,11 +1,13 @@
 {
-  "versao": "1.25.1",
+  "versao": "1.26.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "6e651b37932665e9f4ec8bfd749282f51781ce3f43e7eacaa9162b4990afb950",
+  "sha256": "314c62117ec2fb6ed06faf1de43428d7ddac4eef674ddbe1953b268d59650c6d",
   "notas": [
-    "Base conforme o móvel: aéreo é sempre suspenso (só a altura do piso); gabinete, criado-mudo e rack também podem ser suspensos",
-    "Correção: coluna de portas de correr não se junta mais com a coluna de portas ao lado (as portas ficavam sem divisória para a dobradiça)",
-    "Prateleira de até 1,20 m (portas em par) e porta até 2,45 m viram dica com a recomendação, em vez de aviso; acima disso continua aviso",
-    "Base e topo mais longos que a chapa já saem divididos com emenda sobre uma divisória"
+    "Regras de quem faz marcenaria:",
+    "Divisória dupla ao lado de gavetas: uma chapa recebe as corrediças e a outra as prateleiras e dobradiças (os parafusos não se encontram)",
+    "Debaixo da pia não há fundo: o módulo da cuba leva só uma travessa estrutural atrás",
+    "Gaveta que \"fecha\" no projeto mas fica minúscula na obra agora é erro (menos de 20 cm úteis de largura ou 7 cm de altura de caixa), com a explicação",
+    "Porta-temperos estreito demais é erro (menos de 15 cm de vão) e há aviso quando o nível não comporta o frasco",
+    "Ao trocar uma faixa para gavetas, a quantidade sai pela altura (sem gaveta rasa demais)"
   ]
 }
