@@ -14,6 +14,8 @@ function cenarios() {
   Object.keys(E.TIPOS).forEach((t) => lista.push([t, E.specPadrao(t)]));
   { const g = E.specPadrao('gabinete'); g.colunas[1].secoes = [E.novaSecao('tulha')]; lista.push(['tulha gabinete', g]); }
   { const r = E.specPadrao('roupeiro'); r.colunas[0].secoes[0].interno = [{ tipo: 'gavetas', qtd: 2 }, { tipo: 'calceiro' }, { tipo: 'prateleiras' }]; lista.push(['calceiro roupeiro', r]); }
+  { const r = E.specPadrao('roupeiro'); r.colunas[1].secoes[0].interno = [{ tipo: 'sapDesl', qtd: 3 }, { tipo: 'cabideiro', uso: 'medio' }]; r.rodaTeto = { ativo: true, altura: 150, recuo: 100 }; r.puxador.tipo = 'recorte'; r.puxador.recorte = 'triangulo'; lista.push(['sapateira deslizante + fechamento recuado', r]); }
+  { const c = E.specPadrao('criado'); c.cantos = { ativo: true, raio: 20 }; lista.push(['criado com nicho', c]); }
   ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
     ['canto', 'oval', 'quadrado', 'rasgo'].forEach((r) => { const s = E.specPadrao(tp); s.puxador.tipo = 'recorte'; s.puxador.recorte = r; lista.push(['recorte ' + r + ' ' + tp, s]); });
     ['roma', 'firenze'].forEach((c) => { const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo: 'canelado', canelado: c }); lista.push(['canelado ' + c + ' ' + tp, s]); });
@@ -172,7 +174,8 @@ function permitido(a, b) {
   if (um(/^Duto da coifa/) && um(/^Topo/)) return true; // duto passa pelo furo do topo
   if (um(/^Coifa embutida/) && um(/^Base/)) return true; // coifa entra no recorte da base
   if (a.nome === 'Divisória da gaveta' && b.nome === 'Divisória da gaveta') return true; // meia-madeira no cruzamento
-  if (a.nome === 'Ripa' && b.nome === 'Ripa' && /muxarabi/.test(a.obs + b.obs)) return true; // muxarabi: meia-madeira no cruzamento
+  if (a.nome === 'Ripa' && b.nome === 'Ripa' && /muxarabi/.test(a.obs + b.obs)) return true;
+  if (um(/^Canto arredondado/) && um(/^Topo|^Base|^Travessa superior/)) return true; // só a caixa envolvente: a curva fica dentro da espessura da lateral // muxarabi: meia-madeira no cruzamento
   // gaveta interna atrás de porta de correr: no uso, a folha é corrida antes de abrir a gaveta
   const folhaC = (p) => /^Folha de correr|^Quadro de alumínio da folha|\(folha de correr\)$|^Puxador concha|^Perfil puxador vertical|^Cava vertical/.test(p.nome);
   if ((folhaC(a) && b.conj && !folhaC(b)) || (folhaC(b) && a.conj && !folhaC(a))) return true;
@@ -724,4 +727,12 @@ test('tulha tomba para fora, respiro do forno, calceiro e altura de gaveta pelo 
   const mv = E.calcular(gv);
   const f = mv.pecas.find((p) => p.nome === 'Frente gaveta' && /moletons/.test(p.obs));
   assert.ok(f && f.dz === 290, 'gaveta de moletons com 29 cm de frente');
+});
+
+test('gaveta larga com fundo de 9 mm; criado-mudo com nicho em cima', () => {
+  const g = E.specPadrao('gaveteiro'); g.L = 900; g.colunas = [E.novaColuna(900, [E.novaSecao('gavetas', { itens: E.itensGaveta(3) })])];
+  const m = E.calcular(g);
+  assert.ok(m.pecas.filter((p) => p.nome === 'Fundo gaveta').every((p) => p.dz === 9), 'fundo 9 mm em gaveta de 90 cm');
+  const c = E.specPadrao('criado');
+  assert.deepStrictEqual(c.colunas[0].secoes.map((s) => s.tipo), ['gavetas', 'nicho']);
 });

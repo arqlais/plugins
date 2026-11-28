@@ -1,15 +1,14 @@
 {
-  "versao": "1.28.0",
+  "versao": "1.29.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "98c85a5fb72ad3fef33d4297f06799936b745b9893ba0684552b2bf44076c5a0",
+  "sha256": "9f9b70fd16bda292d00efa6885cf15ddfbb6345acf883f97d0d60bbb55a7ea96",
   "notas": [
-    "Puxador usinado na frente (CNC): cava de canto, meia-oval ou recorte quadrado na junção das portas, e rasgo",
-    "Cava em U, além da 45°, do rasgo reto e do perfil J",
-    "Painel canelado usinado com os perfis de catálogo (Roma, Grappa, Milano, Asolo, Venezia, Firenze), na vertical ou horizontal",
-    "Mais medidas prontas de ripado: 1,8 × 0,5, 1,8 × 1,8, 3,6 × 1,8 e lambri 15 × 1 cm",
-    "Gaveta pelo uso: acessórios, roupas íntimas, camisetas, moletons, talheres ou panelas ajustam a altura sozinhos",
-    "Tulha para roupa suja: a frente tomba para fora com o cesto junto",
-    "Calceiro deslizante no interior do guarda-roupa",
-    "Forno de embutir com respiro: grade de ventilação no rodapé, vão atrás e aviso dos 10 cm livres no fundo"
+    "Criado-mudo já vem com nicho aberto em cima e duas gavetas",
+    "Fechamento superior recuado (10 cm × 15 cm com um clique), estruturado com apoios sobre cada divisória",
+    "Puxador usinado em recorte triangular: as duas portas formam um losango",
+    "Sapateira deslizante no interior, com aba na frente e corrediças",
+    "Gavetas internas com fresta de 1,5 cm entre elas, que serve de puxador",
+    "Gaveta com 70 cm ou mais de largura sai com fundo de 9 mm; aviso se a frente tiver menos de 18 mm",
+    "Correção: cantos arredondados ganham calço na lateral, e corrediças e dobradiças não raspam mais na curva"
   ]
 }

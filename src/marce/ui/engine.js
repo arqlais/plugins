@@ -132,7 +132,7 @@
   };
   // Interior por módulos (de baixo para cima), com as alturas recomendadas
   var MODULOS_INTERNOS = {
-    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', calceiro: 'Calceiro', sapateira: 'Sapateira', maleiro: 'Maleiro', vazio: 'Vazio'
+    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', calceiro: 'Calceiro', sapateira: 'Sapateira', sapDesl: 'Sapateira deslizante', maleiro: 'Maleiro', vazio: 'Vazio'
   };
   var USOS_CABIDEIRO = {
     alto: { nome: 'alto · vestidos longos e casacos', altura: 1600 },
@@ -177,7 +177,7 @@
   };
 
   // puxador usinado na própria frente (CNC): recorte que atravessa a chapa
-  var RECORTES = { canto: 'Cava de canto (¼ de círculo)', oval: 'Meia-oval na junção', quadrado: 'Recorte quadrado na junção', rasgo: 'Rasgo (fenda)' };
+  var RECORTES = { canto: 'Cava de canto (¼ de círculo)', oval: 'Meia-oval na junção', quadrado: 'Recorte quadrado na junção', triangulo: 'Recorte triangular na junção', rasgo: 'Rasgo (fenda)' };
   // polígono do recorte no plano da frente (x da esquerda da frente, z de baixo), já na posição
   function poligonoRecorte(tipoR, w, h, info) {
     var abre = info.abre, n = 10, pts = [], k;
@@ -199,6 +199,18 @@
       if (horizontal) { arco(xc + L / 2 - e2 / 2, zc, e2 / 2, -Math.PI / 2, Math.PI / 2); arco(xc - L / 2 + e2 / 2, zc, e2 / 2, Math.PI / 2, 3 * Math.PI / 2); }
       else { arco(xc, zc + L / 2 - e2 / 2, e2 / 2, 0, Math.PI); arco(xc, zc - L / 2 + e2 / 2, e2 / 2, Math.PI, 2 * Math.PI); }
       return pts;
+    }
+    if (tipoR === 'triangulo') {
+      // triângulo na borda: as duas metades do par formam um losango
+      var ct = Math.min(180, (horizontal ? w : h) * 0.45), pt = 45;
+      var tri = [[0, -ct / 2], [pt, 0], [0, ct / 2]];
+      return tri.map(function (q) {
+        var u = q[0], v = q[1];
+        if (abre === 'esq') return [u, info.zc + v];
+        if (abre === 'dir') return [w - u, info.zc + v];
+        if (abre === 'base') return [info.xc + v, u];
+        return [info.xc + v, h - u];
+      });
     }
     // oval e quadrado: entalhe na borda (metade do desenho em cada porta do par).
     // Desenho num quadro canônico: borda em u=0, entrando em +u, centrado em v=0.
@@ -485,7 +497,9 @@
         add([novaSecao('livre')]);
         return cols;
       case 'criado':
-        add([novaSecao('gavetas', { itens: itensGaveta(H >= 520 ? 3 : 2) })]);
+        // como no detalhe de mesa de cabeceira: 2 gavetas e nicho aberto em cima (~30% da altura)
+        if (H >= 380) add([novaSecao('gavetas', { itens: itensGaveta(2) }), novaSecao('nicho', { altura: Math.round(Math.max(100, H * 0.3)), prateleiras: 0 })]);
+        else add([novaSecao('gavetas', { itens: itensGaveta(H >= 520 ? 3 : 2) })]);
         return cols;
       case 'geladeira':
         add([novaSecao('geladeira', { altura: Math.max(1500, Math.min(H - 350, 1900)) }), novaSecao('basculante', { prateleiras: 0, interior: 'vazio' })]);
@@ -828,6 +842,12 @@
     // --- vãos ---
     var grupos = agruparVaos(spec, xs, cubaCols);
     var nV = grupos.length;
+    var calcoCanto = 0;
+    if (cantosArred) {
+      var rC0 = clamp(+spec.cantos.raio || 50, Tf + 10, Math.min(200, Dc / 2)), rMax0 = Tf + 10;
+      for (var r0 = Tf + 10; r0 <= 200; r0++) { if (r0 - Math.sqrt(r0 * r0 - (r0 - Tf) * (r0 - Tf)) <= T) rMax0 = r0; else break; }
+      calcoCanto = Math.max(0, Math.min(rC0, rMax0) - T);
+    }
     var divs = [];
     var vaosM = [];
     // Divisória dupla (dica de marcenaria): entre um vão com corrediças (gavetas, aramados) e um vão com
@@ -851,6 +871,10 @@
       var il = vi === 0 ? T : x0 + T / 2;
       var ir = vi === nV - 1 ? L - T : x1 - T / 2;
       if (vi > 0 && duplaDir[vi - 1] === 1) il += T;
+      // canto arredondado: a curva passa um pouco da lateral na frente; nas colunas da ponta entra um calço
+      // para corrediças e dobradiças não rasparem nela
+      if (calcoCanto && vi === 0) il += calcoCanto;
+      if (calcoCanto && vi === nV - 1) ir -= calcoCanto;
       if (duplaDir[vi] === -1) ir -= T;
       if (vi > 0) divs.push(x0);
       var col0 = spec.colunas[gr[0]];
@@ -936,6 +960,7 @@
         var pts = cantoArredondado(raioC, T, Tf, k === 1);
         fab.objeto({ nome: 'Canto arredondado R' + Math.round(raioC / 10) + ' cm', grupo: 'caixa', mat: matExt, x: k === 0 ? 0 : L - raioC, y: -Tf, z: z0 + T, dx: raioC, dy: raioC, dz: hLat,
           forma: { plano: 'xy', pts: pts }, obs: 'MDF curvado (flexível) ou maciço torneado, colado na lateral; a frente começa depois dele' });
+        if (calcoCanto > 0.5) fab.chapa({ nome: 'Calço da lateral (canto arredondado)', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: k === 0 ? T : L - T - calcoCanto, y: yL, z: z0 + T, dx: calcoCanto, dy: Dc - yL - 5, dz: hLat - T, veio: 'z', fitas: [], obs: 'Afasta corrediças e dobradiças da curva do canto' });
       }
     });
     if (raioC && embutida) info('Cantos arredondados com frentes embutidas: o canto fica na frente da caixa e as frentes começam depois dele.');
@@ -1098,7 +1123,7 @@
           return tipo === 'aereo' || posV === 'base' ? Math.min(140, h / 2) : (tipo === 'balcao' ? h - Math.min(140, h / 2) : h / 2);
         })() : (abre === 'base' ? 40 : h - 40);
         var xcR = ehPorta ? (abre === 'dir' ? w - 40 : 40) : w / 2;
-        if (tipoR === 'oval' || tipoR === 'quadrado') { if (!ehPorta) zcR = abre === 'base' ? 0 : h; }
+        if (tipoR === 'oval' || tipoR === 'quadrado' || tipoR === 'triangulo') { if (!ehPorta) zcR = abre === 'base' ? 0 : h; }
         var polR = poligonoRecorte(tipoR, w, h, { abre: abre, zc: zcR, xc: xcR, cantoBase: z > z0 + 80 ? true : (z + h < zTop - 80 ? false : (tipo === 'aereo' || posV === 'base')) });
         frenteP.recortes = (frenteP.recortes || []).concat([{ tipo: tipoR, pts: polR.map(function (q) { return [r1(q[0]), r1(q[1])]; }) }]);
         frenteP.obs = (frenteP.obs ? frenteP.obs + ' · ' : '') + 'puxador usinado: ' + RECORTES[tipoR].toLowerCase() + ' (CNC, atravessa a chapa; borda do recorte com fita ou pintura)';
@@ -1557,7 +1582,7 @@
           var tot = sm.it - sm.ib, nDiv = mods.length - 1;
           function pref(m) {
             if (m.tipo === 'gavetas') return (m.qtd || 2) * REC_INTERNO.gaveta;
-            if (m.tipo === 'sapateira' && m.qtd) return m.qtd * REC_INTERNO.sapateira;
+            if ((m.tipo === 'sapateira' || m.tipo === 'sapDesl') && m.qtd) return m.qtd * REC_INTERNO.sapateira;
             if (m.tipo === 'cabideiro') return USOS_CABIDEIRO[m.uso].altura;
             if (m.tipo === 'calceiro') return REC_INTERNO.calceiro;
             return 0; // flexível
@@ -1617,6 +1642,24 @@
             }
             cont.sapateiras = (cont.sapateiras || 0) + ns;
             if (passoS < 150) aviso(rot + ': sapateira com ' + fmtCm(passoS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha; tênis e botinhas pedem 18 a 20 cm.', ref);
+          } else if (m.tipo === 'sapDesl') {
+            // sapateira deslizante: bandejas com aba na frente, em corrediças, afastadas da dobradiça por calços
+            var calS = 25, nsD = m.qtd || Math.max(1, Math.floor(h / REC_INTERNO.sapateira));
+            var yS = yInt + 20, lenS = compCorredica(profUtil - yS - 10);
+            if (!lenS) { erro(rot + ': profundidade insuficiente para sapateira deslizante.', ref); return; }
+            [vm.il, vm.ir - calS].forEach(function (xc0) {
+              fab.chapa(Object.assign({ nome: 'Calço da sapateira', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yS, z: z0, dx: calS, dy: profUtil - yS - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta a sapateira da dobradiça' }, r0));
+            });
+            var pS = h / nsD;
+            for (var qs = 0; qs < nsD; qs++) {
+              var zb = z0 + qs * pS + 20;
+              var cjS = fab.conjunto({ nome: 'Sapateira deslizante ' + (qs + 1), tipo: 'corre', curso: Math.round(lenS * 0.85), vao: vi, col: colIdx0, secao: j });
+              var xb0 = vm.il + calS + 12.5, wb = vm.largInt - 2 * calS - 25;
+              fab.chapa({ nome: 'Bandeja da sapateira', grupo: 'caixa', mat: matInt, eixoEsp: 'z', x: xb0, y: yS, z: zb, dx: wb, dy: lenS, dz: T, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjS, obs: 'Sapateira deslizante · corrediça telescópica ' + lenS + ' mm' });
+              fab.chapa({ nome: 'Aba da sapateira', grupo: 'caixa', mat: matInt, eixoEsp: 'y', x: xb0, y: yS - T, z: zb, dx: wb, dy: T, dz: 50, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjS, obs: 'Aba de 5 cm: segura o calçado' });
+              cont.sapDesl = (cont.sapDesl || 0) + 1;
+            }
+            if (pS < 150) aviso(rot + ': sapateira deslizante com ' + fmtCm(pS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha.', ref);
           } else if (m.tipo === 'calceiro') {
             // calceiro deslizante: quadro aramado com barras, no alto do módulo, sai para a frente em corrediças
             var lenCc = compCorredica(profUtil - yInt - 30) || 450;
@@ -1642,7 +1685,7 @@
             var lenI2 = compCorredica(profUtil - yG - Tg - 10);
             if (!lenI2) { erro(rot + ': profundidade insuficiente para gaveta interna.', ref); return; }
             for (var gk = 0; gk < nG2; gk++) {
-              var zf0 = z0 + gk * fhI + 2, hfI = fhI - 4;
+              var zf0 = z0 + gk * fhI + 7.5, hfI = fhI - 15; // fresta de 15 mm entre elas: é o puxador (os dedos entram por baixo)
               var hbI = Math.max(60, hfI - 30);
               var cjI2 = fab.conjunto({ nome: 'Gaveta interna ' + (gk + 1), tipo: 'corre', curso: Math.round(lenI2 * 0.85), vao: vi, col: colIdx0, secao: j });
               var bx0I = xi0 + 12.5, bWI = xi1 - xi0 - 25, yBI = yG + Tg;
@@ -1907,7 +1950,8 @@
             fab.chapa({ nome: 'Lateral gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'x', x: bx1 - Tg, y: yBox, z: zBox, dx: Tg, dy: lenC, dz: hbG, veio: 'y', fitas: ['y'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: obsG });
             fab.chapa({ nome: 'Contrafrente', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'y', x: bx0 + Tg, y: yBox, z: zBox, dx: bW - 2 * Tg, dy: Tg, dz: hbG, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: obsG });
             fab.chapa({ nome: 'Traseira gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'y', x: bx0 + Tg, y: yBox + lenC - Tg, z: zBox, dx: bW - 2 * Tg, dy: Tg, dz: hbG, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: obsG });
-            fab.chapa({ nome: 'Fundo gaveta', grupo: 'gaveta', mat: 'fundoGaveta', eixoEsp: 'z', x: bx0 + Tg - 8, y: yBox + Tg - 8, z: zBox + 10, dx: bW - 2 * Tg + 16, dy: lenC - 2 * Tg + 16, dz: Fg, fitas: [], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: nomeG + ' · rasgo 8 mm' });
+            fab.chapa({ nome: 'Fundo gaveta', grupo: 'gaveta', mat: 'fundoGaveta', eixoEsp: 'z', x: bx0 + Tg - 8, y: yBox + Tg - 8, z: zBox + 10, dx: bW - 2 * Tg + 16, dy: lenC - 2 * Tg + 16, dz: bW >= 700 ? Math.max(Fg, 9) : Fg, fitas: [], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: nomeG + ' · rasgo 8 mm' + (bW >= 700 && Fg < 9 ? ' · fundo de 9 mm (gaveta com 70 cm ou mais não empena)' : '') });
+            if (bW >= 700 && Fg < 9) cont.fundo9 = (cont.fundo9 || 0) + 1;
             if (it3.org === 'talheres' || it3.org === 'grade') {
               // divisórias de MDF 10 mm encaixadas (meia-madeira no cruzamento), na altura da caixa até 8 cm
               var dIx0 = bx0 + Tg, dIx1 = bx0 + bW - Tg, dIy0 = yBox + Tg, dIy1 = yBox + lenC - Tg, dZ = zBox + 10 + Fg, dH = Math.min(80, hbG - 30), eD = 10;
@@ -2222,9 +2266,13 @@
       rtDiv.pedacos.forEach(function (pc) {
         fab.chapa({ nome: 'Roda-teto', grupo: 'rodape', mat: matExt, eixoEsp: 'y', x: pc[0], y: rtr, z: zTop, dx: pc[1] - pc[0], dy: T, dz: hRT, veio: 'x', fitas: ['x'] });
       });
-      [0, L - T].forEach(function (x) {
-        fab.chapa({ nome: 'Apoio roda-teto', grupo: 'rodape', mat: matInt, eixoEsp: 'x', x: x, y: rtr + T, z: zTop, dx: T, dy: Math.max(50, Dc - rtr - T - 20), dz: hRT, veio: 'y', fitas: [] });
+      // estrutura do fechamento: apoio em cada ponta e sobre cada divisória (como no detalhe de fechamento recuado)
+      var apoiosRT = [0, L - T];
+      if (rtr >= 40) divs.forEach(function (xc) { if (xc - T / 2 > T + 50 && xc + T / 2 < L - T - 50) apoiosRT.push(xc - T / 2); });
+      apoiosRT.forEach(function (x) {
+        fab.chapa({ nome: 'Apoio roda-teto', grupo: 'rodape', mat: matInt, eixoEsp: 'x', x: x, y: rtr + T, z: zTop, dx: T, dy: Math.max(50, Dc - rtr - T - 20), dz: hRT, veio: 'y', fitas: [], obs: rtr >= 40 ? 'estrutura do fechamento superior recuado' : '' });
       });
+      if (rtr >= 40) info('Fechamento superior recuado ' + fmtCm(rtr) + ' com ' + fmtCm(hRT) + ' de altura, estruturado com ' + apoiosRT.length + ' apoios (um em cada divisória).');
       dica('Roda-teto de ' + fmtCm(hRT) + ': deixe folga para nivelar com o forro e acabamento recortado no local.');
     }
 
@@ -2334,6 +2382,8 @@
     // Ferragens (quantidades)
     // ================================================================
     var fer = [];
+    if (cont.fundo9) info('Gavetas com 70 cm ou mais de largura: o fundo passa para 9 mm (' + cont.fundo9 + ' gaveta(s)), para não empenar com o peso.');
+    if (cont.gavetas && spec.esp.frente < 18) aviso('Frentes com ' + spec.esp.frente + ' mm. Por quê: a frente da gaveta pede no mínimo 18 mm (segura o puxador e não empena); caixa com 15 mm e fundo com 6 mm.');
     if (cont.respiros && cont.respiros.length) {
       // chapa de baixo do nicho e fundo atrás do forno com o vão do respiro
       fab.lista.forEach(function (p) {
@@ -2366,6 +2416,7 @@
     (cont.kitsCorrer || []).forEach(function (kc) {
       fer.push({ item: (kc.bib ? 'Kit ' + kc.bib.nome : 'Kit porta de correr (trilho superior duplo com roldanas, guia inferior, batentes)') + ' · ' + kc.folhas + ' folhas · ' + r1(kc.larg / 1000) + ' m', qtd: 1, un: 'cj' });
     });
+    if (cont.sapDesl) fer.push({ item: 'Par de corrediças telescópicas para sapateira deslizante', qtd: cont.sapDesl, un: 'par' });
     if (cont.calceiros) fer.push({ item: 'Calceiro deslizante aramado com corrediças', qtd: cont.calceiros, un: 'un' });
     if (cont.tulhas) fer.push({ item: 'Kit tulha: par de dobradiças de base + braço limitador + cesto aramado', qtd: cont.tulhas, un: 'kit' });
     if (cont.pistoes) fer.push({ item: 'Pistão a gás para basculante', qtd: cont.pistoes, un: 'un' });

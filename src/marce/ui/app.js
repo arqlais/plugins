@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.28.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.29.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -575,6 +575,7 @@
     gavetas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="6"/><rect x="4" y="13" width="16" height="6"/><path d="M10 8h4M10 16h4"/></svg>',
     cabideiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18"/><path d="M12 6v2a2 2 0 1 0-2 2l-6 5h16l-6-5"/></svg>',
     sapateira: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10h16M4 17h16"/><path d="M6 10V8h4l3 2M7 17v-2h4l3 2"/></svg>',
+    sapDesl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 9h13v3H4zM6 17h13v3H6z"/><path d="M19 10.5h2M21 18.5h1" stroke-dasharray="1 1"/></svg>',
     calceiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="4"/><path d="M7 8v8l2 4M12 8v8l2 4M17 8v8l2 4"/></svg>',
     maleiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="8" width="14" height="10" rx="1.5"/><path d="M9 8V6h6v2"/></svg>',
     vazio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2"/></svg>'
@@ -669,7 +670,7 @@
     if (s.base.tipo === 'suspenso') h += campoNum('Altura do piso até o móvel', 'elevacao', 'mm');
     h += '</div>';
     h += '<div class="grupo"><h4>Roda-teto' + aj('rodaTeto') + '</h4>' + interruptor('Fechar até o teto com roda-teto', 'rodaTeto.ativo');
-    if (s.rodaTeto.ativo) h += deslizante('Altura', 'rodaTeto.altura', 20, 300, 5, fmtMm) + deslizante('Recuo', 'rodaTeto.recuo', 0, 80, 5, fmtMm);
+    if (s.rodaTeto.ativo) h += '<div class="linha-botoes"><button class="botao pequeno" data-act="rtRecuado">Fechamento recuado 10 cm · 15 cm de altura</button></div>' + deslizante('Altura', 'rodaTeto.altura', 20, 400, 5, fmtMm) + deslizante('Recuo', 'rodaTeto.recuo', 0, 150, 5, fmtMm);
     h += '</div>';
     h += '<div class="grupo"><h4>Estrutura' + aj('estrutura') + '</h4><div class="campo"><label>Topo</label></div>' + cartoes('topo', [['travessas', 'Travessas sob o tampo', 'topo_travessas'], ['chapa', 'Chapa inteira', 'topo_chapa']]);
     if (s.topo === 'travessas') h += campoNum('Largura das travessas', 'travessaLargura', 'mm');
@@ -915,7 +916,7 @@
     }
     if (s.puxador.tipo === 'recorte') {
       if (!s.puxador.recorte) s.puxador.recorte = 'oval';
-      h += '<div class="campo"><label>Desenho do recorte</label></div>' + pilulas('puxador.recorte', Object.keys(E.RECORTES).map(function (k) { return [k, { canto: 'Cava de canto', oval: 'Meia-oval', quadrado: 'Quadrado', rasgo: 'Rasgo' }[k]]; }), true);
+      h += '<div class="campo"><label>Desenho do recorte</label></div>' + pilulas('puxador.recorte', Object.keys(E.RECORTES).map(function (k) { return [k, { canto: 'Cava de canto', oval: 'Meia-oval', quadrado: 'Quadrado', triangulo: 'Triângulo', rasgo: 'Rasgo' }[k]]; }), true);
       h += '<p class="ajuda">Usinado na CNC, atravessa a chapa. Na porta fica na borda de abertura: no par, as duas metades formam o desenho. Na gaveta, no meio da borda.</p>';
     }
     if (s.puxador.tipo === 'passante') h += deslizante('Quanto a porta passa da caixa', 'puxador.passa', 10, 60, 1, fmtMm) + '<p class="ajuda">A frente passa além da caixa e vira a pega. Em aéreo, passa por baixo; em torre e roupeiro, por cima.</p>';
@@ -1316,6 +1317,7 @@
         s.colunas.forEach(function (cc) { cc.largura = null; }); // redistribui a largura
         break;
       }
+      case 'rtRecuado': s.rodaTeto = Object.assign(s.rodaTeto || {}, { ativo: true, altura: 150, recuo: 100 }); break;
       case 'ripaPronta': s.frentes.ripa = Object.assign(s.frentes.ripa || {}, { largura: +p[1], espaco: +p[2] }); break;
       case 'rpTipo': acao('secTipo:' + p[1], el); return;
       case 'rpPortas': secSel().portas = +p[1]; break;

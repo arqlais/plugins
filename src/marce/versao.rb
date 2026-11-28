@@ -2,6 +2,6 @@
 module ArqLais
   module Marce
     remove_const(:VERSAO) if const_defined?(:VERSAO, false)
-    VERSAO = '1.28.0'.freeze
+    VERSAO = '1.29.0'.freeze
   end
 end

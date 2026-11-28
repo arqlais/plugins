@@ -1,5 +1,17 @@
 [
   {
+    "versao": "1.29.0",
+    "notas": [
+      "Criado-mudo já vem com nicho aberto em cima e duas gavetas",
+      "Fechamento superior recuado (10 cm × 15 cm com um clique), estruturado com apoios sobre cada divisória",
+      "Puxador usinado em recorte triangular: as duas portas formam um losango",
+      "Sapateira deslizante no interior, com aba na frente e corrediças",
+      "Gavetas internas com fresta de 1,5 cm entre elas, que serve de puxador",
+      "Gaveta com 70 cm ou mais de largura sai com fundo de 9 mm; aviso se a frente tiver menos de 18 mm",
+      "Correção: cantos arredondados ganham calço na lateral, e corrediças e dobradiças não raspam mais na curva"
+    ]
+  },
+  {
     "versao": "1.28.0",
     "notas": [
       "Puxador usinado na frente (CNC): cava de canto, meia-oval ou recorte quadrado na junção das portas, e rasgo",
