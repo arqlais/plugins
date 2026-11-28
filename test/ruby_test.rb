@@ -113,7 +113,7 @@ class TesteMarce < Minitest::Test
     assert_equal [:start, 'planê.mob: gerar móvel'], @model.ops.first
     assert_equal [:commit], @model.ops.last
     # materiais com textura de veio
-    mat = @model.materials['planê.mob · Arauco Carvalho']
+    mat = @model.materials['planê.mob · Duratex Carvalho Hanover'] # textura real do catálogo
     refute_nil mat
     refute_nil mat.texture
     # definições reaproveitadas (portas iguais compartilham a mesma)

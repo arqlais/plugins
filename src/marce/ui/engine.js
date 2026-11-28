@@ -247,8 +247,8 @@
   };
 
   var MATERIAIS_PADRAO = {
-    frente: { id: 'arauco-carvalho', nome: 'Carvalho', marca: 'Arauco', cor: '#b8946a', veio: true, texturaLargura: 1200 },
-    caixa: { id: 'arauco-carvalho', nome: 'Carvalho', marca: 'Arauco', cor: '#b8946a', veio: true, texturaLargura: 1200 },
+    frente: { id: 'duratex-carvalho-hanover', nome: 'Carvalho Hanover', marca: 'Duratex', cor: '#b68962', veio: true, tex: 'duratex/carvalho-hanover.jpg', texturaLargura: 1850 },
+    caixa: { id: 'duratex-carvalho-hanover', nome: 'Carvalho Hanover', marca: 'Duratex', cor: '#b68962', veio: true, tex: 'duratex/carvalho-hanover.jpg', texturaLargura: 1850 },
     caixaInterna: { id: 'gen-branco', nome: 'Branco TX', marca: 'Genérico', cor: '#f2f1ec', veio: false, texturaLargura: 1200 },
     fundo: { id: 'gen-hdf-branco', nome: 'HDF Branco', marca: 'Genérico', cor: '#ecebe6', veio: false, texturaLargura: 1200 },
     gaveta: { id: 'gen-branco', nome: 'Branco TX', marca: 'Genérico', cor: '#f2f1ec', veio: false, texturaLargura: 1200 },

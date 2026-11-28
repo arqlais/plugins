@@ -87,6 +87,11 @@ module ArqLais
         info = (spec['materiais'] || {})[chave] || {}
         info = TELA_PADRAO if chave == 'tela' && info.empty?
         textura = info['textura'] ? Texturas.caminho(info['textura']) : nil
+        # padrão do catálogo com a imagem real do fabricante (vem dentro do plugin)
+        if !textura && info['tex'].to_s =~ /\A[a-z0-9\-]+\/[a-z0-9\-]+\.jpg\z/
+          f = File.join(PASTA, 'texturas', 'catalogo', info['tex'])
+          textura = f if File.exist?(f)
+        end
         return cache[chave] = material_textura(mats, info, textura) if textura
         marca = info['marca'].to_s
         nome = PREFIXO + (marca.empty? || marca == 'Genérico' ? '' : "#{marca} ") + info['nome'].to_s
@@ -119,7 +124,7 @@ module ArqLais
 
       # textura própria (imagem anexada pela usuária): sem tingir, no tamanho real informado
       def material_textura(mats, info, arquivo)
-        nome = PREFIXO + 'textura · ' + info['nome'].to_s
+        nome = PREFIXO + (info['tex'] ? "#{info['marca']} #{info['nome']}" : 'textura · ' + info['nome'].to_s)
         m = mats[nome] || mats.add(nome)
         begin
           m.texture = arquivo unless m.texture && m.get_attribute(DICT, 'textura_arquivo') == arquivo

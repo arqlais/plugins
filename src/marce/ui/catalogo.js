@@ -38,6 +38,13 @@
     m('Genérico', 'Verde Floresta', '#2f4a3a'), m('Genérico', 'Azul Marinho', '#1f2c45'), m('Genérico', 'Amarelo Mostarda', '#c79a2b'),
     m('Genérico', 'Lâmina Natural Carvalho', '#c2a079', 1), m('Genérico', 'Lâmina Natural Nogueira', '#6a4a35', 1)
   ];
+  // padrões com a textura real do fabricante (imagem na pasta texturas/catalogo do plugin)
+  var TEX = (typeof self !== 'undefined' && self.MarceTexCat) || [];
+  if (!TEX.length && typeof require === 'function') { try { TEX = require('../texturas_catalogo.json').itens.map(function (i) { return { id: i.id, marca: i.marca, linha: i.linha, nome: i.nome, cor: i.cor, veio: i.veio, tex: i.arquivo, texturaLargura: i.largura }; }); } catch (e) { TEX = []; } }
+  var reais = {};
+  TEX.forEach(function (t) { t.img = 'texturas_catalogo/' + t.id + '.jpg'; reais[t.id] = 1; });
+  // a cor aproximada antiga sai quando há a textura real com o mesmo nome; as outras ficam (cor lisa)
+  LISTA = TEX.concat(LISTA.filter(function (x) { return !reais[x.id]; }));
   var MARCAS = ['Arauco', 'Berneck', 'Duratex', 'Guararapes', 'Genérico'];
   return { LISTA: LISTA, MARCAS: MARCAS };
 });

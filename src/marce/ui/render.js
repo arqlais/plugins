@@ -49,6 +49,12 @@
   function preenchimento(spec, k, defs, horizontal) {
     var m = spec.materiais[k];
     if (!m) return corMat(spec, k);
+    if (m.tex) {
+      // textura real do fabricante: a imagem no tamanho real da chapa (cor por baixo, se a imagem faltar)
+      var idT = 'tex-' + k + (horizontal ? '-h' : ''), tl = +m.texturaLargura || 1850;
+      if (!defs[idT]) defs[idT] = '<pattern id="' + idT + '" patternUnits="userSpaceOnUse" width="' + tl + '" height="' + tl + '"' + (horizontal ? ' patternTransform="rotate(90)"' : '') + '><rect width="' + tl + '" height="' + tl + '" fill="' + m.cor + '"/><image href="../texturas/catalogo/' + m.tex + '" width="' + tl + '" height="' + tl + '" preserveAspectRatio="none"/></pattern>';
+      return 'url(#' + idT + ')';
+    }
     if (!m.veio) return m.cor;
     var id = 'veio-' + k + (horizontal ? '-h' : '');
     if (!defs[id]) defs[id] = padraoVeio(id, m.cor, horizontal);

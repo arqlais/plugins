@@ -1,14 +1,11 @@
 {
-  "versao": "1.31.0",
+  "versao": "1.32.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "11272432305dc87961d8719f3f0f3ae88102978584ae3c178d698ed47649abbd",
+  "sha256": "f718de8632204b5fa9d0f83a606e0d639b962e4b62ade188d67d8024a5eb7ee4",
   "notas": [
-    "Giratório de canto (meia-lua no canto reto ou três quartos no canto em L) no interior de balcão e aéreo",
-    "Interior do guarda-roupa: prateleira deslizante, prateleiras de vidro, cabideiro basculante e tábua de passar retrátil",
-    "Porta-toalhas de correr no balcão",
-    "Porta escamoteável, que recolhe na lateral",
-    "Veneziana (lamelas inclinadas num quadro) entre os modelos de ripado",
-    "Folha com vão em arco ou oval e vidro por trás",
-    "Passa-fio no topo do móvel"
+    "Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca",
+    "A prévia e o SketchUp usam a imagem do fabricante no tamanho real da chapa",
+    "Imagens otimizadas: o plugin continua leve",
+    "Cores rápidas da barra de cima e padrão inicial (Carvalho Hanover) com textura real"
   ]
 }

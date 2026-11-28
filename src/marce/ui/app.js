@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.31.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.32.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -170,7 +170,7 @@
   // ---------------------------------------------------------------- cabeçalho / vistas
   // ---------------------------------------------------------------- barra rápida (em cima da prévia)
   // O dia a dia sem entrar nas etapas: medidas, colunas, o que tem na coluna escolhida e as cores.
-  var CORES_RAPIDAS = ['arauco-branco', 'arauco-carvalho', 'duratex-freijo-puro', 'arauco-nogueira', 'duratex-cinza-cristal', 'arauco-grafite', 'arauco-preto', 'guararapes-verde-oliva', 'arauco-azul', 'duratex-areia'];
+  var CORES_RAPIDAS = ['duratex-branco-diamante', 'duratex-carvalho-hanover', 'guararapes-freijo', 'duratex-nogueira-cadiz', 'arauco-cinza-cristal-tx', 'duratex-grafite', 'duratex-preto', 'guararapes-verde-oliva', 'duratex-azul-sagrado', 'guararapes-areia'];
   function renderRapida() {
     var el = $('#rapida');
     if (!el || !st.spec) return;
@@ -1338,7 +1338,8 @@
         var idM = nome.slice(6);
         var mm2 = listaMateriais(st.rpCor).filter(function (x) { return x.id === idM; })[0];
         if (mm2) {
-          s.materiais[st.rpCor] = { id: mm2.id, nome: mm2.nome, marca: mm2.marca, cor: mm2.cor, veio: !!mm2.veio, texturaLargura: (s.materiais[st.rpCor] && s.materiais[st.rpCor].texturaLargura) || 1200, textura: mm2.textura };
+          s.materiais[st.rpCor] = mm2.tex ? { id: mm2.id, nome: mm2.nome, marca: mm2.marca, cor: mm2.cor, veio: !!mm2.veio, tex: mm2.tex, img: mm2.img, texturaLargura: mm2.texturaLargura || 1850 }
+            : { id: mm2.id, nome: mm2.nome, marca: mm2.marca, cor: mm2.cor, veio: !!mm2.veio, texturaLargura: (s.materiais[st.rpCor] && s.materiais[st.rpCor].texturaLargura) || 1200, textura: mm2.textura };
           st.rpRecentes = [idM].concat((st.rpRecentes || []).filter(function (x) { return x !== idM; })).slice(0, 4);
         }
         break;
@@ -1392,7 +1393,8 @@
         var m = listaMateriais(st.picker).filter(function (x) { return x.id === id; })[0];
         if (m) {
           var tl = (s.materiais[st.picker] && s.materiais[st.picker].texturaLargura) || 1200;
-          s.materiais[st.picker] = m.textura ? { id: m.id, nome: m.nome, marca: m.marca, cor: m.cor, veio: false, texturaLargura: m.texturaLargura || 1200, textura: m.textura }
+          if (m.tex) s.materiais[st.picker] = { id: m.id, nome: m.nome, marca: m.marca, cor: m.cor, veio: !!m.veio, tex: m.tex, img: m.img, texturaLargura: m.texturaLargura || 1850 };
+          else s.materiais[st.picker] = m.textura ? { id: m.id, nome: m.nome, marca: m.marca, cor: m.cor, veio: false, texturaLargura: m.texturaLargura || 1200, textura: m.textura }
             : { id: m.id, nome: m.nome, marca: m.marca, cor: m.cor, veio: !!m.veio, texturaLargura: tl };
           if (st.picker === 'caixa' && !s.caixaInternaBranca) { /* ok */ }
         }

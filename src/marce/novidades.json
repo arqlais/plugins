@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.32.0",
+    "notas": [
+      "Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca",
+      "A prévia e o SketchUp usam a imagem do fabricante no tamanho real da chapa",
+      "Imagens otimizadas: o plugin continua leve",
+      "Cores rápidas da barra de cima e padrão inicial (Carvalho Hanover) com textura real"
+    ]
+  },
+  {
     "versao": "1.31.0",
     "notas": [
       "Giratório de canto (meia-lua no canto reto ou três quartos no canto em L) no interior de balcão e aéreo",

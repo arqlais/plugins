@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.32.0
+- Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca
+- A prévia e o SketchUp usam a imagem do fabricante no tamanho real da chapa
+- Imagens otimizadas: o plugin continua leve
+- Cores rápidas da barra de cima e padrão inicial (Carvalho Hanover) com textura real
+
 ## 1.31.0
 - Giratório de canto (meia-lua no canto reto ou três quartos no canto em L) no interior de balcão e aéreo
 - Interior do guarda-roupa: prateleira deslizante, prateleiras de vidro, cabideiro basculante e tábua de passar retrátil
