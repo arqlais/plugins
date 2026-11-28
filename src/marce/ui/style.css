@@ -611,3 +611,8 @@ body.dicas .cab-etapa > p { display: block; }
 .btn-dicas { position: absolute; right: 0; top: 0; border: 1px solid var(--linha); background: #fff; border-radius: 99px; padding: 3px 10px; font-size: 10.5px; color: var(--rose-ink); }
 .btn-dicas.ativo { background: var(--acento-claro); border-color: var(--rose); }
 .botao-avancadas small { display: none; }
+
+.ver-todas { margin: 6px 0 2px; font-size: 11px; }
+
+.prat-alturas .prat-item input { width: 58px !important; border: 0 !important; padding: 2px 0 !important; background: transparent !important; }
+.prat-alturas > label { display: block; line-height: 1.3; }

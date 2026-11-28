@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.24.1
+- Cada móvel mostra só as faixas que fazem sentido (aéreo: porta, basculante, nicho, correr, coifa/depurador, micro-ondas); "ver todas as opções" libera o resto
+- Cabideiro e interior por módulos só no guarda-roupa (e no closet/personalizado); a barra rápida também segue o tipo do móvel
+- Interior em Branco TX como padrão nos móveis novos (só as laterais aparentes no padrão escolhido)
+
 ## 1.24.0
 - Móvel novo começa perguntando o ambiente e depois o móvel, com cartões ilustrados
 - Vãos para eletros: lava-louças (45 ou 60 cm) e fogão de encaixe (60 ou 76 cm) até o piso, sem base; cooktop em cima de uma coluna do balcão; depurador (sem duto) além da coifa

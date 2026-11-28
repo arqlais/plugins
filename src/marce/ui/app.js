@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.24.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.24.1', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -179,7 +179,8 @@
     var h = '<div class="rp-grupo">' + medida('L', 'L') + '<b class="rp-x">×</b>' + medida('P', 'D') + '<b class="rp-x">×</b>' + medida('A', 'H') + '</div>';
     h += '<div class="rp-grupo"><span class="rp-rot">colunas</span><span class="passo"><button data-act="rpCol:-1" title="Tirar coluna">−</button><span>' + s.colunas.length + '</span><button data-act="rpCol:1" title="Pôr coluna">+</button></span></div>';
     if (c && sc) {
-      var tipos = [['portas', 'portas'], ['gavetas', 'gavetas'], ['nicho', 'nicho'], ['correr', 'correr']];
+      var permR = E.SECOES_POR_TIPO[s.tipo] || ['portas', 'gavetas', 'nicho', 'correr', 'basculante'];
+      var tipos = [['portas', 'portas'], ['gavetas', 'gavetas'], ['basculante', 'basculante'], ['nicho', 'nicho'], ['correr', 'correr']].filter(function (t) { return permR.indexOf(t[0]) >= 0; }).slice(0, 4);
       h += '<div class="rp-grupo rp-col"><span class="rp-rot">coluna ' + (st.sel.col + 1) + '</span><div class="segmentado mini">' + tipos.map(function (t) { return '<button data-act="rpTipo:' + t[0] + '" class="' + (sc.tipo === t[0] ? 'ativo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
       if (sc.tipo === 'gavetas') h += '<span class="passo" title="Quantidade de gavetas"><button data-act="gavQtd:-1">−</button><span>' + sc.itens.length + '</span><button data-act="gavQtd:1">+</button></span>';
       if (sc.tipo === 'portas') h += '<div class="segmentado mini" title="Portas nesta coluna">' + [[0, 'auto'], [1, '1'], [2, '2']].map(function (o) { return '<button data-act="rpPortas:' + o[0] + '" class="' + ((sc.portas || 0) === o[0] ? 'ativo' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
@@ -575,6 +576,7 @@
     vazio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2"/></svg>'
   };
   function interiorHtml(sec, base) {
+    if (['roupeiro', 'personalizado'].indexOf(st.spec.tipo) < 0 && st.spec.comodo !== 'closet') return '';
     var mods = sec.interno || [];
     var h = '<div class="int-bloco"><div class="campo"><label>Interior por módulos' + aj('interior') + '</label></div>';
     h += '<div class="int-prontos">' + Object.keys(E.INTERNOS_PRONTOS).map(function (k) { return '<button class="pilula pequena" data-act="intPronto:' + k + '">' + esc(E.INTERNOS_PRONTOS[k].nome) + '</button>'; }).join('') + '</div>';
@@ -719,7 +721,7 @@
       if (c.canto) h += campoNum('Parte escondida (atrás do outro balcão)', 'colunas.' + st.sel.col + '.cego', 'mm', ' placeholder="' + (st.spec.D + 20) + '"') + '<p class="ajuda">Sem porta na parte escondida; a porta fica na parte visível com dobradiça de 165° e um espaçador de 70 mm para não bater no puxador do outro balcão. Coluna de canto costuma ter 90 a 100 cm.</p>';
     }
     if (st.sel.col < st.spec.colunas.length - 1) {
-      h += '<div class="linha-botoes">' + (c.divisoria === 'unir' ? '<button class="botao pequeno" data-act="separarProx">' + IC_MOD.vazio + 'Separar da coluna ' + (st.sel.col + 2) + '</button>' : '<button class="botao pequeno" data-act="mesclarProx">' + IC.abaMontagem + 'Mesclar com a coluna ' + (st.sel.col + 2) + ' (porta par)</button>') + '</div>';
+      h += '<div class="linha-botoes">' + (c.divisoria === 'unir' ? '<button class="botao pequeno" data-act="separarProx">Separar da coluna ' + (st.sel.col + 2) + '</button>' : '<button class="botao pequeno" data-act="mesclarProx">Mesclar com a coluna ' + (st.sel.col + 2) + ' (porta par)</button>') + '</div>';
       h += '<div class="campo"><label>Divisória à direita' + aj('divisorias') + '</label></div>' + pilulas('colunas.' + st.sel.col + '.divisoria', [['auto', 'Automática'], ['unir', 'Tirar (mesclar o interno)'], ['manter', 'Manter']], true);
       if (c.divisoria === 'unir') h += '<p class="ajuda">O interior desta coluna e o da próxima viram um vão só; as portas continuam iguais. Vale quando as duas colunas têm as mesmas faixas (portas, correr, nicho ou basculante).</p>';
     }
@@ -735,10 +737,14 @@
     h += '</div>';
 
     h += '<div class="campo"><label>Esta faixa é' + aj('tipoFaixa') + '</label></div><div class="icone-tipo">';
-    Object.keys(E.TIPOS_SECAO).forEach(function (k) {
+    var permitidas = E.SECOES_POR_TIPO[st.spec.tipo];
+    var listaSec = st.todasFaixas || !permitidas ? Object.keys(E.TIPOS_SECAO) : permitidas.filter(function (k) { return E.TIPOS_SECAO[k]; });
+    if (listaSec.indexOf(sec.tipo) < 0) listaSec = listaSec.concat([sec.tipo]);
+    listaSec.forEach(function (k) {
       h += '<button class="card-op' + (sec.tipo === k ? ' ativo' : '') + '" data-act="secTipo:' + k + '">' + (IC[k] || IC['sec_' + k] || '') + '<span>' + E.TIPOS_SECAO[k] + '</span></button>';
     });
     h += '</div>';
+    if (permitidas) h += '<p class="ver-todas"><button class="link" data-act="todasFaixas">' + (st.todasFaixas ? 'mostrar só as que fazem sentido aqui' : 'ver todas as opções') + '</button></p>';
     h += opcoesSecao(sec);
     h += '</div></div>';
     return h;
@@ -765,7 +771,7 @@
     if (sec.tipo === 'portas' && sec.interno && sec.interno.length) h += interiorHtml(sec, base);
     else if (sec.tipo === 'portas' || sec.tipo === 'basculante' || sec.tipo === 'nicho') {
       if (sec.tipo === 'portas') h += interiorHtml(sec, base);
-      h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']]);
+      h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', ['roupeiro', 'personalizado'].indexOf(st.spec.tipo) >= 0 ? [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']] : [['prateleiras', 'Prateleiras'], ['vazio', 'Vazio']]);
       if (sec.interior === 'prateleiras') {
         h += '<div class="campo"><label>Prateleiras</label>' + passo('prateleiras', 0, 8) + '</div>';
         if (sec.prateleiras > 0) {
@@ -856,7 +862,7 @@
       h += '<p class="ajuda">As folhas correm num trilho superior duplo (roldanas) com guia embaixo, em dois planos: a da frente passa por cima da de trás, com 30 mm de transpasse. Ficam ' + (2 * st.spec.esp.frente + 6) + ' mm à frente da caixa.</p>';
       h += interiorHtml(sec, base);
       if (!(sec.interno && sec.interno.length)) {
-        h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']]);
+        h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', ['roupeiro', 'personalizado'].indexOf(st.spec.tipo) >= 0 ? [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']] : [['prateleiras', 'Prateleiras'], ['vazio', 'Vazio']]);
         if (sec.interior === 'prateleiras') h += '<div class="campo"><label>Prateleiras</label>' + passo('prateleiras', 0, 8) + '</div>';
       }
       h += '<div class="campo"><label>Kit do trilho</label></div>' + bibEscolha('correr', base + 'bibCorrer', 'Padrão', {});
@@ -1099,6 +1105,7 @@
         st.spec.comodo = p[1]; st.spec.ambiente = cm.ambiente;
         break;
       }
+      case 'todasFaixas': st.todasFaixas = !st.todasFaixas; renderPainel(); return;
       case 'todosTipos': st.todosTipos = !st.todosTipos; renderPainel(); return;
       case 'tipo':
         if (p[1] === s.tipo) return;

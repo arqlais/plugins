@@ -110,6 +110,20 @@
     lavaloucas: 'Vão lava-louças',
     fogao: 'Vão fogão de encaixe'
   };
+  // faixas que fazem sentido em cada tipo de móvel (as outras ficam em "ver todas")
+  var SECOES_POR_TIPO = {
+    aereo: ['portas', 'basculante', 'nicho', 'correr', 'coifa', 'micro'],
+    balcao: ['portas', 'gavetas', 'temperos', 'lixeira', 'fruteira', 'nicho', 'forno', 'lavaloucas', 'fogao', 'correr'],
+    torre: ['portas', 'gavetas', 'forno', 'micro', 'nicho', 'basculante', 'temperos'],
+    geladeira: ['geladeira', 'basculante', 'portas', 'nicho', 'forno', 'micro'],
+    roupeiro: ['portas', 'gavetas', 'correr', 'nicho', 'basculante', 'espelho'],
+    estante: ['nicho', 'arco', 'portas', 'gavetas', 'painel', 'espelho', 'basculante'],
+    rack: ['portas', 'gavetas', 'nicho', 'basculante', 'painel'],
+    gabinete: ['portas', 'gavetas', 'nicho', 'lixeira'],
+    gaveteiro: ['gavetas', 'portas', 'nicho'],
+    criado: ['gavetas', 'portas', 'nicho'],
+    escrivaninha: ['gavetas', 'portas', 'nicho', 'livre']
+  };
   // aparelhos de embutir no balcão: medida do aparelho (mm) e folgas recomendadas
   var ELETROS_VAO = {
     lavaloucas: { '45': { nome: 'Lava-louças 45 cm', largura: 450, altura: 820, profundidade: 570 }, '60': { nome: 'Lava-louças 60 cm', largura: 600, altura: 820, profundidade: 570 } },
@@ -291,7 +305,7 @@
       cuba: { ativa: false, centro: Math.round(t.L / 2), largura: 500, profundidade: 400, origem: 'manual', fundo: 'sem', furo: 100, alturaFuro: 500 },
       chapa: { comprimento: 2750, largura: 1850, refilo: 10, serra: 4 },
       emendaAuto: false,
-      caixaInternaBranca: false,
+      caixaInternaBranca: true,   // interior (divisórias, prateleiras, base, travessas) em Branco TX; só as laterais aparentes no padrão
       codigo: 'M01',
       prancha: { folha: 'A4', visual: 'marce', unidade: 'cm', corCota: '#c0392b', corNumero: '#c0392b' },
       materiais: clone(MATERIAIS_PADRAO),
@@ -2227,7 +2241,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,
