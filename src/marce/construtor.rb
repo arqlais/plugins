@@ -141,6 +141,7 @@ module ArqLais
         furo = p['furo'] ? [p['furo']['eixo'], p['furo']['x'], p['furo']['y'], p['furo']['z'], p['furo']['d']].join(',') : ''
         # frente com veio: cada uma com o veio na posição real (contínuo entre portas e gavetas)
         furo += "|veio#{p['x'].to_f.round}:#{p['z'].to_f.round}" if veio_continuo?(p)
+        furo += '|reb' + p['rebaixos'].map { |rc| rc['pts'].flatten.join(',') }.join(';').hash.to_s if p['rebaixos'].is_a?(Array)
         furo += '|rec' + p['recortes'].map { |rc| rc['pts'].flatten.map { |v| v.to_f.round(1) }.join(',') }.join(';').hash.to_s if p['recortes'].is_a?(Array)
         furo += '|furos' + p['furos'].values_at('formato', 'tam', 'passo', 'x0', 'z0', 'nx', 'nz').join(',') if p['furos'].is_a?(Hash)
         [p['nome'], p['dx'].to_f.round(1), p['dy'].to_f.round(1), p['dz'].to_f.round(1), p['mat'], forma.hash, furo].join('|')
@@ -180,6 +181,7 @@ module ArqLais
             furar(defi.entities, p) if p['furo']
             furar_grade(defi.entities, p) if p['furos'].is_a?(Hash)
             recortar(defi.entities, p) if p['recortes'].is_a?(Array)
+            rebaixar(defi.entities, p) if p['rebaixos'].is_a?(Array)
           rescue StandardError
             model.definitions.remove(defi) if model.definitions.respond_to?(:remove)
             raise
@@ -282,11 +284,19 @@ module ArqLais
         passo = g['passo'].to_f
         esp = Util.mm(p['dy'].to_f)
         redondo = g['formato'] == 'redondo'
+        oblongo = g['formato'] == 'oblongo'
+        tw = (g['tamW'] || tam).to_f
         nx.times do |i|
           nz.times do |k|
             x = g['x0'].to_f + i * passo
             z = g['z0'].to_f + k * passo
-            face = if redondo
+            face = if oblongo
+                     r = tam / 2
+                     pts = []
+                     9.times { |q| a = -Math::PI / 2 + Math::PI * q / 8; pts << [x + tw - r + Math.cos(a) * r, z + r + Math.sin(a) * r] }
+                     9.times { |q| a = Math::PI / 2 + Math::PI * q / 8; pts << [x + r + Math.cos(a) * r, z + r + Math.sin(a) * r] }
+                     ents.add_face(pts.map { |q| Geom::Point3d.new(Util.mm(q[0]), 0, Util.mm(q[1])) })
+                   elsif redondo
                      arestas = ents.add_circle(Geom::Point3d.new(Util.mm(x + tam / 2), 0, Util.mm(z + tam / 2)), Geom::Vector3d.new(0, -1, 0), Util.mm(tam / 2), 16)
                      arestas.first.faces.min_by(&:area)
                    else
@@ -316,6 +326,19 @@ module ArqLais
         end
       rescue StandardError => e
         puts "planê.mob: recorte do puxador não desenhado em #{p['nome']}: #{e.message}"
+      end
+
+      # folha almofadada: rebaixo (sem atravessar) na face da frente
+      def rebaixar(ents, p)
+        p['rebaixos'].each do |rb|
+          pts = rb['pts'].map { |q| Geom::Point3d.new(Util.mm(q[0].to_f), 0, Util.mm(q[1].to_f)) }
+          face = ents.add_face(pts)
+          next unless face
+          face.reverse! if face.normal.y < 0
+          face.pushpull(Util.mm(rb['prof'].to_f))
+        end
+      rescue StandardError => e
+        puts "planê.mob: rebaixo não desenhado em #{p['nome']}: #{e.message}"
       end
 
       def extrudar(ents, pts, eixo, distancia)

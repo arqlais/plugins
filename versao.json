@@ -1,14 +1,14 @@
 {
-  "versao": "1.29.0",
+  "versao": "1.30.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "9f9b70fd16bda292d00efa6885cf15ddfbb6345acf883f97d0d60bbb55a7ea96",
+  "sha256": "f010afa96e9e73ea0deaf0c11b21a7c57163dc3cbcde106e5a3881002a90db6c",
   "notas": [
-    "Criado-mudo já vem com nicho aberto em cima e duas gavetas",
-    "Fechamento superior recuado (10 cm × 15 cm com um clique), estruturado com apoios sobre cada divisória",
-    "Puxador usinado em recorte triangular: as duas portas formam um losango",
-    "Sapateira deslizante no interior, com aba na frente e corrediças",
-    "Gavetas internas com fresta de 1,5 cm entre elas, que serve de puxador",
-    "Gaveta com 70 cm ou mais de largura sai com fundo de 9 mm; aviso se a frente tiver menos de 18 mm",
-    "Correção: cantos arredondados ganham calço na lateral, e corrediças e dobradiças não raspam mais na curva"
+    "Frente almofadada: almofadas com rebaixo usinado, em 1 × 1 até 2 × 4",
+    "Borda em arco: cantos das frentes arredondados com o raio que você escolher",
+    "Fechadura nas frentes de uma faixa",
+    "Cava redonda (furo Ø 7 cm) entre os puxadores usinados",
+    "Muxarabi com rasgos oblongos",
+    "Divisória de joias para gaveta",
+    "Biblioteca de fábrica com as peças dos arquivos enviados: dobradiça de pressão reta, puxadores perfil de alumínio e corrediça"
   ]
 }

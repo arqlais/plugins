@@ -250,6 +250,9 @@
       var x = p.x, z = p.z, w = p.dx, h = p.dz;
       s.push('<rect class="frente" x="' + X(x) + '" y="' + Y(z + h) + '" width="' + n1(w) + '" height="' + n1(h) + '" fill="' + fill + '" stroke="' + shade(corMat(spec, 'frente'), 0.55) + '" stroke-width="0.8" vector-effect="non-scaling-stroke"/>');
       var meta = p.meta || {};
+      (p.rebaixos || []).forEach(function (rb) {
+        s.push('<polygon points="' + rb.pts.map(function (q) { return X(x + q[0]) + ',' + Y(z + q[1]); }).join(' ') + '" fill="none" stroke="' + shade(corMat(spec, p.mat), 0.55) + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/>');
+      });
       // puxador usinado (recorte na frente)
       (p.recortes || []).forEach(function (rc) {
         s.push('<polygon points="' + rc.pts.map(function (q) { return X(x + q[0]) + ',' + Y(z + q[1]); }).join(' ') + '" fill="' + shade(corMat(spec, p.mat), 0.38) + '" stroke="' + shade(corMat(spec, 'frente'), 0.5) + '" stroke-width="0.8" vector-effect="non-scaling-stroke"/>');
@@ -259,7 +262,8 @@
         var gF = p.furos, corFu = shade(corMat(spec, p.mat), 0.38), pathF = '';
         for (var ixF = 0; ixF < gF.nx; ixF++) for (var izF = 0; izF < gF.nz; izF++) {
           var hx0 = x + gF.x0 + ixF * gF.passo, hz0 = z + gF.z0 + izF * gF.passo, t2 = gF.tam / 2;
-          if (gF.formato === 'redondo') pathF += 'M' + n1(+X(hx0)) + ' ' + Y(hz0 + t2) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(gF.tam) + ' 0 a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(-gF.tam) + ' 0 ';
+          if (gF.formato === 'oblongo') { var tw = gF.tamW || gF.tam; pathF += 'M' + n1(+X(hx0) + t2) + ' ' + Y(hz0 + gF.tam) + ' h' + n1(tw - gF.tam) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 0 1 0 ' + n1(gF.tam) + ' h' + n1(gF.tam - tw) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 0 1 0 ' + n1(-gF.tam) + 'z '; }
+          else if (gF.formato === 'redondo') pathF += 'M' + n1(+X(hx0)) + ' ' + Y(hz0 + t2) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(gF.tam) + ' 0 a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(-gF.tam) + ' 0 ';
           else pathF += 'M' + X(hx0) + ' ' + Y(hz0 + gF.tam) + ' h' + n1(gF.tam) + ' v' + n1(gF.tam) + ' h' + n1(-gF.tam) + 'z '; // (o raio de 3 mm da fresa não aparece nesta escala)
         }
         s.push('<path d="' + pathF + '" fill="' + corFu + '"/>');
@@ -531,6 +535,14 @@
         var lisa = p.forma && p.forma.plano === 'xy' && f.length === 4 && F.length > 6; // lado da curva: sem risco
         faces.push({ pts: f.map(function (k) { return P[k]; }), prof: dot(fc, dir), cor: shade(cor, l), linha: lisa ? shade(cor, l) : shade(cor, 0.55), conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
       });
+      if (p.rebaixos && !p.previa) {
+        var nRb = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
+        if (dot(nRb, dir) < 0) p.rebaixos.forEach(function (rb) {
+          var ptsB = rb.pts.slice().reverse().map(function (q) { return aplicar(p.conj, v3(x0 + q[0], y0 - 0.3, z0 + q[1])); });
+          var fcB = ptsB.reduce(function (acc, q) { return [acc[0] + q[0] / 4, acc[1] + q[1] / 4, acc[2] + q[2] / 4]; }, [0, 0, 0]);
+          faces.push({ pts: ptsB, prof: dot(fcB, dir) - 0.4, cor: shade(cor, 0.9), linha: shade(cor, 0.45), conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
+        });
+      }
       // puxador usinado: recorte escuro na face da frente
       if (p.recortes && !p.previa) {
         var nR3 = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
@@ -1048,6 +1060,9 @@
         return;
       }
       s.push(ret(p.x, p.z, p.dx, p.dz, lwF, { fill: p.nome === 'Vidro canelado' ? (col ? '#cfdde2' : '#eef3f5') : (p.mat === 'frente' ? cFr : (col ? corMat(spec, p.mat) : '#fff')) }));
+      (p.rebaixos || []).forEach(function (rb) {
+        s.push('<polygon points="' + rb.pts.map(function (q) { return X(p.x + q[0]) + ',' + Y(p.z + q[1]); }).join(' ') + '" fill="none" stroke="' + fina + '" stroke-width="' + n1(lw * 0.8) + '"/>');
+      });
       (p.recortes || []).forEach(function (rc) {
         s.push('<polygon points="' + rc.pts.map(function (q) { return X(p.x + q[0]) + ',' + Y(p.z + q[1]); }).join(' ') + '" fill="' + (col ? shade(cFr, 0.4) : '#fff') + '" stroke="' + fina + '" stroke-width="' + n1(lw * 0.8) + '"/>');
       });

@@ -16,6 +16,8 @@ function cenarios() {
   { const r = E.specPadrao('roupeiro'); r.colunas[0].secoes[0].interno = [{ tipo: 'gavetas', qtd: 2 }, { tipo: 'calceiro' }, { tipo: 'prateleiras' }]; lista.push(['calceiro roupeiro', r]); }
   { const r = E.specPadrao('roupeiro'); r.colunas[1].secoes[0].interno = [{ tipo: 'sapDesl', qtd: 3 }, { tipo: 'cabideiro', uso: 'medio' }]; r.rodaTeto = { ativo: true, altura: 150, recuo: 100 }; r.puxador.tipo = 'recorte'; r.puxador.recorte = 'triangulo'; lista.push(['sapateira deslizante + fechamento recuado', r]); }
   { const c = E.specPadrao('criado'); c.cantos = { ativo: true, raio: 20 }; lista.push(['criado com nicho', c]); }
+  ['balcao', 'roupeiro', 'aereo'].forEach((tp) => { const s = E.specPadrao(tp); s.frentes.estilo = 'almofadada'; s.frentes.almofada = { grade: '2x2' }; s.frentes.raioCanto = 50; s.colunas[0].secoes[0].fechadura = true; lista.push(['almofadada arco fechadura ' + tp, s]); });
+  { const s = E.specPadrao('aereo'); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo: 'muxarabi', muxarabi: 'furado', furo: 'oblongo' }); s.puxador.tipo = 'recorte'; s.puxador.recorte = 'circulo'; lista.push(['muxarabi oblongo + cava redonda', s]); }
   ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
     ['canto', 'oval', 'quadrado', 'rasgo'].forEach((r) => { const s = E.specPadrao(tp); s.puxador.tipo = 'recorte'; s.puxador.recorte = r; lista.push(['recorte ' + r + ' ' + tp, s]); });
     ['roma', 'firenze'].forEach((c) => { const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo: 'canelado', canelado: c }); lista.push(['canelado ' + c + ' ' + tp, s]); });
@@ -175,6 +177,7 @@ function permitido(a, b) {
   if (um(/^Coifa embutida/) && um(/^Base/)) return true; // coifa entra no recorte da base
   if (a.nome === 'Divisória da gaveta' && b.nome === 'Divisória da gaveta') return true; // meia-madeira no cruzamento
   if (a.nome === 'Ripa' && b.nome === 'Ripa' && /muxarabi/.test(a.obs + b.obs)) return true;
+  if (um(/^Fechadura/) && um(/^Porta|^Frente/)) return true; // o cilindro atravessa a frente
   if (um(/^Canto arredondado/) && um(/^Topo|^Base|^Travessa superior/)) return true; // só a caixa envolvente: a curva fica dentro da espessura da lateral // muxarabi: meia-madeira no cruzamento
   // gaveta interna atrás de porta de correr: no uso, a folha é corrida antes de abrir a gaveta
   const folhaC = (p) => /^Folha de correr|^Quadro de alumínio da folha|\(folha de correr\)$|^Puxador concha|^Perfil puxador vertical|^Cava vertical/.test(p.nome);

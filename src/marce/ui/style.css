@@ -644,3 +644,4 @@ body.dicas .cab-etapa > p { display: block; }
 
 .gav-sels { display: flex; gap: 4px; }
 .gav-sels .gav-org { flex: 1; min-width: 0; height: 26px; font-size: 11px; border: 1px solid var(--linha); border-radius: 6px; background: #fff; padding: 0 4px; }
+.grade-ilus.c6 { grid-template-columns: repeat(3, 1fr); }

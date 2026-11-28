@@ -1,5 +1,5 @@
 {
- "versao": 1,
+ "versao": 2,
  "pasta": "ferragens",
  "itens": [
   {
@@ -118,6 +118,82 @@
    "dividir": true,
    "sha256": "9a167b0e5b59c378683e35516ac2cb66dc86bc04a1cf6e5663be15af5d251063",
    "bytes": 1145796
+  },
+  {
+   "arquivo": "dobradica-pressao-reta.skp",
+   "nome": "Dobradiça de pressão reta",
+   "marca": "",
+   "categoria": "dobradica",
+   "encaixe": "real",
+   "partes": [
+    {
+     "regex": "^Dobradi.a de Press",
+     "nome": "Dobradiça de pressão reta (metal)",
+     "categoria": "dobradica",
+     "encaixe": "real"
+    },
+    {
+     "regex": "^puxador perfil$",
+     "nome": "Puxador perfil de alumínio",
+     "categoria": "puxador",
+     "encaixe": "esticar"
+    }
+   ],
+   "sha256": "511283660f4cd69725115c81719d66f495cb1f185fdeef7e3b6089873a0fbb73",
+   "bytes": 411191
+  },
+  {
+   "arquivo": "trilhos-correr.skp",
+   "nome": "Puxador perfil AL (porta de correr)",
+   "marca": "",
+   "categoria": "puxador",
+   "encaixe": "esticar",
+   "partes": [
+    {
+     "regex": "^(puxador AL|PX AL)$",
+     "nome": "Puxador perfil AL (porta de correr)",
+     "categoria": "puxador",
+     "encaixe": "esticar"
+    }
+   ],
+   "sha256": "f25e3c381691a7b5483f7e05e3f4834ae2b74374ba97c7d31b061b2555b4d1de",
+   "bytes": 203904
+  },
+  {
+   "arquivo": "portas-correr-3.skp",
+   "nome": "Puxador perfil (3 portas de correr)",
+   "marca": "",
+   "categoria": "puxador",
+   "encaixe": "esticar",
+   "partes": [
+    {
+     "regex": "^PUXADOR$",
+     "nome": "Puxador perfil vertical (porta de correr)",
+     "categoria": "puxador",
+     "encaixe": "esticar"
+    }
+   ],
+   "sha256": "fd28898420070a11a53341dd67efc46688cf7f6421fa0a83b39e255356baadfe",
+   "bytes": 349504
+  },
+  {
+   "arquivo": "cabideiro-corredica.skp",
+   "nome": "Corrediça telescópica (cabideiro)",
+   "marca": "",
+   "categoria": "corredica",
+   "encaixe": "esticar",
+   "partes": [
+    {
+     "regex": "^corredi",
+     "nome": "Corrediça telescópica (do cabideiro)",
+     "categoria": "corredica",
+     "encaixe": "esticar",
+     "tipo": "telescopica",
+     "folga": 12.7
+    }
+   ],
+   "sha256": "b7d619524667c3815a87672fb9bd50e989e34718343fbc7363a933ccfbd842aa",
+   "bytes": 1373567
   }
  ]
 }

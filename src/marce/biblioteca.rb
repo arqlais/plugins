@@ -246,7 +246,9 @@ module ArqLais
 
       # baixa os arquivos que faltam, um por vez. bloco: |ok, erros|
       def baixar_fabrica(&fim)
+        ja = itens.select { |i| i['origem'] == 'fabrica' }.map { |i| i['fabrica_arquivo'] }
         fila = (manifesto['itens'] || []).reject do |m|
+          next true if ja.include?(m['arquivo'])
           c = File.join(pasta_downloads, m['arquivo'])
           File.exist?(c) && Digest::SHA256.file(c).hexdigest == m['sha256']
         end
@@ -276,6 +278,19 @@ module ArqLais
       end
 
       # importa os arquivos baixados para a biblioteca (uma vez por versão da lista)
+      # primeira definição (em qualquer nível) cujo nome bate com o padrão
+      def achar_definicao(defi, re, nivel = 0)
+        return nil if nivel > 6
+        defi.entities.each do |e|
+          next unless e.is_a?(Sketchup::ComponentInstance) || e.is_a?(Sketchup::Group)
+          d = def_de(e)
+          return d if e.is_a?(Sketchup::ComponentInstance) && d.name.to_s.sub(/#\d+\z/, '') =~ re
+          achado = achar_definicao(d, re, nivel + 1)
+          return achado if achado
+        end
+        nil
+      end
+
       def importar_fabrica(model)
         novos = []
         feitos = []
@@ -288,7 +303,15 @@ module ArqLais
           begin
             defi, existia = carregar(model, arq)
             extra = { 'origem' => 'fabrica', 'fabrica_arquivo' => m['arquivo'], 'marca' => m['marca'], 'encaixe' => m['encaixe'], 'tipo' => m['tipo'], 'folga' => m['folga'] }
-            if m['dividir']
+            if m['partes'].is_a?(Array)
+              # só as peças pedidas, procuradas pelo nome do componente (em qualquer nível do arquivo)
+              m['partes'].each do |pt|
+                d = achar_definicao(defi, Regexp.new(pt['regex'].to_s, Regexp::IGNORECASE))
+                next unless d
+                cat = pt['categoria'] || adivinhar_categoria(pt['nome'])
+                novos << registrar(d, pt['nome'], cat, extra: extra.merge('encaixe' => pt['encaixe'] || (cat == 'corredica' ? 'esticar' : 'real'), 'tipo' => pt['tipo'], 'folga' => pt['folga']))
+              end
+            elsif m['dividir']
               partes_de(defi).select { |e| parte_util?(e) }.each_with_index do |e, k|
                 nome = nome_parte(e, k, m['nome'])
                 cat = m['categoria'] || adivinhar_categoria(nome)

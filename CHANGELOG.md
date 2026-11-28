@@ -1,5 +1,14 @@
 # Novidades da planê.mob
 
+## 1.30.0
+- Frente almofadada: almofadas com rebaixo usinado, em 1 × 1 até 2 × 4
+- Borda em arco: cantos das frentes arredondados com o raio que você escolher
+- Fechadura nas frentes de uma faixa
+- Cava redonda (furo Ø 7 cm) entre os puxadores usinados
+- Muxarabi com rasgos oblongos
+- Divisória de joias para gaveta
+- Biblioteca de fábrica com as peças dos arquivos enviados: dobradiça de pressão reta, puxadores perfil de alumínio e corrediça
+
 ## 1.29.0
 - Criado-mudo já vem com nicho aberto em cima e duas gavetas
 - Fechamento superior recuado (10 cm × 15 cm com um clique), estruturado com apoios sobre cada divisória

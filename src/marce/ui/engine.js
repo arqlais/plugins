@@ -177,7 +177,7 @@
   };
 
   // puxador usinado na própria frente (CNC): recorte que atravessa a chapa
-  var RECORTES = { canto: 'Cava de canto (¼ de círculo)', oval: 'Meia-oval na junção', quadrado: 'Recorte quadrado na junção', triangulo: 'Recorte triangular na junção', rasgo: 'Rasgo (fenda)' };
+  var RECORTES = { canto: 'Cava de canto (¼ de círculo)', oval: 'Meia-oval na junção', quadrado: 'Recorte quadrado na junção', triangulo: 'Recorte triangular na junção', circulo: 'Cava redonda (furo Ø 70)', rasgo: 'Rasgo (fenda)' };
   // polígono do recorte no plano da frente (x da esquerda da frente, z de baixo), já na posição
   function poligonoRecorte(tipoR, w, h, info) {
     var abre = info.abre, n = 10, pts = [], k;
@@ -191,6 +191,11 @@
       var sx = cx === 0 ? 1 : -1, sz = cz === 0 ? 1 : -1;
       pts.push([cx, cz]);
       for (k = 0; k <= n; k++) { var a = (Math.PI / 2) * k / n; pts.push([cx + sx * r * Math.cos(a), cz + sz * r * Math.sin(a)]); }
+      return pts;
+    }
+    if (tipoR === 'circulo') {
+      var rc2 = 35, cxc = horizontal ? info.xc : (abre === 'dir' ? w - 60 : 60), czc = horizontal ? (abre === 'base' ? 60 : h - 60) : info.zc;
+      for (var qc = 0; qc < 20; qc++) { var ac = 2 * Math.PI * qc / 20; pts.push([cxc + Math.cos(ac) * rc2, czc + Math.sin(ac) * rc2]); }
       return pts;
     }
     if (tipoR === 'rasgo') {
@@ -278,7 +283,9 @@
     pts.forEach(function (q) { var l = out[out.length - 1]; if (!l || Math.abs(l[0] - q[0]) > 0.05 || Math.abs(l[1] - q[1]) > 0.05) out.push([Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]); });
     return out;
   }
-  var ESTILOS_FRENTE = { lisa: 'Lisa', ripada: 'Ripada', moldura: 'Moldura', vidro: 'Vidro', palhinha: 'Tela / palhinha' };
+  var ESTILOS_FRENTE = { lisa: 'Lisa', ripada: 'Ripada', moldura: 'Moldura', almofadada: 'Almofadada', vidro: 'Vidro', palhinha: 'Tela / palhinha' };
+  // folha almofadada: rebaixo usinado (almofadas em linhas e colunas)
+  var GRADES_ALMOFADA = { '1x1': [1, 1], '1x2': [1, 2], '2x2': [2, 2], '1x3': [1, 3], '2x4': [2, 4] };
   // vidros das portas em quadro de alumínio (cor aproximada; no SketchUp dá para pintar com a textura desejada)
   var VIDROS = {
     canelado: { nome: 'Vidro canelado 4 mm', cor: '#cfdde2' },
@@ -435,7 +442,7 @@
       cc.secoes = cc.secoes.map(function (sec) {
         var ns = novaSecao(sec && sec.tipo, sec);
         if (!Array.isArray(ns.itens) || !ns.itens.length) ns.itens = itensGaveta(3);
-        ns.itens = ns.itens.map(function (it) { return { tipo: TIPOS_ITEM_GAVETA[it && it.tipo] ? it.tipo : 'gaveta', altura: it && isNum(it.altura) && it.altura > 0 ? it.altura : null, org: it && (it.org === 'talheres' || it.org === 'grade') ? it.org : '', uso: it && USOS_GAVETA[it.uso] ? it.uso : undefined }; });
+        ns.itens = ns.itens.map(function (it) { return { tipo: TIPOS_ITEM_GAVETA[it && it.tipo] ? it.tipo : 'gaveta', altura: it && isNum(it.altura) && it.altura > 0 ? it.altura : null, org: it && (it.org === 'talheres' || it.org === 'grade' || it.org === 'joias') ? it.org : '', uso: it && USOS_GAVETA[it.uso] ? it.uso : undefined }; });
         return ns;
       });
       return cc;
@@ -746,6 +753,8 @@
     var estilo = ESTILOS_FRENTE[fr.estilo] ? fr.estilo : 'lisa';
     var cantosArred = !!(spec.cantos && spec.cantos.ativo);
     var matFrenteAtual = 'frente'; // segunda cor das frentes: escolhida faixa a faixa
+    var fechaduraAtual = false; // fechadura nas frentes da faixa
+    var raioFrente = clamp(+(spec.frentes || {}).raioCanto || 0, 0, 200); // borda em arco: cantos das frentes arredondados
     // LED sob a bancada: as frentes de cima descem para abrir a faixa de luz
     var ledBancada = !!(spec.led && spec.led.ativo && spec.led.local === 'bancada');
     var folgaTopoF = ledBancada ? Math.max(fr.folgaTopo, 30) : fr.folgaTopo;
@@ -1257,10 +1266,12 @@
         var mg = 70, tamF = clamp(ripa.espaco, 8, 120), barra = Math.max(4, ripa.largura), passoF = tamF + barra;
         var nxF = Math.max(1, Math.floor((o.w - 2 * mg + barra) / passoF)), nzF = Math.max(1, Math.floor((o.h - 2 * mg + barra) / passoF));
         var x0F = (o.w - (nxF * passoF - barra)) / 2, z0F = (o.h - (nzF * passoF - barra)) / 2;
-        var redondo = ripa.furo === 'redondo';
+        var redondo = ripa.furo === 'redondo', oblongo = ripa.furo === 'oblongo';
+        var tamW = tamF;
+        if (oblongo) { tamW = Math.max(tamF * 2, o.w - 2 * mg); nxF = 1; x0F = (o.w - tamW) / 2; }
         var cF = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], meta: o.meta,
-          obs: (o.obs ? o.obs + ' · ' : '') + 'muxarabi CNC: ' + (nxF * nzF) + ' furos ' + (redondo ? 'Ø' : '') + tamF + (redondo ? '' : ' × ' + tamF) + ' mm, passo ' + passoF + ' mm' }));
-        if (cF) cF.furos = { formato: redondo ? 'redondo' : 'quadrado', tam: tamF, passo: passoF, x0: r1(x0F), z0: r1(z0F), nx: nxF, nz: nzF, raio: redondo ? 0 : 3 };
+          obs: (o.obs ? o.obs + ' · ' : '') + 'muxarabi CNC: ' + (nxF * nzF) + (oblongo ? ' rasgos oblongos ' + Math.round(tamW) + ' × ' + tamF : ' furos ' + (redondo ? 'Ø' : '') + tamF + (redondo ? '' : ' × ' + tamF)) + ' mm, passo ' + passoF + ' mm' }));
+        if (cF) cF.furos = { formato: oblongo ? 'oblongo' : (redondo ? 'redondo' : 'quadrado'), tamW: r1(tamW), tam: tamF, passo: passoF, x0: r1(x0F), z0: r1(z0F), nx: nxF, nz: nzF, raio: redondo ? 0 : 3 };
         if (cF) cF.obs += ' · dentro dos furos fica o MDF cru (não dá para revestir)' + (redondo ? '' : ' · cantos com o raio da fresa (3 mm)');
         if (!cont.avisoFuroCru) { cont.avisoFuroCru = true; info('Chapa furada: a usinagem é numa placa só (15, 18 ou 25 mm) e dentro dos furos fica o MDF cru, sem revestimento. Para não aparecer, use MDF tingido na massa ou pinte os vãos.'); }
         cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
@@ -1329,12 +1340,44 @@
           else fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + r0 + kr * passo, y: yR, z: o.z, dx: ripa.largura, dy: ripa.espessura, dz: o.h, veio: 'z', fitas: ['z', 'z'], obs: obsS }));
         }
         cont.ripas += nR;
+      } else if (estilo === 'almofadada' && b) {
+        // rebaixo de 4 mm usinado na chapa: almofadas separadas por "montantes" de 60 mm
+        var gA = GRADES_ALMOFADA[(fr.almofada || {}).grade] || GRADES_ALMOFADA['1x1'];
+        var mgA = Math.max(30, Math.min(70, o.w / 6, o.h / 6)), sepA = mgA;
+        var nxA = o.w - 2 * mgA < 2 * 80 + sepA ? 1 : gA[0], nzA = o.h - 2 * mgA < gA[1] * 80 + (gA[1] - 1) * sepA ? Math.max(1, Math.floor((o.h - 2 * mgA + sepA) / (80 + sepA))) : gA[1];
+        var wA = (o.w - 2 * mgA - (nxA - 1) * sepA) / nxA, hA = (o.h - 2 * mgA - (nzA - 1) * sepA) / nzA;
+        if (wA > 40 && hA > 40) {
+          b.rebaixos = [];
+          for (var ia = 0; ia < nxA; ia++) for (var ka = 0; ka < nzA; ka++) {
+            var xa = mgA + ia * (wA + sepA), za = mgA + ka * (hA + sepA);
+            b.rebaixos.push({ prof: 4, pts: [[r1(xa), r1(za)], [r1(xa + wA), r1(za)], [r1(xa + wA), r1(za + hA)], [r1(xa), r1(za + hA)]] });
+          }
+          b.obs = (b.obs ? b.obs + ' · ' : '') + 'almofadada: ' + (nxA * nzA) + ' almofada(s) com rebaixo de 4 mm (CNC)';
+          cont.almofadas = (cont.almofadas || 0) + nxA * nzA;
+        }
       } else if (estilo === 'moldura') {
         var mw = Math.max(25, Math.min(60, o.w / 4, o.h / 4)), me = 6;
         fab.chapa(comRef({ nome: 'Moldura da frente', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0 - me, z: o.z + o.h - mw, dx: o.w, dy: me, dz: mw, veio: 'x', fitas: ['x', 'x'] }));
         fab.chapa(comRef({ nome: 'Moldura da frente', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0 - me, z: o.z, dx: o.w, dy: me, dz: mw, veio: 'x', fitas: ['x', 'x'] }));
         fab.chapa(comRef({ nome: 'Moldura da frente', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0 - me, z: o.z + mw, dx: mw, dy: me, dz: o.h - 2 * mw, veio: 'z', fitas: ['z', 'z'] }));
         fab.chapa(comRef({ nome: 'Moldura da frente', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + o.w - mw, y: o.y0 - me, z: o.z + mw, dx: mw, dy: me, dz: o.h - 2 * mw, veio: 'z', fitas: ['z', 'z'] }));
+      }
+      if (b && raioFrente > 0) {
+        // borda em arco: os 4 cantos da frente arredondados (recorte na CNC)
+        var rF = Math.min(raioFrente, o.w / 2 - 1, o.h / 2 - 1);
+        b.recortes = (b.recortes || []).concat([[0, 0, 1, 1], [o.w, 0, -1, 1], [o.w, o.h, -1, -1], [0, o.h, 1, -1]].map(function (c) {
+          var pts = [[c[0], c[1]]];
+          for (var q = 0; q <= 8; q++) { var a = Math.PI / 2 * q / 8; pts.push([c[0] + c[2] * rF * (1 - Math.sin(a)), c[1] + c[3] * rF * (1 - Math.cos(a))]); }
+          return { tipo: 'arco', pts: pts.map(function (p) { return [r1(p[0]), r1(p[1])]; }) };
+        }));
+        cont.bordaArco = (cont.bordaArco || 0) + 1;
+      }
+      if (fechaduraAtual && o.meta && ['porta', 'gaveta', 'basculante'].indexOf(o.meta.tipo) >= 0) {
+        var porta1 = o.meta.tipo === 'porta';
+        var fxF = porta1 ? (o.meta.dobradica === 'esq' ? o.x + o.w - 45 : o.x + 25) : o.x + o.w / 2 - 10;
+        var fzF = o.z + o.h - (porta1 ? 120 : 45);
+        fab.objeto(comRef({ nome: 'Fechadura', grupo: 'ferragem', mat: 'metal', x: fxF, y: o.y0 - 6, z: fzF, dx: 20, dy: 6 + Tf + 15, dz: 20, obs: 'fechadura de cilindro Ø19 mm, lingueta na caixa' }));
+        cont.fechaduras = (cont.fechaduras || 0) + 1;
       }
       return b;
     }
@@ -1431,6 +1474,7 @@
         var j = sm.idx, cfg = sm.cfg;
         var ref = { vao: vi, col: colIdx0, secao: j };
         matFrenteAtual = cfg.frente2 && spec.materiais.frente2 ? 'frente2' : 'frente';
+        fechaduraAtual = !!cfg.fechadura;
         usarEstilo(cfg);
         if (cfg.cooktop && j === nS - 1) {
           R.eletros.push({ tipo: 'Cooktop', col: colIdx0, largura: vm.largInt, altura: 0, prof: D, recomendado: 'recorte no tampo conforme o manual; 8–10 cm livres embaixo', obs: 'Primeira gaveta rasa (talheres) ou frente falsa; tomada/gás no módulo, longe da caixa de embutir.' });
@@ -1952,11 +1996,12 @@
             fab.chapa({ nome: 'Traseira gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'y', x: bx0 + Tg, y: yBox + lenC - Tg, z: zBox, dx: bW - 2 * Tg, dy: Tg, dz: hbG, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: obsG });
             fab.chapa({ nome: 'Fundo gaveta', grupo: 'gaveta', mat: 'fundoGaveta', eixoEsp: 'z', x: bx0 + Tg - 8, y: yBox + Tg - 8, z: zBox + 10, dx: bW - 2 * Tg + 16, dy: lenC - 2 * Tg + 16, dz: bW >= 700 ? Math.max(Fg, 9) : Fg, fitas: [], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: nomeG + ' · rasgo 8 mm' + (bW >= 700 && Fg < 9 ? ' · fundo de 9 mm (gaveta com 70 cm ou mais não empena)' : '') });
             if (bW >= 700 && Fg < 9) cont.fundo9 = (cont.fundo9 || 0) + 1;
-            if (it3.org === 'talheres' || it3.org === 'grade') {
+            if (it3.org === 'talheres' || it3.org === 'grade' || it3.org === 'joias') {
               // divisórias de MDF 10 mm encaixadas (meia-madeira no cruzamento), na altura da caixa até 8 cm
-              var dIx0 = bx0 + Tg, dIx1 = bx0 + bW - Tg, dIy0 = yBox + Tg, dIy1 = yBox + lenC - Tg, dZ = zBox + 10 + Fg, dH = Math.min(80, hbG - 30), eD = 10;
-              var nL = it3.org === 'talheres' ? 4 : 3; // compartimentos no sentido da largura
+              var dIx0 = bx0 + Tg, dIx1 = bx0 + bW - Tg, dIy0 = yBox + Tg, dIy1 = yBox + lenC - Tg, dZ = zBox + 10 + Fg, dH = Math.min(it3.org === 'joias' ? 45 : 80, hbG - 30), eD = it3.org === 'joias' ? 6 : 10;
+              var nL = it3.org === 'talheres' ? 4 : (it3.org === 'joias' ? 5 : 3); // compartimentos no sentido da largura
               for (var dl = 1; dl < nL; dl++) fab.chapa({ nome: 'Divisória da gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'x', x: dIx0 + (dIx1 - dIx0) * dl / nL - eD / 2, y: dIy0, z: dZ, dx: eD, dy: dIy1 - dIy0, dz: dH, veio: 'y', fitas: ['y'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: 'Organizador ' + it3.org });
+              if (it3.org === 'joias') for (var dj = 1; dj < 4; dj++) fab.chapa({ nome: 'Divisória da gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'y', x: dIx0, y: dIy0 + (dIy1 - dIy0) * dj / 4 - eD / 2, z: dZ, dx: dIx1 - dIx0, dy: eD, dz: dH, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: 'Divisória de joias (forrar com veludo)' });
               if (it3.org === 'grade') for (var dc = 1; dc < 3; dc++) fab.chapa({ nome: 'Divisória da gaveta', grupo: 'gaveta', mat: 'gaveta', eixoEsp: 'y', x: dIx0, y: dIy0 + (dIy1 - dIy0) * dc / 3 - eD / 2, z: dZ, dx: dIx1 - dIx0, dy: eD, dz: dH, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjG, obs: 'Organizador grade · meia-madeira' });
               if (dH < 40) aviso(rot + ': divisória da gaveta com só ' + fmtCm(dH) + ' de altura (caixa baixa).', ref);
             }
@@ -2439,6 +2484,9 @@
     if (cont.cabideiroMm) { fer.push({ item: 'Tubo cabideiro oblongo', qtd: r1(cont.cabideiroMm / 1000), un: 'm' }); fer.push({ item: 'Suporte de tubo cabideiro', qtd: cont.suportesCabideiro, un: 'un' }); }
     if (cont.vidroM2) { fer.push({ item: 'Perfil de alumínio para porta de vidro', qtd: r1(cont.perfilVidroMm / 1000), un: 'm' }); fer.push({ item: VIDROS[vidroTipo].nome, qtd: r1(cont.vidroM2 * 100) / 100, un: 'm²' }); }
     if (cont.telaM2) fer.push({ item: 'Tela ' + telaInfo.nome.toLowerCase() + ' (com 8 mm de sobra para o rebaixo) + baguete/grampos', qtd: r1(cont.telaM2 * 100) / 100, un: 'm²' });
+    if (cont.fechaduras) fer.push({ item: 'Fechadura de cilindro para móvel', qtd: cont.fechaduras, un: 'un' });
+    if (cont.almofadas) fer.push({ item: 'Usinagem de almofadas (rebaixo 4 mm, CNC)', qtd: cont.almofadas, un: 'almofadas' });
+    if (cont.bordaArco) info('Frentes com borda em arco (raio ' + fmtCm(raioFrente) + '): os cantos são recortados na CNC e a fita de borda precisa ser flexível.');
     if (cont.canelado) fer.push({ item: 'Usinagem canelada ' + (CANELADOS[ripa.canelado] || CANELADOS.roma).nome + ' (CNC) nas frentes', qtd: cont.canelado, un: 'frentes' });
     if (cont.furosMux) fer.push({ item: 'Muxarabi em chapa furada (CNC): furos ' + (ripa.furo === 'redondo' ? 'redondos' : 'quadrados') + ' de ' + clamp(ripa.espaco, 8, 120) + ' mm', qtd: cont.furosMux, un: 'furos' });
     if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + (ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, Tf)) + ' mm' + (ripa.modelo === 'muxarabi' ? (ripa.muxarabi === 'sobreposto' ? ' (muxarabi sobreposto)' : ' (muxarabi, meia-madeira)') : (ripa.modelo === 'vazado' ? ' (ripado vazado, no quadro)' : ' coladas nas frentes')) + ', espaço ' + ripa.espaco + ' mm' + (ripa.perfil !== 'reto' ? ', perfil ' + RIPA_PERFIS[ripa.perfil] : ''), qtd: cont.ripas, un: 'un' });
@@ -2588,7 +2636,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, RECORTES: RECORTES, USOS_GAVETA: USOS_GAVETA, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, CANELADOS: CANELADOS, perfilCanelado: perfilCanelado, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, RECORTES: RECORTES, GRADES_ALMOFADA: GRADES_ALMOFADA, USOS_GAVETA: USOS_GAVETA, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, CANELADOS: CANELADOS, perfilCanelado: perfilCanelado, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,

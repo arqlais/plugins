@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.29.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.30.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -809,7 +809,7 @@
       }
     }
     if (['portas', 'gavetas', 'basculante', 'correr', 'temperos', 'lixeira', 'fruteira'].indexOf(sec.tipo) >= 0) {
-      h += '<div class="campo"><label>Tipo de frente desta faixa</label></div>' + pil('estilo', [['', 'Igual às outras'], ['lisa', 'Lisa'], ['ripada', 'Ripada'], ['moldura', 'Moldura'], ['vidro', 'Vidro'], ['palhinha', 'Palhinha']]);
+      h += '<div class="campo"><label>Tipo de frente desta faixa</label></div>' + pil('estilo', [['', 'Igual às outras'], ['lisa', 'Lisa'], ['ripada', 'Ripada'], ['moldura', 'Moldura'], ['almofadada', 'Almofadada'], ['vidro', 'Vidro'], ['palhinha', 'Palhinha']]) + interruptor('Fechadura nas frentes desta faixa', base + 'fechadura');
       if (sec.estilo === 'vidro') h += '<p class="ajuda">O vidro é o escolhido na etapa Frentes (canelado, fumê, bronze...). Gavetas continuam em MDF.</p>';
       h += '<div class="campo"><label>Cor das frentes desta faixa</label></div>' + pil('frente2', [['', 'Principal'], ['1', 'Segunda cor']]);
       if (sec.frente2 && !st.spec.materiais.frente2) h += '<p class="ajuda">Escolha a segunda cor na etapa Acabamento (enquanto isso, fica igual à principal).</p>';
@@ -842,7 +842,7 @@
           Object.keys(E.TIPOS_ITEM_GAVETA).map(function (t) { return '<button class="mini-ilus' + (it.tipo === t ? ' ativo' : '') + '" data-act="gavTipo:' + k + ':' + t + '" title="' + E.TIPOS_ITEM_GAVETA[t] + '">' + (ILU['gav_' + t] || '') + '<span>' + E.TIPOS_ITEM_GAVETA[t] + '</span></button>'; }).join('') +
           '</div><small class="gav-rec">' + (real !== null ? 'frente com <b>' + real + ' mm</b>' + (it.altura ? '' : ' (automática)') + ' · ' : '') + 'recomendado ' + rec[0] + ' a ' + rec[1] + ' mm' + (fora ? ' · ' + (real < rec[0] ? 'baixa demais' : 'alta demais') : '') + '</small><div class="gav-sels">' +
           '<select class="gav-org" data-act-sel="gavUso:' + k + '" title="O que vai na gaveta: ajusta a altura"><option value="">uso…</option>' + Object.keys(E.USOS_GAVETA).map(function (u) { return '<option value="' + u + '"' + (it.uso === u ? ' selected' : '') + '>' + E.USOS_GAVETA[u].nome + '</option>'; }).join('') + '</select>' +
-          '<select class="gav-org" data-path="' + base + 'itens.' + k + '.org" title="Organizador dentro da gaveta"><option value=""' + (!it.org ? ' selected' : '') + '>sem divisória</option><option value="talheres"' + (it.org === 'talheres' ? ' selected' : '') + '>talheres (4)</option><option value="grade"' + (it.org === 'grade' ? ' selected' : '') + '>grade (3 × 3)</option></select></div></div>' +
+          '<select class="gav-org" data-path="' + base + 'itens.' + k + '.org" title="Organizador dentro da gaveta"><option value=""' + (!it.org ? ' selected' : '') + '>sem divisória</option><option value="talheres"' + (it.org === 'talheres' ? ' selected' : '') + '>talheres (4)</option><option value="grade"' + (it.org === 'grade' ? ' selected' : '') + '>grade (3 × 3)</option><option value="joias"' + (it.org === 'joias' ? ' selected' : '') + '>joias (5 × 4)</option></select></div></div>' +
           '<div class="gav-alt"><label>altura (mm)</label><input type="number" min="60" max="1200" step="5" data-path="' + base + 'itens.' + k + '.altura" data-tipo="numnull" value="' + (it.altura || '') + '" placeholder="' + (real !== null ? real : 'auto') + '" title="Altura da frente em mm. Vazio = automática (divide o espaço que sobra)">' +
           (it.altura ? '<button class="gav-auto" data-act="gavAuto:' + k + '" title="Voltar para automática">auto</button>' : '') + '</div></div>';
       }
@@ -940,7 +940,7 @@
     var s = st.spec;
     var est = s.frentes.estilo || 'lisa';
     var h = '<div class="grupo"><h4>Tipo de frente' + aj('estiloFrente') + '</h4>' +
-      cartoes('frentes.estilo', [['lisa', 'Lisa', 'porta_lisa'], ['ripada', 'Ripada', 'porta_ripada'], ['moldura', 'Moldura', 'porta_moldura'], ['vidro', 'Vidro', 'porta_vidro'], ['palhinha', 'Tela / palhinha', 'porta_palhinha']]);
+      cartoes('frentes.estilo', [['lisa', 'Lisa', 'porta_lisa'], ['ripada', 'Ripada', 'porta_ripada'], ['moldura', 'Moldura', 'porta_moldura'], ['almofadada', 'Almofadada', 'porta_almofadada'], ['vidro', 'Vidro', 'porta_vidro'], ['palhinha', 'Tela / palhinha', 'porta_palhinha']]);
     if (est === 'ripada') {
       var rp = s.frentes.ripa || {};
       if (!rp.modelo) rp.modelo = 'sobre';
@@ -955,7 +955,7 @@
       var furado = rp.modelo === 'muxarabi' && rp.muxarabi === 'furado';
       if (rp.modelo === 'muxarabi') {
         h += '<div class="campo"><label>Tipo de muxarabi</label></div>' + pilulas('frentes.ripa.muxarabi', [['cruzado', 'Ripas cruzadas'], ['sobreposto', 'Ripas sobrepostas'], ['furado', 'Chapa furada']], true);
-        if (furado) h += '<div class="campo"><label>Formato do furo</label></div>' + pilulas('frentes.ripa.furo', [['quadrado', 'Quadradinho'], ['redondo', 'Redondinho']], true) +
+        if (furado) h += '<div class="campo"><label>Formato do furo</label></div>' + pilulas('frentes.ripa.furo', [['quadrado', 'Quadradinho'], ['redondo', 'Redondinho'], ['oblongo', 'Rasgos oblongos']], true) +
           '<div class="campo"><label>Espessura da chapa <span class="un">todas as frentes</span></label></div>' + pilulas('esp.frente', [['15', '15 mm'], ['18', '18 mm'], ['25', '25 mm']], true);
         if (rp.muxarabi === 'sobreposto') h += '<div class="campo"><label>Camada da frente</label></div>' + pilulas('frentes.ripa.frenteMux', [['horizontal', 'Horizontais na frente'], ['vertical', 'Verticais na frente']], true);
       }
@@ -984,6 +984,9 @@
       if (!furado && rp.modelo !== 'canelado') h += '<div class="campo"><label>Perfil da ripa</label></div>' + pilulas('frentes.ripa.perfil', Object.keys(E.RIPA_PERFIS).map(function (k) { return [k, { reto: 'Reto', boleado: 'Boleado', chanfrado: 'Chanfrado', meiacana: 'Meia-cana' }[k]]; }), true);
       if (rp.modelo !== 'canelado') h += '<p class="ajuda">' + ({ sobre: 'Ripas coladas sobre a chapa, em todas as frentes.', vazado: 'Portas com quadro e ripas soltas: o vão fica aberto (ventila e deixa ver o interior). Gavetas ficam com ripas sobre a chapa.', muxarabi: furado ? 'Portas em chapa furada na CNC, com margem de 7 cm para a dobradiça. Gavetas ficam com ripas sobre a chapa.' : (rp.muxarabi === 'sobreposto' ? 'Portas com quadro e duas camadas de ripas, verticais na frente e horizontais atrás. Gavetas ficam com ripas sobre a chapa.' : 'Portas com quadro e grade de ripas cruzadas (meia-madeira). Gavetas ficam com ripas sobre a chapa.') }[rp.modelo]) + ' Sem cava: abre por toque, perfil ou puxador.</p>';
     }
+    if (est === 'almofadada') { s.frentes.almofada = s.frentes.almofada || { grade: '1x1' }; h += '<div class="campo"><label>Almofadas <span class="un">colunas × linhas</span></label></div>' + pilulas('frentes.almofada.grade', Object.keys(E.GRADES_ALMOFADA).map(function (k) { return [k, k.replace('x', ' × ')]; }), true) + '<p class="ajuda">Rebaixo de 4 mm usinado na própria chapa (CNC). Frentes baixas ficam com uma almofada só.</p>'; }
+    if (!s.frentes.raioCanto) s.frentes.raioCanto = 0;
+    h += deslizante('Borda em arco (raio dos cantos das frentes)', 'frentes.raioCanto', 0, 150, 5, function (v) { return v ? fmtMm(v) : 'reta'; });
     if (est === 'moldura') h += '<p class="ajuda">Quadro de 6 mm aplicado sobre a frente, com largura proporcional ao tamanho da porta (25 a 60 mm).</p>';
     h += '<p class="ajuda amb">Este é o tipo de frente de todas. Para uma porta diferente (vidro no meio de molduras, por exemplo), clique nela na prévia e escolha em "Tipo de frente desta faixa", na etapa Montagem.</p>';
     if (est === 'vidro') {
