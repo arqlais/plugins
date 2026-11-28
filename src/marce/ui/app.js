@@ -1453,7 +1453,18 @@
     if (el.hasAttribute('data-act-chk')) { st.relatorioJunto = el.checked; renderRodape(); return; }
     if (!el.hasAttribute('data-path')) return;
     var path = el.getAttribute('data-path');
+    var L0 = st.spec.L;
     setPath(st.spec, path, lerCampo(el));
+    if (path === 'L' && st.spec.L > 0 && L0 > 0 && st.spec.L !== L0) {
+      // larguras fixas acompanham a nova largura total (nada de coluna negativa)
+      var cs = st.spec.colunas, fixas = cs.filter(function (c) { return c.largura > 0; });
+      var soma = fixas.reduce(function (t, c) { return t + c.largura; }, 0);
+      if (fixas.length === cs.length || soma > st.spec.L - 150 * (cs.length - fixas.length)) {
+        var f = st.spec.L / L0;
+        fixas.forEach(function (c) { c.largura = Math.round(c.largura * f / 5) * 5; });
+        if (fixas.length === cs.length) { var resto = st.spec.L - cs.reduce(function (t, c) { return t + c.largura; }, 0); cs[cs.length - 1].largura += resto; }
+      }
+    }
     if (path === 'L' && st.spec.cuba && !st.spec.cuba.ativa) st.spec.cuba.centro = Math.round(st.spec.L / 2);
     if (path === 'cuba.ativa' && el.checked) { redistribuir(false); }
     atualizar();
@@ -1711,6 +1722,7 @@
   }
 
   window.App = {
+    __st: function () { return st; },
     receber: function (msg) {
       if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { return; } }
       switch (msg.tipo) {

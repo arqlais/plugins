@@ -480,10 +480,24 @@
     var resto = total - fixo;
     var autoV = nAuto ? resto / nAuto : 0;
     var res = { medidas: [], erro: null };
-    if (nAuto === 0 && Math.abs(resto) > 0.5) res.erro = 'soma';
-    if (nAuto > 0 && autoV < minimo) res.erro = 'pouco';
+    var n = itens.length;
+    if (n && total < n * minimo) {
+      // não cabe nem o mínimo em cada um: divide igual e acusa
+      res.erro = 'pouco';
+      itens.forEach(function () { res.medidas.push(total / n); });
+      return res;
+    }
     itens.forEach(function (it) { var v = it[chave]; res.medidas.push(isNum(v) && v > 0 ? v : autoV); });
-    if (nAuto === 0 && res.medidas.length) res.medidas[res.medidas.length - 1] += resto;
+    if (nAuto === 0 && Math.abs(resto) > 0.5) {
+      var ult = res.medidas[n - 1] + resto;
+      if (ult >= Math.max(minimo, 1.5 * minimo)) { res.medidas[n - 1] = ult; res.erro = 'soma'; }
+      else { var f = total / fixo; res.medidas = res.medidas.map(function (v) { return v * f; }); res.erro = 'escala'; }
+    } else if (nAuto > 0 && autoV < minimo) {
+      // as fixas passam do total: as automáticas ficam com o mínimo e as fixas encolhem na proporção
+      var f2 = (total - nAuto * minimo) / fixo;
+      res.medidas = itens.map(function (it) { var v = it[chave]; return isNum(v) && v > 0 ? v * f2 : minimo; });
+      res.erro = 'escala';
+    }
     return res;
   }
 
@@ -518,6 +532,12 @@
       var sa = a.secoes[0], sb = b.secoes[0];
       return sa.tipo === sb.tipo && sa.interior === sb.interior && sa.prateleiras === sb.prateleiras;
     }
+    function umaPorta(k) {
+      var sc = cols[k].secoes[0];
+      if (sc.tipo !== 'portas') return true;
+      if (sc.portas > 0) return sc.portas === 1;
+      return xs[k + 1] - xs[k] <= Math.min(spec.larguraMax || 600, 600) + 1;
+    }
     var i = 0;
     while (i < cols.length) {
       var g = [i];
@@ -530,6 +550,8 @@
         if (escolha === 'manter' || cubaCols[j] !== cubaCols[i]) break;
         if (escolha === 'unir' && mesmasFaixas(ult, cols[j])) { g.push(j); continue; }
         if (!mesclavel(ult) || !mesclavel(cols[j])) break;
+        // par automático só junta colunas de uma porta cada (com 2 portas na coluna, a do meio ficaria sem onde fixar)
+        if (lim === 2 && (!umaPorta(g[g.length - 1]) || !umaPorta(j))) break;
         if (g.length < lim && mesmaConfig(cols[i], cols[j])) g.push(j); else break;
       }
       grupos.push(g);
@@ -688,7 +710,8 @@
 
     // --- colunas (larguras) ---
     var rc = resolverMedidas(spec.colunas, L, 'largura', 100);
-    if (rc.erro === 'pouco') erro('As larguras fixas das colunas somam mais que o comprimento disponível (' + fmtMm(L) + '). Deixe alguma coluna automática.');
+    if (rc.erro === 'pouco') erro('O móvel é estreito demais para ' + spec.colunas.length + ' colunas (' + fmtMm(L) + '). Tire uma divisória.');
+    if (rc.erro === 'escala') dica('As larguras das colunas passavam de ' + fmtMm(L) + ' e foram ajustadas na proporção.');
     if (rc.erro === 'soma') dica('Todas as colunas têm largura fixa: a última foi ajustada para fechar ' + fmtMm(L) + '.');
     var xs = [0];
     rc.medidas.forEach(function (w) { xs.push(xs[xs.length - 1] + w); });
@@ -739,7 +762,8 @@
       if (vm.largInt < 80) erro('Coluna ' + (gr[0] + 1) + ' ficou com só ' + fmtMm(vm.largInt) + ' de largura interna.', { col: gr[0] });
       var secs = col0.secoes;
       var rs = resolverMedidas(secs, Hc, 'altura', 2 * T + 40);
-      if (rs.erro === 'pouco') erro('Coluna ' + (gr[0] + 1) + ': as alturas fixas das faixas passam da altura da caixaria (' + fmtMm(Hc) + ').', { col: gr[0] });
+      if (rs.erro === 'pouco') erro('Coluna ' + (gr[0] + 1) + ': faixas demais para a altura da caixaria (' + fmtMm(Hc) + ').', { col: gr[0] });
+      if (rs.erro === 'escala') dica('Coluna ' + (gr[0] + 1) + ': as alturas das faixas passavam da caixaria e foram ajustadas na proporção.', { col: gr[0] });
       var zs = [z0];
       rs.medidas.forEach(function (h) { zs.push(zs[zs.length - 1] + h); });
       for (var j = 0; j < secs.length; j++) {
