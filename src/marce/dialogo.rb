@@ -16,17 +16,55 @@ module ArqLais
                             'elevacao' => vol[:elevacao].round, 'tipoSugerido' => Volume.tipo_sugerido(vol) }
           cuba = Volume.detectar_cuba(model, Volume.transformacao(vol), vol[:L], vol[:D], vol[:H])
           msg['cuba'] = cuba if cuba
+        else
+          moveis = lista_moveis(model)
+          msg['moveis'] = moveis unless moveis.empty?
         end
         mostrar(ctx, msg)
       end
 
-      def abrir_edicao(grupo, relatorio: false)
+      # Móveis da planê.mob no arquivo, para a tela de início (editar um ou gerar relatório de vários)
+      def lista_moveis(model)
+        Util.moveis_do_modelo(model).map do |g|
+          spec = Util.ler_json(g.get_attribute(DICT, 'spec') || '{}') || {}
+          rel = g.get_attribute(DICT, 'relatorio').to_s
+          { 'id' => g.persistent_id, 'codigo' => spec['codigo'].to_s, 'nome' => (spec['nome'] || g.name).to_s,
+            'tipo' => spec['tipo'].to_s, 'comodo' => spec['comodo'].to_s,
+            'L' => spec['L'].to_f.round, 'D' => spec['D'].to_f.round, 'H' => spec['H'].to_f.round,
+            'prancha' => !rel.empty? && File.exist?(rel) }
+        end.sort_by { |x| [x['codigo'].empty? ? 'ZZZ' : x['codigo'], x['nome']] }
+      rescue StandardError => e
+        puts "planê.mob: lista de móveis: #{e.message}"
+        []
+      end
+
+      def movel_por_id(model, id)
+        Util.moveis_do_modelo(model).find { |g| g.persistent_id == id.to_i }
+      end
+
+      # relatório de vários móveis: um de cada vez (fotos, pranchas, salva e abre no navegador)
+      def proximo_do_lote
+        model = Sketchup.active_model
+        g = nil
+        g = movel_por_id(model, @lote[:fila].shift) while g.nil? && !@lote[:fila].empty?
+        unless g
+          n = @lote[:feitos]
+          @lote = nil
+          enviar('tipo' => 'aviso', 'msg' => n.zero? ? 'Nenhum relatório gerado' : "#{n} relatório(s) gerado(s) e aberto(s) no navegador")
+          return
+        end
+        @lote[:atual] += 1
+        abrir_edicao(g, relatorio: true, lote: { 'i' => @lote[:atual], 'n' => @lote[:total] })
+      end
+
+      def abrir_edicao(grupo, relatorio: false, lote: nil)
         spec = Util.ler_json(grupo.get_attribute(DICT, 'spec'))
         msg = { 'tipo' => 'init', 'modo' => 'editar', 'versao' => VERSAO, 'spec' => spec, 'padroes' => Exportar.ler_padroes }
         rel = grupo.get_attribute(DICT, 'relatorio').to_s
         msg['prancha'] = rel if !rel.empty? && File.exist?(rel)
         if relatorio
           msg['acao'] = 'relatorio'
+          msg['lote'] = lote if lote
           msg['imagens'] = Exportar.capturar_imagens(Sketchup.active_model, grupo)
         end
         mostrar({ modo: 'editar', grupo: grupo }, msg)
@@ -124,9 +162,38 @@ module ArqLais
             grupo = @ctx && @ctx[:grupo] && @ctx[:grupo].valid? ? @ctx[:grupo] : nil
             caminho = Exportar.salvar_relatorio(Sketchup.active_model, dados['html'], dados['nome'], dados['dados'], grupo, abrir: false)
             @ultima_prancha = caminho
-            enviar('tipo' => 'pranchaSalva', 'caminho' => caminho, 'ligada' => grupo ? true : false)
+            if @lote
+              @lote[:feitos] += 1
+              Util.abrir_no_navegador(caminho)
+              UI.start_timer(0.4, false) { proximo_do_lote }
+            else
+              enviar('tipo' => 'pranchaSalva', 'caminho' => caminho, 'ligada' => grupo ? true : false)
+            end
           rescue StandardError => e
+            @lote = nil
             enviar('tipo' => 'aviso', 'msg' => "Não foi possível salvar o relatório: #{e.message}")
+          end
+        end
+
+        # ---------------- móveis do arquivo (tela de início)
+        d.add_action_callback('editarMovel') do |_c, j|
+          dados = Util.ler_json(j) || {}
+          g = movel_por_id(Sketchup.active_model, dados['id'])
+          if g
+            Sketchup.active_model.selection.clear
+            Sketchup.active_model.selection.add(g)
+            abrir_edicao(g)
+          else
+            enviar('tipo' => 'aviso', 'msg' => 'Esse móvel não está mais no modelo')
+          end
+        end
+
+        d.add_action_callback('relatorioMoveis') do |_c, j|
+          dados = Util.ler_json(j) || {}
+          ids = Array(dados['ids'])
+          unless ids.empty?
+            @lote = { fila: ids.dup, total: ids.length, atual: 0, feitos: 0 }
+            proximo_do_lote
           end
         end
 

@@ -21,8 +21,16 @@ module ArqLais
     require File.join(PASTA, 'autoteste')
 
     # ------------------------------------------------------------ comandos
+    # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar;
+    # sem seleção, a janela mostra os móveis do arquivo (editar ou gerar relatório) e o "móvel novo"
     def self.cmd_novo
-      Dialogo.abrir_novo(Sketchup.active_model)
+      model = Sketchup.active_model
+      grupo = Util.movel_selecionado(model)
+      if grupo
+        Dialogo.abrir_edicao(grupo)
+      else
+        Dialogo.abrir_novo(model)
+      end
     end
 
     def self.cmd_editar
@@ -99,7 +107,7 @@ module ArqLais
 
     unless file_loaded?(__FILE__) || @menus_criados
       @menus_criados = true
-      c_novo = comando('Novo móvel', 'Cria um móvel a partir do volume selecionado', 'novo') { cmd_novo }
+      c_novo = comando('planê.mob', 'Abre o móvel selecionado para editar, ou mostra os móveis do arquivo e cria um novo (a partir do volume selecionado)', 'novo') { cmd_novo }
       c_editar = comando('Editar móvel', 'Abre o móvel selecionado para editar', 'editar') { cmd_editar }
       c_abrir = comando('Abrir/fechar portas e gavetas', 'Clique numa porta, gaveta ou aramado para abrir/fechar', 'abrir') { cmd_abrir_fechar }
       c_rel = comando('Relatório executivo', 'Gera o relatório executivo do móvel selecionado', 'relatorio') { cmd_relatorio }

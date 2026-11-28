@@ -1661,13 +1661,33 @@
   }
 
   // Tela de início: 1) qual ambiente  2) qual móvel. Fecha e abre o móvel escolhido já do ambiente certo.
-  function abrirInicio(sugerido) {
+  function abrirInicio(sugerido, moveis) {
     var velho = document.querySelector('.modal-fundo.inicio'); if (velho) velho.remove();
     var fundo = document.createElement('div');
     fundo.className = 'modal-fundo inicio';
-    var passo = 1, comodo = null;
+    moveis = moveis || [];
+    var passo = moveis.length ? 0 : 1, comodo = null, marcados = {};
+    function m2(v) { return (v / 1000).toFixed(2).replace('.', ','); }
     function desenhar() {
-      var h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">móvel novo · ' + (passo === 1 ? 'passo 1 de 2' : 'passo 2 de 2') + '</p>';
+      var h;
+      if (passo === 0) {
+        // móveis já feitos neste arquivo: clicar abre para editar; marcar vários gera os relatórios
+        var nM = Object.keys(marcados).filter(function (k) { return marcados[k]; }).length;
+        h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">neste arquivo · ' + moveis.length + (moveis.length === 1 ? ' móvel' : ' móveis') + '</p>' +
+          '<h2>seus <em>móveis</em></h2><p class="sub-m">Clique para editar. Marque para gerar o relatório.</p><div class="inicio-grade moveis-grade">';
+        moveis.forEach(function (mv) {
+          h += '<div class="movel-card' + (marcados[mv.id] ? ' marcado' : '') + '" data-movel-ed="' + mv.id + '" role="button" tabindex="0">' +
+            '<span class="movel-chk" data-movel-chk="' + mv.id + '" title="Marcar para o relatório">' + (marcados[mv.id] ? '&#10003;' : '') + '</span>' +
+            (IC[mv.tipo] || IC.balcao || '') + '<b>' + (mv.codigo ? '<span class="movel-cod">' + esc(mv.codigo) + '</span> ' : '') + esc(mv.nome || 'Móvel') + '</b>' +
+            '<small>' + (mv.L ? m2(mv.L) + ' × ' + m2(mv.D) + ' × ' + m2(mv.H) + ' m' : '') + (mv.prancha ? ' · com prancha' : '') + '</small></div>';
+        });
+        h += '</div><div class="botoes-m"><button class="botao" data-movel-todos>' + (nM === moveis.length ? 'desmarcar todos' : 'marcar todos') + '</button>' +
+          '<button class="botao" data-movel-rel' + (nM ? '' : ' disabled') + '>relatório' + (nM ? ' de ' + nM : '') + '</button>' +
+          '<button class="botao primario" data-movel-novo>+ móvel novo</button></div>';
+        fundo.innerHTML = h + '</div>';
+        return;
+      }
+      h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">móvel novo · ' + (passo === 1 ? 'passo 1 de 2' : 'passo 2 de 2') + '</p>';
       if (passo === 1) {
         h += '<h2>qual é o <em>ambiente</em>?</h2><p class="sub-m">Mostro só os móveis que fazem sentido nele.' + (sugerido ? ' O volume selecionado parece ' + esc((E.TIPOS[sugerido] || {}).label || '').toLowerCase() + '.' : '') + '</p><div class="inicio-grade">';
         Object.keys(E.COMODOS).forEach(function (k) {
@@ -1675,6 +1695,7 @@
           h += '<button class="inicio-card' + (sug ? ' sugerido' : '') + '" data-inicio-comodo="' + k + '">' + (IC['c_' + k] || '') + '<b>' + esc(E.COMODOS[k].label) + '</b><small>' + E.COMODOS[k].tipos.filter(function (t) { return t !== 'personalizado'; }).map(function (t) { return E.TIPOS[t].label.toLowerCase(); }).slice(0, 3).join(' · ') + '</small></button>';
         });
         h += '</div>';
+        if (moveis.length) h += '<div class="botoes-m"><button class="botao" data-inicio-moveis>voltar aos meus móveis</button></div>';
       } else {
         var cm = E.COMODOS[comodo];
         h += '<h2>qual <em>móvel</em> na ' + esc(cm.label.toLowerCase()) + '?</h2><p class="sub-m">Depois dá para mudar tudo: medidas, colunas, portas, gavetas e cores.</p><div class="inicio-grade">';
@@ -1689,6 +1710,26 @@
     desenhar();
     document.body.appendChild(fundo);
     fundo.addEventListener('click', function (ev) {
+      var chk = ev.target.closest('[data-movel-chk]'), ed = ev.target.closest('[data-movel-ed]');
+      if (chk) { var idc = chk.getAttribute('data-movel-chk'); marcados[idc] = !marcados[idc]; desenhar(); return; }
+      if (ev.target.closest('[data-movel-todos]')) {
+        var todos = moveis.every(function (mv) { return marcados[mv.id]; });
+        moveis.forEach(function (mv) { marcados[mv.id] = !todos; }); desenhar(); return;
+      }
+      if (ev.target.closest('[data-movel-rel]')) {
+        var ids = moveis.filter(function (mv) { return marcados[mv.id]; }).map(function (mv) { return mv.id; });
+        if (!ids.length) return;
+        if (enviar('relatorioMoveis', { ids: ids })) { toast('Gerando ' + ids.length + (ids.length === 1 ? ' relatório…' : ' relatórios, um de cada vez…')); fundo.remove(); }
+        else toast('O relatório de vários móveis funciona dentro do SketchUp');
+        return;
+      }
+      if (ev.target.closest('[data-movel-novo]')) { passo = 1; desenhar(); return; }
+      if (ev.target.closest('[data-inicio-moveis]')) { passo = 0; desenhar(); return; }
+      if (ed) {
+        if (enviar('editarMovel', { id: +ed.getAttribute('data-movel-ed') })) { toast('Abrindo o móvel…'); fundo.remove(); }
+        else toast('Abrir um móvel do arquivo funciona dentro do SketchUp');
+        return;
+      }
       var c = ev.target.closest('[data-inicio-comodo]'), t = ev.target.closest('[data-inicio-tipo]');
       if (c) { comodo = c.getAttribute('data-inicio-comodo'); passo = 2; desenhar(); return; }
       if (ev.target.closest('[data-inicio-voltar]')) { passo = 1; desenhar(); return; }
@@ -1755,7 +1796,9 @@
           if (msg.cuba && !msg.spec) toast('Cuba detectada no modelo');
           st.atualizando = false;
           // móvel novo: começa perguntando o ambiente (e depois o móvel), em vez de abrir um móvel pronto
-          if (msg.modo === 'novo' && !msg.spec && !msg.avisoAtualizado && !window.__semInicio) abrirInicio(msg.volume && msg.volume.tipoSugerido);
+          if (msg.modo === 'novo' && !msg.spec && !msg.avisoAtualizado && !window.__semInicio) abrirInicio(msg.volume && msg.volume.tipoSugerido, msg.moveis);
+          else { var velhoI = document.querySelector('.modal-fundo.inicio'); if (velhoI) velhoI.remove(); }
+          if (msg.lote) toast('Relatório ' + msg.lote.i + ' de ' + msg.lote.n + ': ' + (spec.nome || 'móvel'));
           if (msg.novidades && msg.novidades.length) mostrarNovidades(msg.novidades, msg.versao);
           else if (!msg.spec && !msg.avisoAtualizado) { try { if (!localStorage.getItem('marce-guia-visto')) { localStorage.setItem('marce-guia-visto', '1'); abrirGuia(); } } catch (e) { /* sem armazenamento */ } }
           if (msg.avisoAtualizado) { st.atualizacao = { verificado: true, nova: false }; renderRodape(); if (!(msg.novidades && msg.novidades.length)) toast(msg.avisoAtualizado); }
