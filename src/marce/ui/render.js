@@ -240,6 +240,16 @@
       var x = p.x, z = p.z, w = p.dx, h = p.dz;
       s.push('<rect class="frente" x="' + X(x) + '" y="' + Y(z + h) + '" width="' + n1(w) + '" height="' + n1(h) + '" fill="' + fill + '" stroke="' + shade(corMat(spec, 'frente'), 0.55) + '" stroke-width="0.8" vector-effect="non-scaling-stroke"/>');
       var meta = p.meta || {};
+      // muxarabi em chapa furada: os furos, escuros (veem-se o interior)
+      if (p.furos) {
+        var gF = p.furos, corFu = shade(corMat(spec, p.mat), 0.38), pathF = '';
+        for (var ixF = 0; ixF < gF.nx; ixF++) for (var izF = 0; izF < gF.nz; izF++) {
+          var hx0 = x + gF.x0 + ixF * gF.passo, hz0 = z + gF.z0 + izF * gF.passo, t2 = gF.tam / 2;
+          if (gF.formato === 'redondo') pathF += 'M' + n1(+X(hx0)) + ' ' + Y(hz0 + t2) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(gF.tam) + ' 0 a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(-gF.tam) + ' 0 ';
+          else pathF += 'M' + X(hx0) + ' ' + Y(hz0 + gF.tam) + ' h' + n1(gF.tam) + ' v' + n1(gF.tam) + ' h' + n1(-gF.tam) + 'z ';
+        }
+        s.push('<path d="' + pathF + '" fill="' + corFu + '"/>');
+      }
       // cava
       if (p.forma && p.forma.cava) {
         var ch = Math.max(8, spec.puxador.tamanho * 0.7);
@@ -505,6 +515,21 @@
         var lisa = p.forma && p.forma.plano === 'xy' && f.length === 4 && F.length > 6; // lado da curva: sem risco
         faces.push({ pts: f.map(function (k) { return P[k]; }), prof: dot(fc, dir), cor: shade(cor, l), linha: lisa ? shade(cor, l) : shade(cor, 0.55), conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
       });
+      // muxarabi furado: os furos aparecem como recortes escuros na face da frente
+      if (p.furos && !p.previa && p.furos.nx * p.furos.nz <= 2500) {
+        var nF = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
+        if (dot(nF, dir) < 0) {
+          var gf = p.furos, tf = gf.tam, corF = shade(cor, 0.32), red = gf.formato === 'redondo';
+          for (var ix = 0; ix < gf.nx; ix++) for (var iz = 0; iz < gf.nz; iz++) {
+            var fx = x0 + gf.x0 + ix * gf.passo, fz = z0 + gf.z0 + iz * gf.passo, pts;
+            if (red) { pts = []; for (var ka2 = 0; ka2 < 10; ka2++) { var an = -ka2 / 10 * 2 * Math.PI; pts.push(v3(fx + tf / 2 + Math.cos(an) * tf / 2, y0 - 0.4, fz + tf / 2 + Math.sin(an) * tf / 2)); } }
+            else pts = [v3(fx, y0 - 0.4, fz), v3(fx, y0 - 0.4, fz + tf), v3(fx + tf, y0 - 0.4, fz + tf), v3(fx + tf, y0 - 0.4, fz)];
+            pts = pts.map(function (q) { return aplicar(p.conj, q); });
+            var fcF = pts.reduce(function (acc, q) { return [acc[0] + q[0] / pts.length, acc[1] + q[1] / pts.length, acc[2] + q[2] / pts.length]; }, [0, 0, 0]);
+            faces.push({ pts: pts, prof: dot(fcF, dir) - 0.5, cor: corF, linha: corF, conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
+          }
+        }
+      }
       faces.sort(function (a, b) { return b.prof - a.prof; });
       var bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
       P.forEach(function (q) { for (var k = 0; k < 3; k++) { bb[k] = Math.min(bb[k], q[k]); bb[k + 3] = Math.max(bb[k + 3], q[k]); } });
@@ -990,6 +1015,14 @@
       if (p.grupo !== 'frente' || p.nome === 'Painel') return;
       if (p.nome === 'Ripa') { ripas.push(p); return; }
       s.push(ret(p.x, p.z, p.dx, p.dz, lwF, { fill: p.nome === 'Vidro canelado' ? (col ? '#cfdde2' : '#eef3f5') : (p.mat === 'frente' ? cFr : (col ? corMat(spec, p.mat) : '#fff')) }));
+      if (p.furos) {
+        var gF = p.furos, corFu = col ? shade(cFr, 0.4) : 'none';
+        for (var ixF = 0; ixF < gF.nx; ixF++) for (var izF = 0; izF < gF.nz; izF++) {
+          var hx0 = p.x + gF.x0 + ixF * gF.passo, hz0 = p.z + gF.z0 + izF * gF.passo;
+          if (gF.formato === 'redondo') s.push('<circle cx="' + X(hx0 + gF.tam / 2) + '" cy="' + Y(hz0 + gF.tam / 2) + '" r="' + n1(gF.tam / 2) + '" fill="' + corFu + '" stroke="' + fina + '" stroke-width="' + n1(lw * 0.6) + '"/>');
+          else s.push(ret(hx0, hz0, gF.tam, gF.tam, lw * 0.6, { fill: corFu, cor: fina }));
+        }
+      }
       var m = p.meta || {};
       var tr = 'stroke="' + fina + '" stroke-width="' + n1(lw) + '" stroke-dasharray="' + n1(2.4 * E) + ' ' + n1(1.4 * E) + '" fill="none"';
       if (m.tipo === 'porta') {

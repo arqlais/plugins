@@ -417,6 +417,19 @@ end
 # encaixe da dobradiça do fabricante pelo caneco (qualquer posição do bloco)
 class TesteDobradicaBloco < Minitest::Test
   include ArqLais::Marce
+  def test_muxarabi_furado_fura_a_chapa
+    ents = Sketchup::Entities.new
+    p = { 'nome' => 'Porta', 'dx' => 400, 'dy' => 18, 'dz' => 600, 'furos' => { 'formato' => 'quadrado', 'tam' => 20, 'passo' => 30, 'x0' => 70, 'z0' => 70, 'nx' => 3, 'nz' => 4 } }
+    ArqLais::Marce::Construtor.furar_grade(ents, p)
+    assert_equal 12, ents.extrusoes.length
+    assert ents.extrusoes.all? { |e| e[1].y > 0.99 && (e[2] - 18.mm).abs < 1e-6 }, 'cada furo atravessa a chapa'
+    p['furos']['nx'] = 100
+    p['furos']['nz'] = 100
+    ents2 = Sketchup::Entities.new
+    ArqLais::Marce::Construtor.furar_grade(ents2, p)
+    assert_equal 0, ents2.extrusoes.length, 'furos demais: chapa lisa'
+  end
+
   def test_caneco_vai_para_o_furo_e_braco_para_a_lateral
     # bloco desenhado "deitado": caneco em (10, 20, 5) olhando para +z, braço indo para +y
     an = { centro: Geom::Point3d.new(10.mm, 20.mm, 5.mm), normal: Geom::Vector3d.new(0, 0, 1), braco: Geom::Vector3d.new(0, 1, 0) }

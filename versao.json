@@ -1,13 +1,9 @@
 {
-  "versao": "1.27.0",
+  "versao": "1.27.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "67b3a09ac568c376b04dfb5b23bfb27be4ccc0dab1fcb473c08a7d66cf830634",
+  "sha256": "b92d6d914db26fed148d9f755ebf6b3aec8b14c39d6bc927f4bc9e02df68bacc",
   "notas": [
-    "Botão da planê.mob com um móvel selecionado: abre direto nele para editar",
-    "Sem nada selecionado, a janela mostra os móveis do arquivo: clique para editar ou marque vários para gerar os relatórios de uma vez",
-    "Ripado completo: sobre chapa, vazado (quadro com ripas e vão aberto) ou muxarabi (grade cruzada), na vertical ou horizontal",
-    "Medidas de ripa prontas (1,5 × 0,5 até 10 × 0,6 cm), largura, espaço e espessura livres, e perfil reto, boleado, chanfrado ou meia-cana",
-    "Correção: ao diminuir a largura do móvel, as colunas encolhem na proporção (nada de coluna negativa)",
-    "Correção: portas em par só juntam colunas de uma porta cada (nenhuma porta fica sem onde fixar a dobradiça)"
+    "Muxarabi em três tipos: ripas cruzadas (meia-madeira), ripas sobrepostas (verticais na frente, horizontais atrás) ou chapa furada na CNC",
+    "Chapa furada com furo quadradinho ou redondinho, tamanho do furo e distância entre furos livres, com margem para a dobradiça"
   ]
 }

@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.27.1
+- Muxarabi em três tipos: ripas cruzadas (meia-madeira), ripas sobrepostas (verticais na frente, horizontais atrás) ou chapa furada na CNC
+- Chapa furada com furo quadradinho ou redondinho, tamanho do furo e distância entre furos livres, com margem para a dobradiça
+
 ## 1.27.0
 - Botão da planê.mob com um móvel selecionado: abre direto nele para editar
 - Sem nada selecionado, a janela mostra os móveis do arquivo: clique para editar ou marque vários para gerar os relatórios de uma vez

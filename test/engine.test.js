@@ -12,8 +12,8 @@ const BIB_DOB = { id: 'b4', nome: 'reta', medidas: [100, 45, 18], encaixe: 'real
 function cenarios() {
   const lista = [];
   Object.keys(E.TIPOS).forEach((t) => lista.push([t, E.specPadrao(t)]));
-  [['sobre', 'horizontal'], ['vazado', 'vertical'], ['vazado', 'horizontal'], ['muxarabi', 'vertical']].forEach(([modelo, direcao]) => ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
-    const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo, direcao, largura: 40, espaco: 20 }); lista.push(['ripado ' + modelo + ' ' + direcao + ' ' + tp, s]);
+  [['sobre', 'horizontal'], ['vazado', 'vertical'], ['vazado', 'horizontal'], ['muxarabi', 'vertical'], ['muxarabi', 'sobreposto'], ['muxarabi', 'furado']].forEach(([modelo, direcao]) => ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
+    const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo, direcao, muxarabi: direcao === 'vertical' ? 'cruzado' : direcao, largura: 40, espaco: 20 }); lista.push(['ripado ' + modelo + ' ' + direcao + ' ' + tp, s]);
   }));
   Object.keys(E.COMPOSICOES).forEach((c) => { const s = E.specPadrao('personalizado'); s.composicao = c; s.colunas = E.autoColunas(s); lista.push(['comp:' + c, s]); });
   const v = E.specPadrao('balcao');
@@ -655,4 +655,18 @@ test('ripado: sobre chapa, vazado (quadro sem chapa) e muxarabi (grade cruzada)'
   const rip = m.pecas.filter((p) => p.nome === 'Ripa');
   assert.ok(rip.some((p) => p.dz > p.dx) && rip.some((p) => p.dx > p.dz), 'muxarabi: ripas verticais e horizontais');
   assert.ok(m.ferragens.some((f) => /muxarabi/.test(f.item)), 'lista cita o muxarabi');
+});
+
+test('muxarabi: sobreposto em duas camadas e chapa furada (quadrado ou redondo)', () => {
+  const s = E.specPadrao('aereo'); s.frentes.estilo = 'ripada';
+  Object.assign(s.frentes.ripa, { modelo: 'muxarabi', muxarabi: 'sobreposto', largura: 30, espaco: 20 });
+  let m = E.calcular(s);
+  const ys = new Set(m.pecas.filter((p) => p.nome === 'Ripa').map((p) => p.y));
+  assert.ok(ys.size >= 2, 'sobreposto: duas camadas');
+  s.frentes.ripa.muxarabi = 'furado'; s.frentes.ripa.furo = 'redondo';
+  m = E.calcular(s);
+  const portas = m.pecas.filter((p) => p.nome === 'Porta');
+  assert.ok(portas.length && portas.every((p) => p.furos && p.furos.formato === 'redondo' && p.furos.nx * p.furos.nz > 10), 'portas furadas');
+  portas.forEach((p) => { const f = p.furos; assert.ok(f.x0 >= 69 && f.x0 + (f.nx - 1) * f.passo + f.tam <= p.dx - 69, 'margem da dobradiça'); });
+  assert.ok(m.ferragens.some((f) => /chapa furada/.test(f.item)), 'lista com os furos');
 });

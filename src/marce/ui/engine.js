@@ -298,7 +298,7 @@
       travessaLargura: 100,
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
-      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto' } },
+      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado' } },
       puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
@@ -659,7 +659,8 @@
     var folgaTopoF = ledBancada ? Math.max(fr.folgaTopo, 30) : fr.folgaTopo;
     var vidroTipo = VIDROS[(spec.frentes || {}).vidro] ? spec.frentes.vidro : 'canelado';
     var telaInfo = (spec.materiais && spec.materiais.tela) || TELAS.palhinha;
-    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto' }, fr.ripa || {});
+    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado' }, fr.ripa || {});
+    if (['cruzado', 'sobreposto', 'furado'].indexOf(ripa.muxarabi) < 0) ripa.muxarabi = 'cruzado';
     if (RIPA_MODELOS.indexOf(ripa.modelo) < 0) ripa.modelo = 'sobre';
     ripa.largura = Math.max(5, ripa.largura); ripa.espaco = Math.max(2, ripa.espaco); ripa.espessura = Math.max(4, ripa.espessura);
     // ripado sobre chapa aplica a espessura da ripa na frente; vazado e muxarabi ficam dentro do quadro (espessura da frente)
@@ -1113,6 +1114,18 @@
         cont.telaM2 = (cont.telaM2 || 0) + (o.w - 2 * qm + 16) * (o.h - 2 * qm + 16) / 1e6;
         return mE;
       }
+      if (estilo === 'ripada' && ripa.modelo === 'muxarabi' && ripa.muxarabi === 'furado' && o.vidroOk && o.w >= 200 && o.h >= 200) {
+        // muxarabi em chapa furada (CNC): furos quadrados ou redondos em grade, margem de 70 mm para a dobradiça
+        var mg = 70, tamF = clamp(ripa.espaco, 8, 120), barra = Math.max(4, ripa.largura), passoF = tamF + barra;
+        var nxF = Math.max(1, Math.floor((o.w - 2 * mg + barra) / passoF)), nzF = Math.max(1, Math.floor((o.h - 2 * mg + barra) / passoF));
+        var x0F = (o.w - (nxF * passoF - barra)) / 2, z0F = (o.h - (nzF * passoF - barra)) / 2;
+        var redondo = ripa.furo === 'redondo';
+        var cF = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], meta: o.meta,
+          obs: (o.obs ? o.obs + ' · ' : '') + 'muxarabi CNC: ' + (nxF * nzF) + ' furos ' + (redondo ? 'Ø' : '') + tamF + (redondo ? '' : ' × ' + tamF) + ' mm, passo ' + passoF + ' mm' }));
+        if (cF) cF.furos = { formato: redondo ? 'redondo' : 'quadrado', tam: tamF, passo: passoF, x0: r1(x0F), z0: r1(z0F), nx: nxF, nz: nzF };
+        cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
+        return cF;
+      }
       if (estilo === 'ripada' && ripa.modelo !== 'sobre' && o.vidroOk && o.w >= 200 && o.h >= 200) {
         // quadro (montantes largos o bastante para o caneco da dobradiça) com as ripas encaixadas dentro
         var qmR = Math.max(70, Math.min(90, ripa.largura)), qtR = 60; // 70 mm: cabe o caneco de 35 mm da dobradiça
@@ -1128,7 +1141,12 @@
           var out = []; for (var q = 0; q < n; q++) out.push(folgaR + q * (ripa.largura + folgaR)); return out;
         };
         var espR = Math.min(ripa.espessura, Tf), nRip = 0;
-        if (ripa.modelo === 'muxarabi') {
+        if (ripa.modelo === 'muxarabi' && ripa.muxarabi === 'sobreposto') {
+          // ripas verticais na frente e horizontais atrás, uma camada sobre a outra (metade da espessura do quadro cada)
+          var cam = Math.min(ripa.espessura, Tf / 2);
+          posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: cam, dz: hi, veio: 'z', fitas: ['z', 'z'], obs: 'muxarabi sobreposto · camada da frente (vertical)' + obsP })); nRip++; });
+          posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0 + cam, z: zi + pz, dx: wi, dy: cam, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: 'muxarabi sobreposto · camada de trás (horizontal)' + obsP })); nRip++; });
+        } else if (ripa.modelo === 'muxarabi') {
           // as ripas se cruzam no mesmo plano, com entalhe de meia-madeira (metade da espessura em cada uma)
           posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: espR, dz: hi, veio: 'z', fitas: [], obs: 'muxarabi · ripa vertical, encaixe meia-madeira' + obsP })); nRip++; });
           posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: [], obs: 'muxarabi · ripa horizontal, encaixe meia-madeira' + obsP })); nRip++; });
@@ -2195,7 +2213,8 @@
     if (cont.cabideiroMm) { fer.push({ item: 'Tubo cabideiro oblongo', qtd: r1(cont.cabideiroMm / 1000), un: 'm' }); fer.push({ item: 'Suporte de tubo cabideiro', qtd: cont.suportesCabideiro, un: 'un' }); }
     if (cont.vidroM2) { fer.push({ item: 'Perfil de alumínio para porta de vidro', qtd: r1(cont.perfilVidroMm / 1000), un: 'm' }); fer.push({ item: VIDROS[vidroTipo].nome, qtd: r1(cont.vidroM2 * 100) / 100, un: 'm²' }); }
     if (cont.telaM2) fer.push({ item: 'Tela ' + telaInfo.nome.toLowerCase() + ' (com 8 mm de sobra para o rebaixo) + baguete/grampos', qtd: r1(cont.telaM2 * 100) / 100, un: 'm²' });
-    if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + (ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, Tf)) + ' mm' + (ripa.modelo === 'muxarabi' ? ' (muxarabi, meia-madeira)' : (ripa.modelo === 'vazado' ? ' (ripado vazado, no quadro)' : ' coladas nas frentes')) + ', espaço ' + ripa.espaco + ' mm' + (ripa.perfil !== 'reto' ? ', perfil ' + RIPA_PERFIS[ripa.perfil] : ''), qtd: cont.ripas, un: 'un' });
+    if (cont.furosMux) fer.push({ item: 'Muxarabi em chapa furada (CNC): furos ' + (ripa.furo === 'redondo' ? 'redondos' : 'quadrados') + ' de ' + clamp(ripa.espaco, 8, 120) + ' mm', qtd: cont.furosMux, un: 'furos' });
+    if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + (ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, Tf)) + ' mm' + (ripa.modelo === 'muxarabi' ? (ripa.muxarabi === 'sobreposto' ? ' (muxarabi sobreposto)' : ' (muxarabi, meia-madeira)') : (ripa.modelo === 'vazado' ? ' (ripado vazado, no quadro)' : ' coladas nas frentes')) + ', espaço ' + ripa.espaco + ' mm' + (ripa.perfil !== 'reto' ? ', perfil ' + RIPA_PERFIS[ripa.perfil] : ''), qtd: cont.ripas, un: 'un' });
     if (cont.ledMm) { var mLed = r1(cont.ledMm / 1000); fer.push({ item: 'Fita de LED ' + led.temperatura + 'K 12 V + perfil de alumínio ' + led.tipo + ' com difusor leitoso', qtd: mLed, un: 'm' }); fer.push({ item: 'Fonte (driver) 12 V ' + Math.max(30, Math.ceil(mLed * 9.6 * 1.25 / 10) * 10) + ' W', qtd: 1, un: 'un' }); }
     if (cont.espelhoM2) fer.push({ item: 'Espelho 4 mm lapidado (recorte em arco)', qtd: r1(cont.espelhoM2 * 100) / 100, un: 'm²' });
     if (nPes) fer.push({ item: 'Pé regulável plástico + clipe de rodapé', qtd: nPes, un: 'un' });

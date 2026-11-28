@@ -141,6 +141,7 @@ module ArqLais
         furo = p['furo'] ? [p['furo']['eixo'], p['furo']['x'], p['furo']['y'], p['furo']['z'], p['furo']['d']].join(',') : ''
         # frente com veio: cada uma com o veio na posição real (contínuo entre portas e gavetas)
         furo += "|veio#{p['x'].to_f.round}:#{p['z'].to_f.round}" if veio_continuo?(p)
+        furo += '|furos' + p['furos'].values_at('formato', 'tam', 'passo', 'x0', 'z0', 'nx', 'nz').join(',') if p['furos'].is_a?(Hash)
         [p['nome'], p['dx'].to_f.round(1), p['dy'].to_f.round(1), p['dz'].to_f.round(1), p['mat'], forma.hash, furo].join('|')
       end
 
@@ -176,6 +177,7 @@ module ArqLais
           begin
             desenhar(defi.entities, p, dx, dy, dz)
             furar(defi.entities, p) if p['furo']
+            furar_grade(defi.entities, p) if p['furos'].is_a?(Hash)
           rescue StandardError
             model.definitions.remove(defi) if model.definitions.respond_to?(:remove)
             raise
@@ -260,6 +262,41 @@ module ArqLais
         disco.pushpull(-Util.mm(p['dy'])) if disco && disco.area < r * r * 3.3
       rescue StandardError => e
         puts "planê.mob: furo não desenhado em #{p['nome']}: #{e.message}"
+      end
+
+      # muxarabi em chapa furada: grade de furos quadrados ou redondos atravessando a chapa em pé (eixo y).
+      # Muitos furos pesam no modelo: acima de 1200 a chapa fica lisa e os furos seguem descritos na observação.
+      MAX_FUROS = 1200 unless const_defined?(:MAX_FUROS)
+      def furar_grade(ents, p)
+        g = p['furos']
+        nx = g['nx'].to_i
+        nz = g['nz'].to_i
+        return if nx < 1 || nz < 1
+        if nx * nz > MAX_FUROS
+          puts "planê.mob: #{nx * nz} furos em #{p['nome']}: chapa desenhada lisa (furos na observação)"
+          return
+        end
+        tam = g['tam'].to_f
+        passo = g['passo'].to_f
+        esp = Util.mm(p['dy'].to_f)
+        redondo = g['formato'] == 'redondo'
+        nx.times do |i|
+          nz.times do |k|
+            x = g['x0'].to_f + i * passo
+            z = g['z0'].to_f + k * passo
+            face = if redondo
+                     arestas = ents.add_circle(Geom::Point3d.new(Util.mm(x + tam / 2), 0, Util.mm(z + tam / 2)), Geom::Vector3d.new(0, -1, 0), Util.mm(tam / 2), 16)
+                     arestas.first.faces.min_by(&:area)
+                   else
+                     ents.add_face([[x, 0, z], [x + tam, 0, z], [x + tam, 0, z + tam], [x, 0, z + tam]].map { |q| Geom::Point3d.new(Util.mm(q[0]), 0, Util.mm(q[2])) })
+                   end
+            next unless face
+            face.reverse! if face.normal.y < 0 # empurra para dentro da chapa (+y): atravessa e vira furo
+            face.pushpull(esp)
+          end
+        end
+      rescue StandardError => e
+        puts "planê.mob: furos do muxarabi não desenhados em #{p['nome']}: #{e.message}"
       end
 
       def extrudar(ents, pts, eixo, distancia)
