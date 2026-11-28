@@ -1,14 +1,14 @@
 {
-  "versao": "1.30.0",
+  "versao": "1.31.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "f010afa96e9e73ea0deaf0c11b21a7c57163dc3cbcde106e5a3881002a90db6c",
+  "sha256": "11272432305dc87961d8719f3f0f3ae88102978584ae3c178d698ed47649abbd",
   "notas": [
-    "Frente almofadada: almofadas com rebaixo usinado, em 1 × 1 até 2 × 4",
-    "Borda em arco: cantos das frentes arredondados com o raio que você escolher",
-    "Fechadura nas frentes de uma faixa",
-    "Cava redonda (furo Ø 7 cm) entre os puxadores usinados",
-    "Muxarabi com rasgos oblongos",
-    "Divisória de joias para gaveta",
-    "Biblioteca de fábrica com as peças dos arquivos enviados: dobradiça de pressão reta, puxadores perfil de alumínio e corrediça"
+    "Giratório de canto (meia-lua no canto reto ou três quartos no canto em L) no interior de balcão e aéreo",
+    "Interior do guarda-roupa: prateleira deslizante, prateleiras de vidro, cabideiro basculante e tábua de passar retrátil",
+    "Porta-toalhas de correr no balcão",
+    "Porta escamoteável, que recolhe na lateral",
+    "Veneziana (lamelas inclinadas num quadro) entre os modelos de ripado",
+    "Folha com vão em arco ou oval e vidro por trás",
+    "Passa-fio no topo do móvel"
   ]
 }

@@ -109,12 +109,13 @@
     coifa: 'Coifa / depurador',
     lavaloucas: 'Vão lava-louças',
     fogao: 'Vão fogão de encaixe',
-    tulha: 'Tulha (roupa suja)'
+    tulha: 'Tulha (roupa suja)',
+    toalhas: 'Porta-toalhas'
   };
   // faixas que fazem sentido em cada tipo de móvel (as outras ficam em "ver todas")
   var SECOES_POR_TIPO = {
     aereo: ['portas', 'basculante', 'nicho', 'correr', 'coifa', 'micro'],
-    balcao: ['portas', 'gavetas', 'temperos', 'lixeira', 'fruteira', 'nicho', 'forno', 'lavaloucas', 'fogao', 'correr', 'tulha'],
+    balcao: ['portas', 'gavetas', 'temperos', 'toalhas', 'lixeira', 'fruteira', 'nicho', 'forno', 'lavaloucas', 'fogao', 'correr', 'tulha'],
     torre: ['portas', 'gavetas', 'forno', 'micro', 'nicho', 'basculante', 'temperos'],
     geladeira: ['geladeira', 'basculante', 'portas', 'nicho', 'forno', 'micro'],
     roupeiro: ['portas', 'gavetas', 'correr', 'nicho', 'basculante', 'espelho', 'tulha'],
@@ -132,7 +133,7 @@
   };
   // Interior por módulos (de baixo para cima), com as alturas recomendadas
   var MODULOS_INTERNOS = {
-    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', calceiro: 'Calceiro', sapateira: 'Sapateira', sapDesl: 'Sapateira deslizante', maleiro: 'Maleiro', vazio: 'Vazio'
+    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', calceiro: 'Calceiro', sapateira: 'Sapateira', sapDesl: 'Sapateira deslizante', pratDesl: 'Prateleira deslizante', pratVidro: 'Prateleiras de vidro', cabBasc: 'Cabideiro basculante', tabua: 'Tábua de passar retrátil', maleiro: 'Maleiro', vazio: 'Vazio'
   };
   var USOS_CABIDEIRO = {
     alto: { nome: 'alto · vestidos longos e casacos', altura: 1600 },
@@ -254,7 +255,7 @@
     fundoGaveta: { id: 'gen-hdf-branco', nome: 'HDF Branco', marca: 'Genérico', cor: '#ecebe6', veio: false, texturaLargura: 1200 }
   };
   // ripado: sobre chapa (ripas coladas), vazado (ripas num quadro, com vão aberto) ou muxarabi (grade cruzada no quadro)
-  var RIPA_MODELOS = ['sobre', 'vazado', 'muxarabi', 'canelado'];
+  var RIPA_MODELOS = ['sobre', 'vazado', 'muxarabi', 'canelado', 'veneziana'];
   var RIPA_PERFIS = { reto: 'reto', boleado: 'boleado (cantos arredondados)', chanfrado: 'chanfrado 45°', meiacana: 'meia-cana' };
   // medidas de mercado (largura × espaço, mm)
   var RIPA_PRONTAS = [[15, 5], [18, 5], [20, 10], [18, 18], [30, 20], [36, 18], [40, 20], [50, 50], [90, 90], [100, 6], [150, 10]];
@@ -390,11 +391,12 @@
       origemVolume: false,
       base: { tipo: t.base, altura: t.baseAltura || 100, recuo: 50 },
       rodaTeto: { ativo: false, altura: 50, recuo: 0 },
+      passaFio: { ativo: false, diametro: 60 },
       topo: t.topo,
       travessaLargura: 100,
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
-      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30, canelado: 'roma' } },
+      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', vidroForma: '', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30, canelado: 'roma' } },
       puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
@@ -1240,6 +1242,22 @@
     function frente(o) {
       var rf = { vao: o.vao, col: o.col, secao: o.secao, conj: o.conj };
       function comRef(obj) { obj.vao = rf.vao; obj.col = rf.col; obj.secao = rf.secao; obj.conj = rf.conj; return obj; }
+      if (estilo === 'vidro' && o.vidroOk && (fr.vidroForma === 'arco' || fr.vidroForma === 'oval') && o.w >= 200 && o.h >= 300) {
+        // folha de MDF com o vão em arco (ou oval) recortado na CNC e o vidro colado por trás num rebaixo
+        var mA = 60, wv = o.w - 2 * mA, hv = o.h - 2 * mA, rA2 = wv / 2, ptsA = [];
+        var oval = fr.vidroForma === 'oval';
+        ptsA.push([mA, mA + (oval ? rA2 : 0)]);
+        if (oval) for (var qa = 0; qa <= 12; qa++) { var aa = Math.PI + Math.PI * qa / 12; ptsA.push([mA + rA2 + Math.cos(aa) * rA2, mA + rA2 + Math.sin(aa) * rA2]); }
+        else ptsA.push([mA + wv, mA]);
+        for (var qb = 0; qb <= 12; qb++) { var ab = Math.PI * qb / 12; ptsA.push([mA + rA2 + Math.cos(ab) * rA2, mA + hv - rA2 + Math.sin(ab) * rA2]); }
+        ptsA = ptsA.map(function (p) { return [r1(p[0]), r1(p[1])]; });
+        var bA = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], meta: o.meta,
+          obs: (o.obs ? o.obs + ' · ' : '') + 'vão em ' + (oval ? 'oval' : 'arco') + ' recortado (CNC), rebaixo 6 mm atrás para o vidro' }));
+        if (bA) bA.recortes = [{ tipo: 'vidro', pts: ptsA }];
+        fab.objeto(comRef({ nome: VIDROS[vidroTipo].nome + ' (vão em arco)', grupo: 'frente', mat: 'vidro', x: o.x + mA - 8, y: o.y0 + Tf - 6, z: o.z + mA - 8, dx: wv + 16, dy: 4, dz: hv + 16, obs: 'colado no rebaixo atrás da folha' }));
+        cont.vidroM2 += (wv + 16) * (hv + 16) / 1e6;
+        return bA;
+      }
       if (estilo === 'vidro' && o.vidroOk) {
         var pf = 20;
         fab.objeto(comRef({ nome: 'Perfil alumínio da porta', grupo: 'frente', mat: 'metal', x: o.x, y: o.y0, z: o.z, dx: pf, dy: Tf, dz: o.h }));
@@ -1277,7 +1295,7 @@
         cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
         return cF;
       }
-      if (estilo === 'ripada' && (ripa.modelo === 'vazado' || ripa.modelo === 'muxarabi') && o.vidroOk && o.w >= 200 && o.h >= 200) {
+      if (estilo === 'ripada' && (ripa.modelo === 'vazado' || ripa.modelo === 'muxarabi' || ripa.modelo === 'veneziana') && o.vidroOk && o.w >= 200 && o.h >= 200) {
         // quadro (montantes largos o bastante para o caneco da dobradiça) com as ripas encaixadas dentro
         var qmR = Math.max(70, Math.min(90, ripa.largura)), qtR = 60; // 70 mm: cabe o caneco de 35 mm da dobradiça
         var obsP = ripa.perfil !== 'reto' ? ' · perfil ' + RIPA_PERFIS[ripa.perfil] : '';
@@ -1306,6 +1324,15 @@
           // as ripas se cruzam no mesmo plano, com entalhe de meia-madeira (metade da espessura em cada uma)
           posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: espR, dz: hi, veio: 'z', fitas: [], obs: 'muxarabi · ripa vertical, encaixe meia-madeira' + obsP })); nRip++; });
           posicoes(hi, lH, eH).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: lH, veio: 'x', fitas: [], obs: 'muxarabi · ripa horizontal, encaixe meia-madeira' + obsP })); nRip++; });
+        } else if (ripa.modelo === 'veneziana') {
+          // lamelas inclinadas 45°: ventila sem deixar ver o interior
+          var lamH = Math.max(30, ripa.largura), passoV = lamH * 0.75, nV = Math.max(2, Math.floor((hi - lamH) / passoV) + 1), eL = 8;
+          for (var lv = 0; lv < nV; lv++) {
+            var zl = zi + lv * passoV;
+            fab.chapa(comRef({ nome: 'Lamela da veneziana', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zl, dx: wi, dy: Tf, dz: Math.min(lamH, zi + hi - zl), veio: 'x', fitas: [],
+              forma: { plano: 'yz', pts: [[0, 0], [eL, 0], [Tf, Math.min(lamH, zi + hi - zl) - eL], [Tf, Math.min(lamH, zi + hi - zl)], [Tf - eL, Math.min(lamH, zi + hi - zl)], [0, eL]] }, obs: 'veneziana · lamela 45°, encaixe nos montantes' }));
+            nRip++;
+          }
         } else if (ripa.direcao === 'horizontal') {
           posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: 'ripado vazado · cavilha nos montantes' + obsP })); nRip++; });
         } else {
@@ -1615,6 +1642,21 @@
           if (Array.isArray(cfg.interno) && cfg.interno.length) return interiorModulos(cfg.interno);
           if (cfg.interior === 'cabideiro') cabideiro();
           else if (cfg.interior === 'prateleiras') prateleirasMoveis(cfg.prateleiras);
+          else if (cfg.interior === 'giratorio') giratorio();
+        }
+        // giratório de canto: bandejas em meia-lua (canto reto) ou três quartos (canto em L) num eixo
+        function giratorio() {
+          var tresQ = cfg.giratorio === 'tres', rG = Math.min(vm.largInt, profUtil - yInt) / (tresQ ? 1.1 : 2) - 10;
+          if (rG < 180) { aviso(rot + ': giratório de canto pede pelo menos 40 cm de vão (tem ' + fmtCm(vm.largInt) + ').', ref); return; }
+          var cxg = tresQ ? vm.il + 20 + rG : (vm.il + vm.ir) / 2, cyg = tresQ ? yInt + 20 + rG : yInt + 20 + rG;
+          var a0 = tresQ ? Math.PI / 2 : 0, a1 = tresQ ? 2 * Math.PI : Math.PI, pts = [[rG, rG]];
+          for (var q = 0; q <= 16; q++) { var a = a0 + (a1 - a0) * q / 16; pts.push([rG + Math.cos(a) * rG, rG - Math.sin(a) * rG]); }
+          pts = pts.map(function (p) { return [r1(p[0]), r1(p[1])]; });
+          [0.25, 0.7].forEach(function (f) {
+            fab.objeto({ nome: 'Bandeja giratória ' + (tresQ ? 'três quartos' : 'meia-lua'), grupo: 'ferragem', mat: 'plastico', x: cxg - rG, y: cyg - rG, z: sm.ib + (sm.it - sm.ib) * f, dx: 2 * rG, dy: 2 * rG, dz: 25, vao: vi, col: colIdx0, secao: j, forma: { plano: 'xy', pts: pts }, obs: 'bandeja Ø' + Math.round(2 * rG) + ' mm' });
+          });
+          fab.objeto({ nome: 'Eixo do giratório', grupo: 'ferragem', mat: 'metal', x: cxg - 12, y: cyg - 12, z: sm.ib, dx: 25, dy: 25, dz: sm.it - sm.ib, vao: vi, col: colIdx0, secao: j });
+          cont.giratorios = (cont.giratorios || []).concat([tresQ ? 'três quartos' : 'meia-lua']);
         }
 
         // Interior montado por módulos, de baixo para cima, separados por prateleiras fixas.
@@ -1629,6 +1671,9 @@
             if ((m.tipo === 'sapateira' || m.tipo === 'sapDesl') && m.qtd) return m.qtd * REC_INTERNO.sapateira;
             if (m.tipo === 'cabideiro') return USOS_CABIDEIRO[m.uso].altura;
             if (m.tipo === 'calceiro') return REC_INTERNO.calceiro;
+            if (m.tipo === 'cabBasc') return 1000;
+            if (m.tipo === 'tabua') return 120;
+            if (m.tipo === 'pratDesl' && m.qtd) return m.qtd * 180;
             return 0; // flexível
           }
           var hs = mods.map(function (m) { return m.altura || pref(m); });
@@ -1686,6 +1731,43 @@
             }
             cont.sapateiras = (cont.sapateiras || 0) + ns;
             if (passoS < 150) aviso(rot + ': sapateira com ' + fmtCm(passoS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha; tênis e botinhas pedem 18 a 20 cm.', ref);
+          } else if (m.tipo === 'pratDesl') {
+            // prateleiras deslizantes com frente baixa (bandeja), em corrediças, afastadas da dobradiça
+            var calP = 25, nPd = m.qtd || Math.max(1, Math.floor(h / 180)), yP = yInt + 20, lenP = compCorredica(profUtil - yP - 10);
+            if (!lenP) { erro(rot + ': profundidade insuficiente para prateleira deslizante.', ref); return; }
+            [vm.il, vm.ir - calP].forEach(function (xc0) { fab.chapa(Object.assign({ nome: 'Calço da prateleira deslizante', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yP, z: z0, dx: calP, dy: profUtil - yP - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta da dobradiça' }, r0)); });
+            for (var qp = 0; qp < nPd; qp++) {
+              var zp = z0 + qp * (h / nPd) + 20, cjP = fab.conjunto({ nome: 'Prateleira deslizante ' + (qp + 1), tipo: 'corre', curso: Math.round(lenP * 0.85), vao: vi, col: colIdx0, secao: j });
+              var xp0 = vm.il + calP + 12.5, wp = vm.largInt - 2 * calP - 25;
+              fab.chapa({ nome: 'Prateleira deslizante', grupo: 'caixa', mat: matInt, eixoEsp: 'z', x: xp0, y: yP, z: zp, dx: wp, dy: lenP, dz: T, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjP, obs: 'Corrediça telescópica ' + lenP + ' mm' });
+              fab.chapa({ nome: 'Frente da prateleira deslizante', grupo: 'caixa', mat: matInt, eixoEsp: 'y', x: xp0, y: yP - T, z: zp, dx: wp, dy: T, dz: 60, veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, conj: cjP, obs: 'Frente de 6 cm (puxa por ela)' });
+              cont.pratDesl = (cont.pratDesl || 0) + 1;
+            }
+          } else if (m.tipo === 'pratVidro') {
+            // prateleiras de vidro 6 mm sobre suportes (deixam a luz passar; boas com LED)
+            var nVd = m.qtd || Math.max(1, Math.round(h / REC_INTERNO.prateleira) - 1);
+            for (var kv = 1; kv <= nVd; kv++) {
+              fab.objeto(Object.assign({ nome: 'Prateleira de vidro 6 mm', grupo: 'caixa', mat: 'vidro', x: vm.il + 3, y: yInt + spec.prateleiras.recuo, z: z0 + h * kv / (nVd + 1) - 3, dx: vm.largInt - 6, dy: pd, dz: 6, obs: 'Vidro temperado 6 mm, bordas lapidadas, 4 suportes' }, r0));
+              cont.pratVidro = (cont.pratVidro || 0) + 1;
+            }
+            if (vm.largInt > 800) aviso(rot + ': prateleira de vidro com ' + fmtCm(vm.largInt) + '. Por quê: vidro 6 mm verga acima de 80 cm com peso; use 8 mm ou divida o vão.', ref);
+          } else if (m.tipo === 'cabBasc') {
+            // cabideiro basculante (aéreo de closet): o tubo desce até a mão puxando a alça
+            var zCb = z1 - 80;
+            fab.objeto(Object.assign({ nome: 'Cabideiro basculante (mecanismo)', grupo: 'ferragem', mat: 'metal', x: vm.il, y: yInt + pd / 2 - 40, z: zCb - 250, dx: 30, dy: 80, dz: 300, obs: 'mecanismo lateral com amortecedor' }, r0));
+            fab.objeto(Object.assign({ nome: 'Cabideiro basculante (mecanismo)', grupo: 'ferragem', mat: 'metal', x: vm.ir - 30, y: yInt + pd / 2 - 40, z: zCb - 250, dx: 30, dy: 80, dz: 300, obs: 'mecanismo lateral com amortecedor' }, r0));
+            fab.objeto(Object.assign({ nome: 'Tubo cabideiro oval', grupo: 'ferragem', mat: 'metal', x: vm.il + 30, y: yInt + pd / 2 - 15, z: zCb, dx: vm.largInt - 60, dy: 30, dz: 15, obs: 'tubo do cabideiro basculante' }, r0));
+            cont.cabBasc = (cont.cabBasc || 0) + 1;
+            if (vm.largInt < 450 || vm.largInt > 1150) aviso(rot + ': cabideiro basculante pede vão de 45 a 115 cm (tem ' + fmtCm(vm.largInt) + ').', ref);
+            if (z1 < 1700) dica(rot + ': cabideiro basculante serve para o alto do armário (acima de 1,70 m); aqui um cabideiro fixo resolve.', ref);
+          } else if (m.tipo === 'tabua') {
+            // tábua de passar retrátil: sai como gaveta e abre dobrada sobre a frente
+            var lenTb = compCorredica(profUtil - yInt - 10) || 450;
+            var cjTb = fab.conjunto({ nome: 'Tábua de passar', tipo: 'corre', curso: Math.round(lenTb * 0.9), vao: vi, col: colIdx0, secao: j });
+            fab.objeto(Object.assign({ nome: 'Tábua de passar retrátil (kit)', grupo: 'ferragem', mat: 'metal', x: vm.il + 15, y: yInt + 10, z: z0 + 15, dx: Math.min(vm.largInt - 30, 380), dy: lenTb, dz: Math.min(80, h - 20), conj: cjTb, obs: 'kit com corrediças; abre a ~85 cm do piso se possível' }, r0));
+            cont.tabua = (cont.tabua || 0) + 1;
+            if (vm.largInt < 400) erro(rot + ': tábua de passar retrátil pede pelo menos 40 cm de vão interno (tem ' + fmtCm(vm.largInt) + ').', ref);
+            if (z0 < 650 || z0 > 1000) dica(rot + ': a tábua fica a ' + fmtCm(z0) + ' do piso; o confortável para passar é 80 a 90 cm.', ref);
           } else if (m.tipo === 'sapDesl') {
             // sapateira deslizante: bandejas com aba na frente, em corrediças, afastadas da dobradiça por calços
             var calS = 25, nsD = m.qtd || Math.max(1, Math.floor(h / REC_INTERNO.sapateira));
@@ -1809,6 +1891,15 @@
               meta: { tipo: 'porta', dobradica: lado, nDobradicas: nd, hinge: th } });
             aplicarPuxador(porta, { x: pp.x, z: reg.z0, w: pp.w, h: regH, y0: reg.y0, vidro: !porta && estilo === 'vidro', conj: cj, tipoFrente: 'porta', lado: lado, vao: vi, col: pp.col, secao: j });
             dobradicasVisuais(pp.x, pp.w, reg.z0, regH, lado, nd, cj, { vao: vi, col: pp.col, secao: j }, lado === 'esq' ? vm.il : vm.ir);
+            if (cfgPorta.escamoteavel) {
+              // porta escamoteável: abre a 90° e entra na lateral, correndo num trilho (precisa de vão lateral livre)
+              var xT = lado === 'esq' ? vm.il : vm.ir - 30;
+              fab.objeto({ nome: 'Trilho da porta escamoteável', grupo: 'ferragem', mat: 'metal', x: xT, y: yInt + 10, z: reg.z0 + 20, dx: 30, dy: Math.max(200, profUtil - yInt - 30), dz: 40, vao: vi, col: pp.col, secao: j, obs: 'em cima e embaixo; a porta recolhe na lateral' });
+              fab.objeto({ nome: 'Trilho da porta escamoteável', grupo: 'ferragem', mat: 'metal', x: xT, y: yInt + 10, z: reg.z0 + regH - 60, dx: 30, dy: Math.max(200, profUtil - yInt - 30), dz: 40, vao: vi, col: pp.col, secao: j });
+              porta && (porta.obs += ' · escamoteável (recolhe na lateral)');
+              cont.escamoteaveis = (cont.escamoteaveis || 0) + 1;
+              if (profUtil - yInt < pp.w + 50) aviso(rot + ': porta escamoteável de ' + fmtCm(pp.w) + ' precisa de ' + fmtCm(pp.w + 50) + ' de profundidade para recolher (tem ' + fmtCm(profUtil - yInt) + '). Use 2 folhas articuladas (sanfonada).', ref);
+            }
             if (interno) erro(rot + ': sem divisória entre as portas, a ' + (k + 1) + 'ª porta não tem onde fixar a dobradiça. Por quê: a dobradiça precisa de uma lateral ou divisória. Use divisórias "cada par"/"cada porta" ou, ao mesclar o interno, deixe no máximo 2 portas no vão (uma abre para cada lado).', ref);
             if (pp.w > 600) aviso(rot + ': porta com ' + fmtCm(pp.w) + ' de largura passa do recomendado (até 60 cm). Por quê: o peso e a alavanca forçam as dobradiças, a porta cai com o tempo e abre muito sobre a circulação. Divida em duas portas ou aumente o número de colunas.', ref);
             if (regH > 2200) (regH > 2450 ? aviso : dica)(rot + ': porta com ' + fmtCm(regH) + ' de altura. Por quê: porta alta empena com a umidade e o próprio peso. Use ' + nd + ' dobradiças, endireitador de porta (ou puxador perfil, que trava) e, se possível, MDF de 25 mm.', ref);
@@ -1850,6 +1941,19 @@
             forma: { plano: 'yz', pts: [[0, 0], [cd2, 0], [cd2 * 0.35, ch2], [0, ch2]] }, obs: 'cesto de roupa suja ' + Math.round(cw2) + ' × ' + Math.round(ch2) + ' mm' });
           cont.tulhas = (cont.tulhas || 0) + 1;
           if (sm.altInt < 450) aviso(rot + ': tulha com ' + fmtCm(sm.altInt) + ' de altura interna. Por quê: abaixo de 45 cm o cesto fica raso e a roupa transborda ao tombar. Use a faixa mais alta da coluna.', ref);
+        }
+
+        // ------------------------------------------------ PORTA-TOALHAS: frente estreita que corre com 2 ou 3 varões
+        else if (cfg.tipo === 'toalhas') {
+          var lenTo = compCorredica(profUtil - yInt - 10) || 400;
+          var cjTo = fab.conjunto({ nome: 'Porta-toalhas', tipo: 'corre', curso: Math.round(lenTo * 0.85), vao: vi, col: colIdx0, secao: j });
+          var fto = frente({ nome: 'Frente porta-toalhas', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF, vao: vi, col: colIdx0, secao: j, conj: cjTo, obs: 'Porta-toalhas de correr', meta: { tipo: 'temperos' } });
+          aplicarPuxador(fto, { x: reg.x0, z: reg.z0, w: regW, h: regH, y0: reg.y0, conj: cjTo, tipoFrente: 'gaveta', vao: vi, col: colIdx0, secao: j });
+          fab.objeto({ nome: 'Corrediça do porta-toalhas (superior)', grupo: 'ferragem', mat: 'metal', x: (vm.il + vm.ir) / 2 - 15, y: yInt, z: sm.it - 50, dx: 30, dy: lenTo, dz: 35, conj: cjTo, vao: vi, col: colIdx0, secao: j });
+          var nVt = vm.largInt >= 150 ? 3 : 2;
+          for (var tv = 0; tv < nVt; tv++) fab.objeto({ nome: 'Varão do porta-toalhas', grupo: 'ferragem', mat: 'metal', x: vm.il + (vm.largInt) * (tv + 1) / (nVt + 1) - 6, y: yInt + 20, z: sm.it - 90, dx: 12, dy: lenTo - 40, dz: 12, conj: cjTo, vao: vi, col: colIdx0, secao: j });
+          cont.toalhas = (cont.toalhas || 0) + 1;
+          if (vm.largInt < 100 || vm.largInt > 300) aviso(rot + ': porta-toalhas pede 10 a 30 cm de vão (tem ' + fmtCm(vm.largInt) + ').', ref);
         }
 
         // ------------------------------------------------ PORTAS DE CORRER
@@ -2427,6 +2531,25 @@
     // Ferragens (quantidades)
     // ================================================================
     var fer = [];
+    if (spec.passaFio && spec.passaFio.ativo) {
+      // passa-fio Ø60 no topo (ou na prateleira de cima), perto do fundo, em cada vão
+      var dPf = clamp(+spec.passaFio.diametro || 60, 35, 80), nPf = 0;
+      vaosM.forEach(function (vm) {
+        var alvo = fab.lista.filter(function (p) { return /^Topo|^Tampo/.test(p.nome) && p.eixoEsp === 'z' && p.x <= (vm.il + vm.ir) / 2 && p.x + p.dx >= (vm.il + vm.ir) / 2 && !p.furo; })[0];
+        if (!alvo) return;
+        alvo.furo = { eixo: 'z', x: r1((vm.il + vm.ir) / 2 - alvo.x), y: r1(Math.max(dPf, alvo.dy - dPf)), d: dPf };
+        alvo.obs = (alvo.obs ? alvo.obs + ' · ' : '') + 'passa-fio Ø' + dPf + ' mm';
+        nPf++;
+      });
+      if (nPf) fer.push({ item: 'Passa-fio Ø' + dPf + ' mm com tampa', qtd: nPf, un: 'un' });
+    }
+    if (cont.pratDesl) fer.push({ item: 'Par de corrediças para prateleira deslizante', qtd: cont.pratDesl, un: 'par' });
+    if (cont.pratVidro) fer.push({ item: 'Prateleira de vidro temperado 6 mm + 4 suportes', qtd: cont.pratVidro, un: 'un' });
+    if (cont.cabBasc) fer.push({ item: 'Cabideiro basculante com amortecedor', qtd: cont.cabBasc, un: 'un' });
+    if (cont.tabua) fer.push({ item: 'Tábua de passar retrátil (kit com corrediças)', qtd: cont.tabua, un: 'un' });
+    if (cont.toalhas) fer.push({ item: 'Porta-toalhas de correr (corrediça superior + varões)', qtd: cont.toalhas, un: 'un' });
+    if (cont.escamoteaveis) fer.push({ item: 'Kit de porta escamoteável (trilhos e articulação)', qtd: cont.escamoteaveis, un: 'kit' });
+    if (cont.giratorios) fer.push({ item: 'Giratório de canto ' + cont.giratorios[0] + ' (2 bandejas + eixo)', qtd: cont.giratorios.length, un: 'kit' });
     if (cont.fundo9) info('Gavetas com 70 cm ou mais de largura: o fundo passa para 9 mm (' + cont.fundo9 + ' gaveta(s)), para não empenar com o peso.');
     if (cont.gavetas && spec.esp.frente < 18) aviso('Frentes com ' + spec.esp.frente + ' mm. Por quê: a frente da gaveta pede no mínimo 18 mm (segura o puxador e não empena); caixa com 15 mm e fundo com 6 mm.');
     if (cont.respiros && cont.respiros.length) {

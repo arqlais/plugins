@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.30.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.31.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -69,6 +69,7 @@
     portas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><path d="M9 4l14 12L9 28" stroke-dasharray="2 2"/><path d="M19 15v3"/></svg>',
     gavetas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="5" width="18" height="22" rx="1"/><path d="M7 12h18M7 19h18M14 8.5h4M14 15.5h4M14 23h4"/></svg>',
     basculante: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="9" width="22" height="14" rx="1"/><path d="M5 9l11 14L27 9" stroke-dasharray="2 2"/></svg>',
+    toalhas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="12" y="4" width="8" height="24" rx="1"/><path d="M6 8h20M6 8v10h6" stroke-dasharray="2 2"/></svg>',
     tulha: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="18" height="21" rx="1"/><path d="M7 27l9-21 9 21" stroke-dasharray="2 2"/><path d="M11 15h10l-2 8h-6z"/></svg>',
     temperos: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="11" y="4" width="10" height="24" rx="1"/><path d="M13 10h6M13 16h6M13 22h6"/><circle cx="14.5" cy="8.5" r="1"/><circle cx="17.5" cy="14.5" r="1"/></svg>',
     lixeira: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 9h12l-1.5 18h-9z"/><path d="M8 9h16M14 6h4"/></svg>',
@@ -576,6 +577,10 @@
     cabideiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18"/><path d="M12 6v2a2 2 0 1 0-2 2l-6 5h16l-6-5"/></svg>',
     sapateira: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10h16M4 17h16"/><path d="M6 10V8h4l3 2M7 17v-2h4l3 2"/></svg>',
     sapDesl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 9h13v3H4zM6 17h13v3H6z"/><path d="M19 10.5h2M21 18.5h1" stroke-dasharray="1 1"/></svg>',
+    pratDesl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h14v2H4zM4 15h14v2H4z"/><path d="M19 9h2M19 16h2"/></svg>',
+    pratVidro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18"/><path d="M4 9h16M4 15h16" stroke-dasharray="3 1.5"/></svg>',
+    cabBasc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3v9M19 3v9M5 12h14"/><path d="M12 12v3l-4 3h8l-4-3"/></svg>',
+    tabua: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h13l5-2v4l-5 0"/><path d="M6 12l3 6M12 12l-3 6"/></svg>',
     calceiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="4"/><path d="M7 8v8l2 4M12 8v8l2 4M17 8v8l2 4"/></svg>',
     maleiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="8" width="14" height="10" rx="1.5"/><path d="M9 8V6h6v2"/></svg>',
     vazio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2"/></svg>'
@@ -669,6 +674,7 @@
     if (s.base.tipo === 'rodape' || s.base.tipo === 'pes') h += deslizante('Altura', 'base.altura', 40, 200, 5, fmtMm) + deslizante('Recuo', 'base.recuo', 0, 120, 5, fmtMm);
     if (s.base.tipo === 'suspenso') h += campoNum('Altura do piso até o móvel', 'elevacao', 'mm');
     h += '</div>';
+    h += '<div class="grupo"><h4>Passa-fio</h4>' + interruptor('Passa-fio no topo (Ø 6 cm, perto do fundo)', 'passaFio.ativo') + '</div>';
     h += '<div class="grupo"><h4>Roda-teto' + aj('rodaTeto') + '</h4>' + interruptor('Fechar até o teto com roda-teto', 'rodaTeto.ativo');
     if (s.rodaTeto.ativo) h += '<div class="linha-botoes"><button class="botao pequeno" data-act="rtRecuado">Fechamento recuado 10 cm · 15 cm de altura</button></div>' + deslizante('Altura', 'rodaTeto.altura', 20, 400, 5, fmtMm) + deslizante('Recuo', 'rodaTeto.recuo', 0, 150, 5, fmtMm);
     h += '</div>';
@@ -777,11 +783,13 @@
     if (sec.tipo === 'portas') {
       h += '<div class="campo"><label>Portas na coluna' + aj('portas') + '</label></div>' + pil('portas', [[0, 'Auto'], [1, '1 porta'], [2, '2 portas']]);
       h += '<div class="campo"><label>Dobradiça (porta única)</label></div>' + pil('dobradica', [['auto', 'Auto'], ['esq', 'Esquerda'], ['dir', 'Direita']]);
+      h += interruptor('Porta escamoteável (recolhe na lateral)', base + 'escamoteavel');
     }
     if (sec.tipo === 'portas' && sec.interno && sec.interno.length) h += interiorHtml(sec, base);
     else if (sec.tipo === 'portas' || sec.tipo === 'basculante' || sec.tipo === 'nicho') {
       if (sec.tipo === 'portas') h += interiorHtml(sec, base);
-      h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', ['roupeiro', 'personalizado'].indexOf(st.spec.tipo) >= 0 ? [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']] : [['prateleiras', 'Prateleiras'], ['vazio', 'Vazio']]);
+      h += '<div class="campo"><label>Interior' + aj('interior') + '</label></div>' + pil('interior', ['roupeiro', 'personalizado'].indexOf(st.spec.tipo) >= 0 ? [['prateleiras', 'Prateleiras'], ['cabideiro', 'Cabideiro'], ['vazio', 'Vazio']] : (['balcao', 'aereo'].indexOf(st.spec.tipo) >= 0 && sec.tipo === 'portas' ? [['prateleiras', 'Prateleiras'], ['giratorio', 'Giratório de canto'], ['vazio', 'Vazio']] : [['prateleiras', 'Prateleiras'], ['vazio', 'Vazio']]));
+      if (sec.interior === 'giratorio') h += pil('giratorio', [['meia', 'Meia-lua (canto reto)'], ['tres', 'Três quartos (canto L)']]);
       if (sec.interior === 'prateleiras') {
         h += '<div class="campo"><label>Prateleiras</label>' + passo('prateleiras', 0, 8) + '</div>';
         if (sec.prateleiras > 0) {
@@ -946,7 +954,7 @@
       if (!rp.modelo) rp.modelo = 'sobre';
       if (!rp.direcao) rp.direcao = 'vertical';
       if (!rp.perfil) rp.perfil = 'reto';
-      h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi'], ['canelado', 'Painel canelado']]);
+      h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi'], ['canelado', 'Painel canelado'], ['veneziana', 'Veneziana']]);
       if (!rp.muxarabi) rp.muxarabi = 'cruzado';
       if (!rp.furo) rp.furo = 'quadrado';
       if (!rp.frenteMux) rp.frenteMux = 'horizontal';
@@ -989,6 +997,7 @@
     h += deslizante('Borda em arco (raio dos cantos das frentes)', 'frentes.raioCanto', 0, 150, 5, function (v) { return v ? fmtMm(v) : 'reta'; });
     if (est === 'moldura') h += '<p class="ajuda">Quadro de 6 mm aplicado sobre a frente, com largura proporcional ao tamanho da porta (25 a 60 mm).</p>';
     h += '<p class="ajuda amb">Este é o tipo de frente de todas. Para uma porta diferente (vidro no meio de molduras, por exemplo), clique nela na prévia e escolha em "Tipo de frente desta faixa", na etapa Montagem.</p>';
+    if (est === 'vidro') h += '<div class="campo"><label>Formato do vidro</label></div>' + pilulas('frentes.vidroForma', [['', 'Quadro de alumínio'], ['arco', 'Folha com vão em arco'], ['oval', 'Folha com vão oval']], true);
     if (est === 'vidro') {
       h += '<div class="campo"><label>Vidro</label></div><div class="pilulas">' + Object.keys(E.VIDROS).map(function (k) {
         var v = E.VIDROS[k];

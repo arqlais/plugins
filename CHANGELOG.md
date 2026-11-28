@@ -1,5 +1,14 @@
 # Novidades da planê.mob
 
+## 1.31.0
+- Giratório de canto (meia-lua no canto reto ou três quartos no canto em L) no interior de balcão e aéreo
+- Interior do guarda-roupa: prateleira deslizante, prateleiras de vidro, cabideiro basculante e tábua de passar retrátil
+- Porta-toalhas de correr no balcão
+- Porta escamoteável, que recolhe na lateral
+- Veneziana (lamelas inclinadas num quadro) entre os modelos de ripado
+- Folha com vão em arco ou oval e vidro por trás
+- Passa-fio no topo do móvel
+
 ## 1.30.0
 - Frente almofadada: almofadas com rebaixo usinado, em 1 × 1 até 2 × 4
 - Borda em arco: cantos das frentes arredondados com o raio que você escolher
