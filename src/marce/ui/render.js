@@ -246,7 +246,7 @@
         for (var ixF = 0; ixF < gF.nx; ixF++) for (var izF = 0; izF < gF.nz; izF++) {
           var hx0 = x + gF.x0 + ixF * gF.passo, hz0 = z + gF.z0 + izF * gF.passo, t2 = gF.tam / 2;
           if (gF.formato === 'redondo') pathF += 'M' + n1(+X(hx0)) + ' ' + Y(hz0 + t2) + ' a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(gF.tam) + ' 0 a' + n1(t2) + ' ' + n1(t2) + ' 0 1 0 ' + n1(-gF.tam) + ' 0 ';
-          else pathF += 'M' + X(hx0) + ' ' + Y(hz0 + gF.tam) + ' h' + n1(gF.tam) + ' v' + n1(gF.tam) + ' h' + n1(-gF.tam) + 'z ';
+          else pathF += 'M' + X(hx0) + ' ' + Y(hz0 + gF.tam) + ' h' + n1(gF.tam) + ' v' + n1(gF.tam) + ' h' + n1(-gF.tam) + 'z '; // (o raio de 3 mm da fresa não aparece nesta escala)
         }
         s.push('<path d="' + pathF + '" fill="' + corFu + '"/>');
       }

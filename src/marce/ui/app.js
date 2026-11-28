@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.27.1', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.27.2', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -939,10 +939,15 @@
       h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi']]);
       if (!rp.muxarabi) rp.muxarabi = 'cruzado';
       if (!rp.furo) rp.furo = 'quadrado';
+      if (!rp.frenteMux) rp.frenteMux = 'horizontal';
+      if (!rp.larguraH) rp.larguraH = 40;
+      if (!rp.espacoH) rp.espacoH = 30;
       var furado = rp.modelo === 'muxarabi' && rp.muxarabi === 'furado';
       if (rp.modelo === 'muxarabi') {
         h += '<div class="campo"><label>Tipo de muxarabi</label></div>' + pilulas('frentes.ripa.muxarabi', [['cruzado', 'Ripas cruzadas'], ['sobreposto', 'Ripas sobrepostas'], ['furado', 'Chapa furada']], true);
-        if (furado) h += '<div class="campo"><label>Formato do furo</label></div>' + pilulas('frentes.ripa.furo', [['quadrado', 'Quadradinho'], ['redondo', 'Redondinho']], true);
+        if (furado) h += '<div class="campo"><label>Formato do furo</label></div>' + pilulas('frentes.ripa.furo', [['quadrado', 'Quadradinho'], ['redondo', 'Redondinho']], true) +
+          '<div class="campo"><label>Espessura da chapa <span class="un">todas as frentes</span></label></div>' + pilulas('esp.frente', [['15', '15 mm'], ['18', '18 mm'], ['25', '25 mm']], true);
+        if (rp.muxarabi === 'sobreposto') h += '<div class="campo"><label>Camada da frente</label></div>' + pilulas('frentes.ripa.frenteMux', [['horizontal', 'Horizontais na frente'], ['vertical', 'Verticais na frente']], true);
       }
       if (rp.modelo !== 'muxarabi') h += '<div class="campo"><label>Direção das ripas</label></div>' + pilulas('frentes.ripa.direcao', [['vertical', 'Vertical'], ['horizontal', 'Horizontal']], true);
       if (furado) h += '<div class="campo"><label>Medidas prontas <span class="un">furo × entre furos</span></label></div><div class="pilulas">' + [[15, 5], [20, 10], [30, 10], [40, 15], [60, 20]].map(function (m) {
@@ -951,8 +956,16 @@
       else h += '<div class="campo"><label>Medidas prontas <span class="un">ripa × espaço</span></label></div><div class="pilulas">' + E.RIPA_PRONTAS.map(function (m) {
         return '<button class="pilula pequena' + (rp.largura === m[0] && rp.espaco === m[1] ? ' ativo' : '') + '" data-act="ripaPronta:' + m[0] + ':' + m[1] + '">' + (m[0] / 10).toString().replace('.', ',') + ' × ' + (m[1] / 10).toString().replace('.', ',') + ' cm</button>';
       }).join('') + '</div>';
+      var muxRipas = rp.modelo === 'muxarabi' && !furado;
       if (furado) h += deslizante('Tamanho do furo', 'frentes.ripa.espaco', 8, 100, 1, fmtMm) + deslizante('Chapa entre os furos', 'frentes.ripa.largura', 4, 60, 1, fmtMm);
-      else h += deslizante('Largura da ripa', 'frentes.ripa.largura', 10, 120, 1, fmtMm) + deslizante('Espaço entre ripas', 'frentes.ripa.espaco', 3, 100, 1, fmtMm) + deslizante('Espessura da ripa', 'frentes.ripa.espessura', 6, 25, 1, fmtMm);
+      else {
+        h += deslizante(muxRipas ? 'Largura das ripas verticais' : 'Largura da ripa', 'frentes.ripa.largura', 10, 120, 1, fmtMm) + deslizante(muxRipas ? 'Espaço entre as verticais' : 'Espaço entre ripas', 'frentes.ripa.espaco', 3, 100, 1, fmtMm);
+        if (muxRipas) {
+          h += interruptor('Horizontais com outra medida', 'frentes.ripa.difH');
+          if (rp.difH) h += deslizante('Largura das ripas horizontais', 'frentes.ripa.larguraH', 10, 120, 1, fmtMm) + deslizante('Espaço entre as horizontais', 'frentes.ripa.espacoH', 3, 100, 1, fmtMm);
+        }
+        h += deslizante(rp.muxarabi === 'sobreposto' && muxRipas ? 'Espessura de cada camada' : 'Espessura da ripa', 'frentes.ripa.espessura', 6, rp.muxarabi === 'sobreposto' && muxRipas ? 30 : 25, 1, fmtMm);
+      }
       if (!furado) h += '<div class="campo"><label>Perfil da ripa</label></div>' + pilulas('frentes.ripa.perfil', Object.keys(E.RIPA_PERFIS).map(function (k) { return [k, { reto: 'Reto', boleado: 'Boleado', chanfrado: 'Chanfrado', meiacana: 'Meia-cana' }[k]]; }), true);
       h += '<p class="ajuda">' + ({ sobre: 'Ripas coladas sobre a chapa, em todas as frentes.', vazado: 'Portas com quadro e ripas soltas: o vão fica aberto (ventila e deixa ver o interior). Gavetas ficam com ripas sobre a chapa.', muxarabi: furado ? 'Portas em chapa furada na CNC, com margem de 7 cm para a dobradiça. Gavetas ficam com ripas sobre a chapa.' : (rp.muxarabi === 'sobreposto' ? 'Portas com quadro e duas camadas de ripas, verticais na frente e horizontais atrás. Gavetas ficam com ripas sobre a chapa.' : 'Portas com quadro e grade de ripas cruzadas (meia-madeira). Gavetas ficam com ripas sobre a chapa.') }[rp.modelo]) + ' Sem cava: abre por toque, perfil ou puxador.</p>';
     }

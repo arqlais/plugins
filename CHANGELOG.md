@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.27.2
+- Muxarabi sobreposto: escolha qual camada fica na frente (horizontais ou verticais) e a espessura de cada camada (até 3 cm)
+- Ripas horizontais com largura e espaço próprios, diferentes das verticais
+- Chapa furada: espessura de 15, 18 ou 25 mm e aviso de que dentro dos furos fica o MDF cru
+
 ## 1.27.1
 - Muxarabi em três tipos: ripas cruzadas (meia-madeira), ripas sobrepostas (verticais na frente, horizontais atrás) ou chapa furada na CNC
 - Chapa furada com furo quadradinho ou redondinho, tamanho do furo e distância entre furos livres, com margem para a dobradiça

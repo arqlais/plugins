@@ -298,7 +298,7 @@
       travessaLargura: 100,
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
-      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado' } },
+      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30 } },
       puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
@@ -659,12 +659,21 @@
     var folgaTopoF = ledBancada ? Math.max(fr.folgaTopo, 30) : fr.folgaTopo;
     var vidroTipo = VIDROS[(spec.frentes || {}).vidro] ? spec.frentes.vidro : 'canelado';
     var telaInfo = (spec.materiais && spec.materiais.tela) || TELAS.palhinha;
-    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado' }, fr.ripa || {});
+    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30 }, fr.ripa || {});
+    // ripas horizontais com medida própria (muxarabi): senão, iguais às verticais
+    var lH = ripa.difH && ripa.larguraH > 4 ? ripa.larguraH : ripa.largura, eH = ripa.difH && ripa.espacoH > 1 ? ripa.espacoH : ripa.espaco;
     if (['cruzado', 'sobreposto', 'furado'].indexOf(ripa.muxarabi) < 0) ripa.muxarabi = 'cruzado';
     if (RIPA_MODELOS.indexOf(ripa.modelo) < 0) ripa.modelo = 'sobre';
     ripa.largura = Math.max(5, ripa.largura); ripa.espaco = Math.max(2, ripa.espaco); ripa.espessura = Math.max(4, ripa.espessura);
     // ripado sobre chapa aplica a espessura da ripa na frente; vazado e muxarabi ficam dentro do quadro (espessura da frente)
-    function yAparDe(est) { return est === 'ripada' ? (ripa.modelo === 'sobre' ? ripa.espessura : 0) : (est === 'moldura' ? 6 : 0); }
+    // muxarabi sobreposto: duas camadas; se passarem da espessura do quadro, a da frente fica saliente
+    function camadaMux() { return clamp(ripa.espessura, 4, 30); }
+    function yAparDe(est) {
+      if (est !== 'ripada') return est === 'moldura' ? 6 : 0;
+      if (ripa.modelo === 'sobre') return ripa.espessura;
+      if (ripa.modelo === 'muxarabi' && ripa.muxarabi === 'sobreposto') return Math.max(0, 2 * camadaMux() - spec.esp.frente);
+      return 0;
+    }
     var led = deepMerge({ ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 }, spec.led || {});
     if (pux.tipo === 'cava' && pux.cavaTipo === 'perfilJ') { pux = deepMerge(pux, { tipo: 'perfil' }); info('Cava com perfil J de alumínio: o perfil entra no lugar da borda da frente (a chapa fica 22 mm menor).'); }
     if (estilo === 'palhinha' && pux.tipo === 'cava') {
@@ -1122,7 +1131,9 @@
         var redondo = ripa.furo === 'redondo';
         var cF = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], meta: o.meta,
           obs: (o.obs ? o.obs + ' · ' : '') + 'muxarabi CNC: ' + (nxF * nzF) + ' furos ' + (redondo ? 'Ø' : '') + tamF + (redondo ? '' : ' × ' + tamF) + ' mm, passo ' + passoF + ' mm' }));
-        if (cF) cF.furos = { formato: redondo ? 'redondo' : 'quadrado', tam: tamF, passo: passoF, x0: r1(x0F), z0: r1(z0F), nx: nxF, nz: nzF };
+        if (cF) cF.furos = { formato: redondo ? 'redondo' : 'quadrado', tam: tamF, passo: passoF, x0: r1(x0F), z0: r1(z0F), nx: nxF, nz: nzF, raio: redondo ? 0 : 3 };
+        if (cF) cF.obs += ' · dentro dos furos fica o MDF cru (não dá para revestir)' + (redondo ? '' : ' · cantos com o raio da fresa (3 mm)');
+        if (!cont.avisoFuroCru) { cont.avisoFuroCru = true; info('Chapa furada: a usinagem é numa placa só (15, 18 ou 25 mm) e dentro dos furos fica o MDF cru, sem revestimento. Para não aparecer, use MDF tingido na massa ou pinte os vãos.'); }
         cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
         return cF;
       }
@@ -1135,21 +1146,26 @@
         fab.chapa(comRef({ nome: o.nome + ' · travessa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + qmR, y: o.y0, z: o.z, dx: o.w - 2 * qmR, dy: Tf, dz: qtR, veio: 'x', fitas: ['x'], obs: 'quadro · cavilha/cola' }));
         fab.chapa(comRef({ nome: o.nome + ' · travessa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + qmR, y: o.y0, z: o.z + o.h - qtR, dx: o.w - 2 * qmR, dy: Tf, dz: qtR, veio: 'x', fitas: ['x'], obs: 'quadro · cavilha/cola' }));
         var xi = o.x + qmR, wi = o.w - 2 * qmR, zi = o.z + qtR, hi = o.h - 2 * qtR;
-        var posicoes = function (comp) {
-          var passoR = ripa.largura + ripa.espaco, n = Math.max(1, Math.floor((comp - ripa.espaco) / passoR));
-          var folgaR = (comp - n * ripa.largura) / (n + 1); // vãos iguais, inclusive junto ao quadro
-          var out = []; for (var q = 0; q < n; q++) out.push(folgaR + q * (ripa.largura + folgaR)); return out;
+        var posicoes = function (comp, larg, esp) {
+          larg = larg || ripa.largura; esp = esp || ripa.espaco;
+          var passoR = larg + esp, n = Math.max(1, Math.floor((comp - esp) / passoR));
+          var folgaR = (comp - n * larg) / (n + 1); // vãos iguais, inclusive junto ao quadro
+          var out = []; for (var q = 0; q < n; q++) out.push(folgaR + q * (larg + folgaR)); return out;
         };
         var espR = Math.min(ripa.espessura, Tf), nRip = 0;
         if (ripa.modelo === 'muxarabi' && ripa.muxarabi === 'sobreposto') {
-          // ripas verticais na frente e horizontais atrás, uma camada sobre a outra (metade da espessura do quadro cada)
-          var cam = Math.min(ripa.espessura, Tf / 2);
-          posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: cam, dz: hi, veio: 'z', fitas: ['z', 'z'], obs: 'muxarabi sobreposto · camada da frente (vertical)' + obsP })); nRip++; });
-          posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0 + cam, z: zi + pz, dx: wi, dy: cam, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: 'muxarabi sobreposto · camada de trás (horizontal)' + obsP })); nRip++; });
+          // duas camadas, uma sobre a outra: a escolhida na frente (nas referências, as horizontais), a outra atrás
+          var cam = camadaMux(), tot = 2 * cam;
+          var yFr = tot <= Tf ? o.y0 : o.y0 - (tot - Tf), yTr = yFr + cam;
+          var hFrente = ripa.frenteMux !== 'vertical';
+          var yV = hFrente ? yTr : yFr, yH = hFrente ? yFr : yTr;
+          posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: yV, z: zi, dx: ripa.largura, dy: cam, dz: hi, veio: 'z', fitas: ['z', 'z'], obs: 'muxarabi sobreposto · camada ' + (hFrente ? 'de trás' : 'da frente') + ' (vertical)' + obsP })); nRip++; });
+          posicoes(hi, lH, eH).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: yH, z: zi + pz, dx: wi, dy: cam, dz: lH, veio: 'x', fitas: ['x', 'x'], obs: 'muxarabi sobreposto · camada ' + (hFrente ? 'da frente' : 'de trás') + ' (horizontal)' + obsP })); nRip++; });
+          if (tot > Tf && !cont.avisoMuxSaliente) { cont.avisoMuxSaliente = true; info('Muxarabi sobreposto: as duas camadas somam ' + tot + ' mm e passam da espessura da porta (' + Tf + ' mm); a camada da frente fica ' + (tot - Tf) + ' mm saliente.'); }
         } else if (ripa.modelo === 'muxarabi') {
           // as ripas se cruzam no mesmo plano, com entalhe de meia-madeira (metade da espessura em cada uma)
           posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: espR, dz: hi, veio: 'z', fitas: [], obs: 'muxarabi · ripa vertical, encaixe meia-madeira' + obsP })); nRip++; });
-          posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: [], obs: 'muxarabi · ripa horizontal, encaixe meia-madeira' + obsP })); nRip++; });
+          posicoes(hi, lH, eH).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: lH, veio: 'x', fitas: [], obs: 'muxarabi · ripa horizontal, encaixe meia-madeira' + obsP })); nRip++; });
         } else if (ripa.direcao === 'horizontal') {
           posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: 'ripado vazado · cavilha nos montantes' + obsP })); nRip++; });
         } else {

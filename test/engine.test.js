@@ -12,6 +12,11 @@ const BIB_DOB = { id: 'b4', nome: 'reta', medidas: [100, 45, 18], encaixe: 'real
 function cenarios() {
   const lista = [];
   Object.keys(E.TIPOS).forEach((t) => lista.push([t, E.specPadrao(t)]));
+  ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
+    const s = E.specPadrao(tp); s.frentes.estilo = 'ripada';
+    Object.assign(s.frentes.ripa, { modelo: 'muxarabi', muxarabi: 'sobreposto', frenteMux: 'horizontal', espessura: 15, largura: 20, espaco: 30, difH: true, larguraH: 45, espacoH: 25 });
+    lista.push(['muxarabi sobreposto grosso ' + tp, s]);
+  });
   [['sobre', 'horizontal'], ['vazado', 'vertical'], ['vazado', 'horizontal'], ['muxarabi', 'vertical'], ['muxarabi', 'sobreposto'], ['muxarabi', 'furado']].forEach(([modelo, direcao]) => ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
     const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo, direcao, muxarabi: direcao === 'vertical' ? 'cruzado' : direcao, largura: 40, espaco: 20 }); lista.push(['ripado ' + modelo + ' ' + direcao + ' ' + tp, s]);
   }));
@@ -669,4 +674,15 @@ test('muxarabi: sobreposto em duas camadas e chapa furada (quadrado ou redondo)'
   assert.ok(portas.length && portas.every((p) => p.furos && p.furos.formato === 'redondo' && p.furos.nx * p.furos.nz > 10), 'portas furadas');
   portas.forEach((p) => { const f = p.furos; assert.ok(f.x0 >= 69 && f.x0 + (f.nx - 1) * f.passo + f.tam <= p.dx - 69, 'margem da dobradiça'); });
   assert.ok(m.ferragens.some((f) => /chapa furada/.test(f.item)), 'lista com os furos');
+});
+
+test('muxarabi sobreposto: horizontais na frente, medidas próprias e camada saliente', () => {
+  const s = E.specPadrao('aereo'); s.frentes.estilo = 'ripada';
+  Object.assign(s.frentes.ripa, { modelo: 'muxarabi', muxarabi: 'sobreposto', frenteMux: 'horizontal', espessura: 15, largura: 20, espaco: 30, difH: true, larguraH: 45, espacoH: 25 });
+  const m = E.calcular(s);
+  const rip = m.pecas.filter((p) => p.nome === 'Ripa');
+  const hz = rip.filter((p) => p.dx > p.dz), vt = rip.filter((p) => p.dz > p.dx);
+  assert.ok(hz.every((p) => p.dz === 45) && vt.every((p) => p.dx === 20), 'medidas próprias');
+  assert.ok(Math.max(...hz.map((p) => -p.y)) > Math.max(...vt.map((p) => -p.y)), 'horizontais na frente');
+  assert.ok(m.avisos.some((a) => /saliente/.test(a.msg)), 'avisa a camada saliente');
 });
