@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.26.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.27.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -931,7 +931,20 @@
     var est = s.frentes.estilo || 'lisa';
     var h = '<div class="grupo"><h4>Tipo de frente' + aj('estiloFrente') + '</h4>' +
       cartoes('frentes.estilo', [['lisa', 'Lisa', 'porta_lisa'], ['ripada', 'Ripada', 'porta_ripada'], ['moldura', 'Moldura', 'porta_moldura'], ['vidro', 'Vidro', 'porta_vidro'], ['palhinha', 'Tela / palhinha', 'porta_palhinha']]);
-    if (est === 'ripada') h += deslizante('Largura da ripa', 'frentes.ripa.largura', 10, 60, 1, fmtMm) + deslizante('Espaçamento entre ripas', 'frentes.ripa.espaco', 3, 40, 1, fmtMm) + deslizante('Espessura da ripa', 'frentes.ripa.espessura', 6, 20, 1, fmtMm) + '<p class="ajuda">Ripas aplicadas sobre todas as frentes (portas, gavetas, porta-temperos e lixeira). Cava usinada não se aplica no ripado: fica com toque, perfil ou puxador aplicado.</p>';
+    if (est === 'ripada') {
+      var rp = s.frentes.ripa || {};
+      if (!rp.modelo) rp.modelo = 'sobre';
+      if (!rp.direcao) rp.direcao = 'vertical';
+      if (!rp.perfil) rp.perfil = 'reto';
+      h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi']]);
+      if (rp.modelo !== 'muxarabi') h += '<div class="campo"><label>Direção das ripas</label></div>' + pilulas('frentes.ripa.direcao', [['vertical', 'Vertical'], ['horizontal', 'Horizontal']], true);
+      h += '<div class="campo"><label>Medidas prontas <span class="un">ripa × espaço</span></label></div><div class="pilulas">' + E.RIPA_PRONTAS.map(function (m) {
+        return '<button class="pilula pequena' + (rp.largura === m[0] && rp.espaco === m[1] ? ' ativo' : '') + '" data-act="ripaPronta:' + m[0] + ':' + m[1] + '">' + (m[0] / 10).toString().replace('.', ',') + ' × ' + (m[1] / 10).toString().replace('.', ',') + ' cm</button>';
+      }).join('') + '</div>';
+      h += deslizante('Largura da ripa', 'frentes.ripa.largura', 10, 120, 1, fmtMm) + deslizante('Espaço entre ripas', 'frentes.ripa.espaco', 3, 100, 1, fmtMm) + deslizante('Espessura da ripa', 'frentes.ripa.espessura', 6, 25, 1, fmtMm);
+      h += '<div class="campo"><label>Perfil da ripa</label></div>' + pilulas('frentes.ripa.perfil', Object.keys(E.RIPA_PERFIS).map(function (k) { return [k, { reto: 'Reto', boleado: 'Boleado', chanfrado: 'Chanfrado', meiacana: 'Meia-cana' }[k]]; }), true);
+      h += '<p class="ajuda">' + ({ sobre: 'Ripas coladas sobre a chapa, em todas as frentes.', vazado: 'Portas com quadro e ripas soltas: o vão fica aberto (ventila e deixa ver o interior). Gavetas ficam com ripas sobre a chapa.', muxarabi: 'Portas com quadro e grade de ripas cruzadas (meia-madeira). Gavetas ficam com ripas sobre a chapa.' }[rp.modelo]) + ' Sem cava: abre por toque, perfil ou puxador.</p>';
+    }
     if (est === 'moldura') h += '<p class="ajuda">Quadro de 6 mm aplicado sobre a frente, com largura proporcional ao tamanho da porta (25 a 60 mm).</p>';
     h += '<p class="ajuda amb">Este é o tipo de frente de todas. Para uma porta diferente (vidro no meio de molduras, por exemplo), clique nela na prévia e escolha em "Tipo de frente desta faixa", na etapa Montagem.</p>';
     if (est === 'vidro') {
@@ -1265,6 +1278,7 @@
         s.colunas.forEach(function (cc) { cc.largura = null; }); // redistribui a largura
         break;
       }
+      case 'ripaPronta': s.frentes.ripa = Object.assign(s.frentes.ripa || {}, { largura: +p[1], espaco: +p[2] }); break;
       case 'rpTipo': acao('secTipo:' + p[1], el); return;
       case 'rpPortas': secSel().portas = +p[1]; break;
       case 'rpCor': st.rpCor = st.rpCor === p[1] ? null : p[1]; renderRapida(); return;

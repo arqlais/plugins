@@ -184,6 +184,11 @@
     gaveta: { id: 'gen-branco', nome: 'Branco TX', marca: 'Genérico', cor: '#f2f1ec', veio: false, texturaLargura: 1200 },
     fundoGaveta: { id: 'gen-hdf-branco', nome: 'HDF Branco', marca: 'Genérico', cor: '#ecebe6', veio: false, texturaLargura: 1200 }
   };
+  // ripado: sobre chapa (ripas coladas), vazado (ripas num quadro, com vão aberto) ou muxarabi (grade cruzada no quadro)
+  var RIPA_MODELOS = ['sobre', 'vazado', 'muxarabi'];
+  var RIPA_PERFIS = { reto: 'reto', boleado: 'boleado (cantos arredondados)', chanfrado: 'chanfrado 45°', meiacana: 'meia-cana' };
+  // medidas de mercado (largura × espaço, mm)
+  var RIPA_PRONTAS = [[15, 5], [20, 10], [30, 20], [40, 20], [50, 50], [90, 90], [100, 6]];
   var ESTILOS_FRENTE = { lisa: 'Lisa', ripada: 'Ripada', moldura: 'Moldura', vidro: 'Vidro', palhinha: 'Tela / palhinha' };
   // vidros das portas em quadro de alumínio (cor aproximada; no SketchUp dá para pintar com a textura desejada)
   var VIDROS = {
@@ -293,7 +298,7 @@
       travessaLargura: 100,
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
-      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9 } },
+      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto' } },
       puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
@@ -654,7 +659,11 @@
     var folgaTopoF = ledBancada ? Math.max(fr.folgaTopo, 30) : fr.folgaTopo;
     var vidroTipo = VIDROS[(spec.frentes || {}).vidro] ? spec.frentes.vidro : 'canelado';
     var telaInfo = (spec.materiais && spec.materiais.tela) || TELAS.palhinha;
-    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9 }, fr.ripa || {});
+    var ripa = deepMerge({ largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto' }, fr.ripa || {});
+    if (RIPA_MODELOS.indexOf(ripa.modelo) < 0) ripa.modelo = 'sobre';
+    ripa.largura = Math.max(5, ripa.largura); ripa.espaco = Math.max(2, ripa.espaco); ripa.espessura = Math.max(4, ripa.espessura);
+    // ripado sobre chapa aplica a espessura da ripa na frente; vazado e muxarabi ficam dentro do quadro (espessura da frente)
+    function yAparDe(est) { return est === 'ripada' ? (ripa.modelo === 'sobre' ? ripa.espessura : 0) : (est === 'moldura' ? 6 : 0); }
     var led = deepMerge({ ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 }, spec.led || {});
     if (pux.tipo === 'cava' && pux.cavaTipo === 'perfilJ') { pux = deepMerge(pux, { tipo: 'perfil' }); info('Cava com perfil J de alumínio: o perfil entra no lugar da borda da frente (a chapa fica 22 mm menor).'); }
     if (estilo === 'palhinha' && pux.tipo === 'cava') {
@@ -665,12 +674,12 @@
       pux = deepMerge(pux, { tipo: 'toque' });
       info('Frente ripada: cava usinada não se aplica nas ripas — as frentes ficam com abertura por toque (ou escolha perfil, barra ou botão).');
     }
-    var yApar = estilo === 'ripada' ? ripa.espessura : (estilo === 'moldura' ? 6 : 0); // espessura aplicada à frente
+    var yApar = yAparDe(estilo); // espessura aplicada à frente
     // tipo de frente por faixa ou por coluna (ex.: uma porta de vidro no meio de portas com moldura)
     var estiloGlobal = estilo;
     function usarEstilo(c) {
       estilo = c && ESTILOS_FRENTE[c.estilo] ? c.estilo : estiloGlobal;
-      yApar = estilo === 'ripada' ? ripa.espessura : (estilo === 'moldura' ? 6 : 0);
+      yApar = yAparDe(estilo);
     }
     var embutida = fr.montagem === 'embutida';
     var usavelC = spec.chapa.comprimento - 2 * spec.chapa.refilo;
@@ -1104,14 +1113,48 @@
         cont.telaM2 = (cont.telaM2 || 0) + (o.w - 2 * qm + 16) * (o.h - 2 * qm + 16) / 1e6;
         return mE;
       }
+      if (estilo === 'ripada' && ripa.modelo !== 'sobre' && o.vidroOk && o.w >= 200 && o.h >= 200) {
+        // quadro (montantes largos o bastante para o caneco da dobradiça) com as ripas encaixadas dentro
+        var qmR = Math.max(70, Math.min(90, ripa.largura)), qtR = 60; // 70 mm: cabe o caneco de 35 mm da dobradiça
+        var obsP = ripa.perfil !== 'reto' ? ' · perfil ' + RIPA_PERFIS[ripa.perfil] : '';
+        var mR = fab.chapa(comRef({ nome: o.nome + ' · montante', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: qmR, dy: Tf, dz: o.h, veio: 'z', fitas: ['z', 'z', 'x', 'x'], obs: 'quadro do ' + (ripa.modelo === 'muxarabi' ? 'muxarabi' : 'ripado vazado') + ' · cavilha/cola', meta: o.meta }));
+        fab.chapa(comRef({ nome: o.nome + ' · montante', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + o.w - qmR, y: o.y0, z: o.z, dx: qmR, dy: Tf, dz: o.h, veio: 'z', fitas: ['z', 'z', 'x', 'x'], obs: 'quadro · cavilha/cola' }));
+        fab.chapa(comRef({ nome: o.nome + ' · travessa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + qmR, y: o.y0, z: o.z, dx: o.w - 2 * qmR, dy: Tf, dz: qtR, veio: 'x', fitas: ['x'], obs: 'quadro · cavilha/cola' }));
+        fab.chapa(comRef({ nome: o.nome + ' · travessa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + qmR, y: o.y0, z: o.z + o.h - qtR, dx: o.w - 2 * qmR, dy: Tf, dz: qtR, veio: 'x', fitas: ['x'], obs: 'quadro · cavilha/cola' }));
+        var xi = o.x + qmR, wi = o.w - 2 * qmR, zi = o.z + qtR, hi = o.h - 2 * qtR;
+        var posicoes = function (comp) {
+          var passoR = ripa.largura + ripa.espaco, n = Math.max(1, Math.floor((comp - ripa.espaco) / passoR));
+          var folgaR = (comp - n * ripa.largura) / (n + 1); // vãos iguais, inclusive junto ao quadro
+          var out = []; for (var q = 0; q < n; q++) out.push(folgaR + q * (ripa.largura + folgaR)); return out;
+        };
+        var espR = Math.min(ripa.espessura, Tf), nRip = 0;
+        if (ripa.modelo === 'muxarabi') {
+          // as ripas se cruzam no mesmo plano, com entalhe de meia-madeira (metade da espessura em cada uma)
+          posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: espR, dz: hi, veio: 'z', fitas: [], obs: 'muxarabi · ripa vertical, encaixe meia-madeira' + obsP })); nRip++; });
+          posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: [], obs: 'muxarabi · ripa horizontal, encaixe meia-madeira' + obsP })); nRip++; });
+        } else if (ripa.direcao === 'horizontal') {
+          posicoes(hi).forEach(function (pz) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi, y: o.y0, z: zi + pz, dx: wi, dy: espR, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: 'ripado vazado · cavilha nos montantes' + obsP })); nRip++; });
+        } else {
+          posicoes(wi).forEach(function (px) { fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xi + px, y: o.y0, z: zi, dx: ripa.largura, dy: espR, dz: hi, veio: 'z', fitas: ['z', 'z'], obs: 'ripado vazado · cavilha nas travessas' + obsP })); nRip++; });
+        }
+        cont.ripas += nRip; cont.ripasQuadro = (cont.ripasQuadro || 0) + nRip;
+        return mR;
+      }
       if (estilo === 'palhinha' && o.vidroOk && !cont.avisoTelaPequena) { cont.avisoTelaPequena = true; info('Portas com menos de 24 cm ficam lisas: o quadro de 70 mm de cada lado não deixa espaço para a tela.'); }
       var b = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], obs: o.obs, meta: o.meta }));
       if (estilo === 'ripada') {
-        var passo = ripa.largura + ripa.espaco;
-        var nR = Math.max(1, Math.floor((o.w + ripa.espaco) / passo));
+        // sobre a chapa (também nas gavetas e nas frentes pequenas do vazado/muxarabi)
+        var passo = ripa.largura + ripa.espaco, horiz = ripa.direcao === 'horizontal';
+        var compR = horiz ? o.h : o.w;
+        var nR = Math.max(1, Math.floor((compR + ripa.espaco) / passo));
         var usado = nR * ripa.largura + (nR - 1) * ripa.espaco;
-        var xr = o.x + (o.w - usado) / 2;
-        for (var kr = 0; kr < nR; kr++) fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: xr + kr * passo, y: o.y0 - ripa.espessura, z: o.z, dx: ripa.largura, dy: ripa.espessura, dz: o.h, veio: 'z', fitas: ['z', 'z'], obs: 'Ripa colada na frente' }));
+        var r0 = (compR - usado) / 2, obsS = 'Ripa colada na frente' + (ripa.perfil !== 'reto' ? ' · perfil ' + RIPA_PERFIS[ripa.perfil] : '');
+        var yR = o.y0 - (ripa.modelo === 'sobre' ? ripa.espessura : 0);
+        if (ripa.modelo !== 'sobre') { yR = o.y0 - ripa.espessura; if (!cont.avisoRipaSobre && o.vidroOk) { cont.avisoRipaSobre = true; info('Frentes com menos de 20 cm ficam com ripas coladas sobre a chapa (o quadro do vazado/muxarabi não cabe).'); } }
+        for (var kr = 0; kr < nR; kr++) {
+          if (horiz) fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: yR, z: o.z + r0 + kr * passo, dx: o.w, dy: ripa.espessura, dz: ripa.largura, veio: 'x', fitas: ['x', 'x'], obs: obsS }));
+          else fab.chapa(comRef({ nome: 'Ripa', grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x + r0 + kr * passo, y: yR, z: o.z, dx: ripa.largura, dy: ripa.espessura, dz: o.h, veio: 'z', fitas: ['z', 'z'], obs: obsS }));
+        }
         cont.ripas += nR;
       } else if (estilo === 'moldura') {
         var mw = Math.max(25, Math.min(60, o.w / 4, o.h / 4)), me = 6;
@@ -2152,7 +2195,7 @@
     if (cont.cabideiroMm) { fer.push({ item: 'Tubo cabideiro oblongo', qtd: r1(cont.cabideiroMm / 1000), un: 'm' }); fer.push({ item: 'Suporte de tubo cabideiro', qtd: cont.suportesCabideiro, un: 'un' }); }
     if (cont.vidroM2) { fer.push({ item: 'Perfil de alumínio para porta de vidro', qtd: r1(cont.perfilVidroMm / 1000), un: 'm' }); fer.push({ item: VIDROS[vidroTipo].nome, qtd: r1(cont.vidroM2 * 100) / 100, un: 'm²' }); }
     if (cont.telaM2) fer.push({ item: 'Tela ' + telaInfo.nome.toLowerCase() + ' (com 8 mm de sobra para o rebaixo) + baguete/grampos', qtd: r1(cont.telaM2 * 100) / 100, un: 'm²' });
-    if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + ripa.espessura + ' mm coladas nas frentes', qtd: cont.ripas, un: 'un' });
+    if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + (ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, Tf)) + ' mm' + (ripa.modelo === 'muxarabi' ? ' (muxarabi, meia-madeira)' : (ripa.modelo === 'vazado' ? ' (ripado vazado, no quadro)' : ' coladas nas frentes')) + ', espaço ' + ripa.espaco + ' mm' + (ripa.perfil !== 'reto' ? ', perfil ' + RIPA_PERFIS[ripa.perfil] : ''), qtd: cont.ripas, un: 'un' });
     if (cont.ledMm) { var mLed = r1(cont.ledMm / 1000); fer.push({ item: 'Fita de LED ' + led.temperatura + 'K 12 V + perfil de alumínio ' + led.tipo + ' com difusor leitoso', qtd: mLed, un: 'm' }); fer.push({ item: 'Fonte (driver) 12 V ' + Math.max(30, Math.ceil(mLed * 9.6 * 1.25 / 10) * 10) + ' W', qtd: 1, un: 'un' }); }
     if (cont.espelhoM2) fer.push({ item: 'Espelho 4 mm lapidado (recorte em arco)', qtd: r1(cont.espelhoM2 * 100) / 100, un: 'm²' });
     if (nPes) fer.push({ item: 'Pé regulável plástico + clipe de rodapé', qtd: nPes, un: 'un' });
@@ -2299,7 +2342,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,

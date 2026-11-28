@@ -1,13 +1,13 @@
 {
-  "versao": "1.26.0",
+  "versao": "1.27.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "314c62117ec2fb6ed06faf1de43428d7ddac4eef674ddbe1953b268d59650c6d",
+  "sha256": "67b3a09ac568c376b04dfb5b23bfb27be4ccc0dab1fcb473c08a7d66cf830634",
   "notas": [
-    "Regras de quem faz marcenaria:",
-    "Divisória dupla ao lado de gavetas: uma chapa recebe as corrediças e a outra as prateleiras e dobradiças (os parafusos não se encontram)",
-    "Debaixo da pia não há fundo: o módulo da cuba leva só uma travessa estrutural atrás",
-    "Gaveta que \"fecha\" no projeto mas fica minúscula na obra agora é erro (menos de 20 cm úteis de largura ou 7 cm de altura de caixa), com a explicação",
-    "Porta-temperos estreito demais é erro (menos de 15 cm de vão) e há aviso quando o nível não comporta o frasco",
-    "Ao trocar uma faixa para gavetas, a quantidade sai pela altura (sem gaveta rasa demais)"
+    "Botão da planê.mob com um móvel selecionado: abre direto nele para editar",
+    "Sem nada selecionado, a janela mostra os móveis do arquivo: clique para editar ou marque vários para gerar os relatórios de uma vez",
+    "Ripado completo: sobre chapa, vazado (quadro com ripas e vão aberto) ou muxarabi (grade cruzada), na vertical ou horizontal",
+    "Medidas de ripa prontas (1,5 × 0,5 até 10 × 0,6 cm), largura, espaço e espessura livres, e perfil reto, boleado, chanfrado ou meia-cana",
+    "Correção: ao diminuir a largura do móvel, as colunas encolhem na proporção (nada de coluna negativa)",
+    "Correção: portas em par só juntam colunas de uma porta cada (nenhuma porta fica sem onde fixar a dobradiça)"
   ]
 }

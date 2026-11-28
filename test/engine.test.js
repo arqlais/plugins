@@ -12,6 +12,9 @@ const BIB_DOB = { id: 'b4', nome: 'reta', medidas: [100, 45, 18], encaixe: 'real
 function cenarios() {
   const lista = [];
   Object.keys(E.TIPOS).forEach((t) => lista.push([t, E.specPadrao(t)]));
+  [['sobre', 'horizontal'], ['vazado', 'vertical'], ['vazado', 'horizontal'], ['muxarabi', 'vertical']].forEach(([modelo, direcao]) => ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
+    const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo, direcao, largura: 40, espaco: 20 }); lista.push(['ripado ' + modelo + ' ' + direcao + ' ' + tp, s]);
+  }));
   Object.keys(E.COMPOSICOES).forEach((c) => { const s = E.specPadrao('personalizado'); s.composicao = c; s.colunas = E.autoColunas(s); lista.push(['comp:' + c, s]); });
   const v = E.specPadrao('balcao');
   v.L = 3087; v.D = 580; v.H = 776; v.base.tipo = 'suspenso'; v.cuba.ativa = true; v.cuba.centro = 900;
@@ -158,6 +161,7 @@ function permitido(a, b) {
   if (um(/^Duto da coifa/) && um(/^Topo/)) return true; // duto passa pelo furo do topo
   if (um(/^Coifa embutida/) && um(/^Base/)) return true; // coifa entra no recorte da base
   if (a.nome === 'Divisória da gaveta' && b.nome === 'Divisória da gaveta') return true; // meia-madeira no cruzamento
+  if (a.nome === 'Ripa' && b.nome === 'Ripa' && /muxarabi/.test(a.obs + b.obs)) return true; // muxarabi: meia-madeira no cruzamento
   // gaveta interna atrás de porta de correr: no uso, a folha é corrida antes de abrir a gaveta
   const folhaC = (p) => /^Folha de correr|^Quadro de alumínio da folha|\(folha de correr\)$|^Puxador concha|^Perfil puxador vertical|^Cava vertical/.test(p.nome);
   if ((folhaC(a) && b.conj && !folhaC(b)) || (folhaC(b) && a.conj && !folhaC(a))) return true;
@@ -627,4 +631,28 @@ test('dicas da marcenaria: divisória dupla ao lado de gavetas, cuba sem fundo c
   assert.ok(E.calcular(g).avisos.some((a) => a.nivel === 'erro' && /largura útil/.test(a.msg)), 'gaveta estreita demais vira erro');
   const t = E.specPadrao('balcao'); t.colunas = [E.novaColuna(160, [E.novaSecao('temperos')]), E.novaColuna(null, [E.novaSecao('portas')])];
   assert.ok(E.calcular(t).avisos.some((a) => a.nivel === 'erro' && /porta-temperos/.test(a.msg)), 'porta-temperos estreito vira erro');
+});
+
+test('larguras: nunca coluna negativa; par automático não junta coluna de 2 portas', () => {
+  const s = E.specPadrao('roupeiro'); s.L = 2000;
+  s.colunas = [600, 600, 900, 500].map((w) => E.novaColuna(w, [E.novaSecao('portas')]));
+  const m = E.calcular(s);
+  assert.ok(m.colunas.every((c) => c.larg > 100), 'todas as colunas positivas: ' + m.colunas.map((c) => Math.round(c.larg)));
+  assert.ok(Math.abs(m.colunas.reduce((t, c) => t + c.larg, 0) - 2000) < 1, 'fecha a largura total');
+  s.colunas = [460, 460, 700, 380].map((w) => E.novaColuna(w, [E.novaSecao('portas')]));
+  const m2 = E.calcular(s);
+  assert.ok(!m2.avisos.some((a) => a.nivel === 'erro'), 'sem porta sem dobradiça');
+});
+
+test('ripado: sobre chapa, vazado (quadro sem chapa) e muxarabi (grade cruzada)', () => {
+  const s = E.specPadrao('aereo'); s.frentes.estilo = 'ripada';
+  Object.assign(s.frentes.ripa, { modelo: 'vazado', largura: 40, espaco: 20 });
+  let m = E.calcular(s);
+  assert.ok(!m.pecas.some((p) => p.nome === 'Porta'), 'vazado: porta sem chapa');
+  assert.ok(m.pecas.some((p) => / · montante$/.test(p.nome)) && m.pecas.some((p) => p.nome === 'Ripa'), 'vazado: quadro + ripas');
+  s.frentes.ripa.modelo = 'muxarabi';
+  m = E.calcular(s);
+  const rip = m.pecas.filter((p) => p.nome === 'Ripa');
+  assert.ok(rip.some((p) => p.dz > p.dx) && rip.some((p) => p.dx > p.dz), 'muxarabi: ripas verticais e horizontais');
+  assert.ok(m.ferragens.some((f) => /muxarabi/.test(f.item)), 'lista cita o muxarabi');
 });

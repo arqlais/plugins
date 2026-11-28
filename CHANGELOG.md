@@ -1,5 +1,13 @@
 # Novidades da planê.mob
 
+## 1.27.0
+- Botão da planê.mob com um móvel selecionado: abre direto nele para editar
+- Sem nada selecionado, a janela mostra os móveis do arquivo: clique para editar ou marque vários para gerar os relatórios de uma vez
+- Ripado completo: sobre chapa, vazado (quadro com ripas e vão aberto) ou muxarabi (grade cruzada), na vertical ou horizontal
+- Medidas de ripa prontas (1,5 × 0,5 até 10 × 0,6 cm), largura, espaço e espessura livres, e perfil reto, boleado, chanfrado ou meia-cana
+- Correção: ao diminuir a largura do móvel, as colunas encolhem na proporção (nada de coluna negativa)
+- Correção: portas em par só juntam colunas de uma porta cada (nenhuma porta fica sem onde fixar a dobradiça)
+
 ## 1.26.0
 - Regras de quem faz marcenaria:
 - Divisória dupla ao lado de gavetas: uma chapa recebe as corrediças e a outra as prateleiras e dobradiças (os parafusos não se encontram)
