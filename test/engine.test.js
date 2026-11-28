@@ -29,7 +29,7 @@ function cenarios() {
     lista.push(['estante-led:' + est + ':' + px, n]);
   }
   // móvel com todos os tipos de faixa, em todas as combinações de puxador/montagem/corrediça/fundo
-  const tipos = Object.keys(E.TIPOS_SECAO).filter((t) => t !== 'geladeira');
+  const tipos = Object.keys(E.TIPOS_SECAO).filter((t) => ['geladeira', 'lavaloucas', 'fogao'].indexOf(t) < 0);
   for (const pux of Object.keys(E.PUXADORES)) for (const mont of ['sobreposta', 'embutida']) for (const corr of ['telescopica', 'oculta']) for (const fundo of ['sobreposto', 'encaixado']) {
     const t = E.specPadrao('balcao');
     t.L = 4800; t.H = 2300; t.D = 600; t.topo = 'travessas'; t.puxador.tipo = pux; t.frentes.montagem = mont; t.gavetas.corredica = corr; t.fundo.tipo = fundo;
@@ -595,4 +595,18 @@ test('dobradiça: base fixa na lateral (não abre junto), caneco na porta; cabid
     const sup = m.pecas.filter((p) => p.nome === 'Suporte do cabideiro' && Math.abs(p.z + p.dz / 2 - (tb.z + tb.dz / 2)) < 20 && p.col === tb.col);
     assert.strictEqual(sup.length, 2, 'dois suportes por tubo');
   });
+});
+
+test('vãos de eletros: lava-louças e fogão até o piso sem base, cooktop, depurador', () => {
+  const s = E.specPadrao('balcao'); s.L = 2400;
+  s.colunas = [E.novaColuna(646, [E.novaSecao('lavaloucas', { tamanho: '60' })]), E.novaColuna(816, [E.novaSecao('fogao', { tamanho: '76' })]), E.novaColuna(null, [E.novaSecao('gavetas', { cooktop: true })])];
+  const m = E.calcular(s);
+  assert.ok(!m.resumo.erros, 'sem erro');
+  assert.ok(m.eletros.some((x) => /Lava-louças 60/.test(x.tipo)) && m.eletros.some((x) => /Fogão de encaixe 5/.test(x.tipo)) && m.eletros.some((x) => x.tipo === 'Cooktop'));
+  const vLL = m.vaos.find((v) => v.colunas.some((c) => c.idx === 0));
+  assert.ok(!m.pecas.some((p) => /^Base/.test(p.nome) && p.x < vLL.ir - 1 && p.x + p.dx > vLL.il + 1), 'sem base no vão do lava-louças');
+  assert.ok(!m.pecas.some((p) => p.meta && p.col <= 1), 'sem frente nos vãos de eletro');
+  const a = E.specPadrao('aereo'); a.L = 900; a.colunas = [E.novaColuna(900, [E.novaSecao('coifa', { coifa: { tipo: 'depurador', largura: 600, profundidade: 280 } })])];
+  const ma = E.calcular(a);
+  assert.ok(ma.pecas.some((p) => p.nome === 'Coifa embutida') && !ma.pecas.some((p) => /^Duto/.test(p.nome)), 'depurador sem duto');
 });

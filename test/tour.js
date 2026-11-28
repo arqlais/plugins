@@ -9,7 +9,7 @@ const UI = path.join(__dirname, '..', 'src', 'marce', 'ui');
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1400, height: 880 }, deviceScaleFactor: 1 });
+  const p = await b.newPage({ viewport: { width: 1400, height: 880 }, deviceScaleFactor: 1 }); await p.addInitScript(() => { window.__semInicio = true; });
   const erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
   await p.addInitScript(() => {
@@ -100,7 +100,7 @@ const UI = path.join(__dirname, '..', 'src', 'marce', 'ui');
   // editor de pranchas (gerado por test/pranchas.js)
   const rel = path.join(__dirname, 'prints', 'pranchas.html');
   if (fs.existsSync(rel)) {
-    const q = await b.newPage({ viewport: { width: 1400, height: 880 } });
+    const q = await b.newPage({ viewport: { width: 1400, height: 880 } }); await q.addInitScript(() => { window.__semInicio = true; });
     await q.goto('file://' + rel); await q.waitForTimeout(700);
     n++; await q.screenshot({ path: path.join(out, String(n).padStart(2, '0') + '-editor-de-pranchas.png') });
     await q.close();

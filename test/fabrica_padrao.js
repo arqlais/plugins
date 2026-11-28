@@ -12,7 +12,7 @@ const itens = [
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1400, height: 880 } });
+  const p = await b.newPage({ viewport: { width: 1400, height: 880 } }); await p.addInitScript(() => { window.__semInicio = true; });
   const erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
   await p.addInitScript(() => {

@@ -146,6 +146,14 @@
     (M.vaos || []).forEach(function (vm) {
       vm.secoes.forEach(function (sm) {
         var t = sm.cfg.tipo;
+        if (t === 'lavaloucas' || t === 'fogao') {
+          s.push('<rect x="' + X(vm.il) + '" y="' + Y(sm.it) + '" width="' + n1(vm.largInt) + '" height="' + n1(sm.it) + '" fill="' + shade(intCor, 0.8) + '"/>');
+          var aw = Math.min(t === 'fogao' ? 740 : 590, vm.largInt - 10), ahh = Math.min(820, sm.it - 10), ax0 = vm.il + (vm.largInt - aw) / 2;
+          s.push('<rect x="' + X(ax0) + '" y="' + Y(ahh) + '" width="' + n1(aw) + '" height="' + n1(ahh) + '" rx="' + n1(fs * 0.3) + '" fill="#c9ccd0" stroke="#8a8f94" vector-effect="non-scaling-stroke"/>');
+          if (t === 'fogao') s.push('<rect x="' + X(ax0 + aw * 0.08) + '" y="' + Y(ahh * 0.72) + '" width="' + n1(aw * 0.84) + '" height="' + n1(ahh * 0.5) + '" fill="#3c3c40"/>');
+          s.push('<text class="rotulo" x="' + X(vm.il + vm.largInt / 2) + '" y="' + Y(ahh + fs * 0.6) + '" font-size="' + n1(Math.min(fs * 0.75, vm.largInt / 9)) + '" text-anchor="middle">' + (t === 'fogao' ? 'fogão' : 'lava-louças') + '</text>');
+          return;
+        }
         if (t === 'geladeira') {
           var gel = sm.cfg.eletro || { largura: 700, altura: 1800 };
           s.push('<rect x="' + X(vm.il) + '" y="' + Y(sm.it) + '" width="' + n1(vm.largInt) + '" height="' + n1(sm.it) + '" fill="' + shade(intCor, 0.8) + '"/>');

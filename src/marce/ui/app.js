@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.23.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.24.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -87,6 +87,8 @@
     botao: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><circle cx="18.5" cy="16" r="2.4" fill="currentColor"/></svg>',
     testeira: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="8" width="14" height="20" rx="1"/><path d="M8 8l4-4h16l-5 4z" fill="#d6b3ab" fill-opacity=".5"/></svg>',
     alca: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><path d="M19 10v10" stroke-width="2.5"/></svg>',
+    lavaloucas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="5" width="18" height="22" rx="1.5"/><path d="M7 10h18"/><circle cx="16" cy="18" r="4.5"/></svg>',
+    fogao: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="18" height="21" rx="1.5"/><circle cx="12" cy="10" r="1.6"/><circle cx="20" cy="10" r="1.6"/><rect x="10" y="15" width="12" height="9"/></svg>',
     coifa: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 4h6v8l7 6v3H6v-3l7-6z"/><path d="M8 25h16"/></svg>',
     correr: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="13" height="22"/><rect x="14" y="6" width="13" height="22" fill="#fff"/><path d="M17 17h7M17 17l2-2M17 17l2 2"/></svg>',
     livre: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 27V6h18v21"/><path d="M7 10h18"/><path d="M12 27v-8l4-3 4 3v8" stroke-dasharray="2 2"/></svg>',
@@ -352,6 +354,9 @@
     relatorio: ['código do móvel', 'no modelo']
   };
   try { st.avancadas = localStorage.getItem('marce-avancadas') === '1'; } catch (e) { st.avancadas = false; }
+  // explicações longas escondidas: o painel mostra só botões, ilustrações e medidas (o "?" e "dicas" abrem o texto)
+  try { st.dicas = localStorage.getItem('marce-dicas') === '1'; } catch (e) { st.dicas = false; }
+  if (st.dicas) document.body.classList.add('dicas');
   function organizarAvancadas(cont, aba) {
     var lista = AVANCADAS[aba] || [];
     var grupos = Array.prototype.filter.call(cont.children, function (g) {
@@ -378,7 +383,7 @@
     var cont = $('#conteudo');
     var top = cont.scrollTop;
     var f = { movel: abaMovel, montagem: abaMontagem, frentes: abaFrentes, ferragens: abaFerragens, acabamento: abaAcabamento, relatorio: abaRelatorio }[aba[0]];
-    cont.innerHTML = '<div class="cab-etapa"><span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
+    cont.innerHTML = '<div class="cab-etapa"><span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
       (prox ? '<button class="proxima-etapa" data-act="aba:' + prox[0] + '"><span>próxima etapa</span><b>' + prox[1] + '</b>' + IC.seta + '</button>' : '');
     organizarAvancadas(cont, aba[0]);
     cont.scrollTop = top;
@@ -595,6 +600,26 @@
     return h;
   }
 
+  // tamanhos de geladeira (aparelho, mm): o nicho fica com 2 cm de cada lado e 5 cm em cima
+  var GELADEIRAS = {
+    padrao: { nome: 'Duplex comum', largura: 700, altura: 1850, profundidade: 720 },
+    grande: { nome: 'Duplex grande / inverse', largura: 800, altura: 1900, profundidade: 750 },
+    sidebyside: { nome: 'Side by side', largura: 910, altura: 1780, profundidade: 740 },
+    mini: { nome: 'Frigobar', largura: 480, altura: 860, profundidade: 520 }
+  };
+  // a coluna vira o nicho: largura do aparelho + folgas + laterais, geladeira embaixo até o piso e um
+  // maleiro (basculante) no que sobrar em cima
+  function aplicarGeladeira(col, g) {
+    var T = st.spec.esp.caixa;
+    col.largura = g.largura + 40 + 2 * T;
+    var alturaNicho = Math.min(st.spec.H - 300, g.altura + 50 + T);
+    var nicho = E.novaSecao('geladeira', { altura: alturaNicho });
+    nicho.eletro = { largura: g.largura, altura: g.altura, profundidade: g.profundidade };
+    col.secoes = st.spec.H - alturaNicho >= 300 ? [nicho, E.novaSecao('basculante', { prateleiras: 0, interior: 'vazio' })] : [nicho];
+    st.sel.secao = 0;
+    toast('Nicho para ' + g.nome.toLowerCase() + ': coluna com ' + Math.round(col.largura / 10) + ' cm');
+  }
+
   function fmtMm(v) { return Math.round(v) + ' mm'; }
   function fmtM(v) { return m2(v) + ' m'; }
 
@@ -773,8 +798,16 @@
       h += '<div class="campo"><label>Cor das frentes desta faixa</label></div>' + pil('frente2', [['', 'Principal'], ['1', 'Segunda cor']]);
       if (sec.frente2 && !st.spec.materiais.frente2) h += '<p class="ajuda">Escolha a segunda cor na etapa Acabamento (enquanto isso, fica igual à principal).</p>';
     }
+    if (sec.tipo === 'lavaloucas' || sec.tipo === 'fogao') {
+      var opE = E.ELETROS_VAO[sec.tipo];
+      h += '<div class="campo"><label>Tamanho do aparelho</label></div>' + pil('tamanho', Object.keys(opE).map(function (k) { return [k, opE[k].nome + ' · ' + Math.round(opE[k].largura / 10) + ' cm']; }));
+      h += '<div class="linha-botoes"><button class="botao pequeno" data-act="vaoEletro">Ajustar a largura da coluna ao aparelho</button></div>';
+      h += '<p class="ajuda">Vão até o piso, sem base nem frente. ' + (sec.tipo === 'fogao' ? 'O tampo é interrompido no fogão; revista as laterais (calor) e preveja gás e tomada atrás.' : 'Vão justo (aparelho + 0 a 2 cm); água, esgoto e tomada no módulo da pia ao lado.') + '</p>';
+    }
+    if (['portas', 'gavetas'].indexOf(sec.tipo) >= 0 && (st.spec.tipo === 'balcao' || st.spec.tipo === 'personalizado') && st.sel.secao === colSel().secoes.length - 1) h += interruptor('Cooktop em cima desta coluna', base + 'cooktop', 'Recorte no tampo; a gaveta de cima fica rasa (8–10 cm livres embaixo do cooktop).');
     if (sec.tipo === 'coifa') {
       var cfU = sec.coifa || {};
+      h += '<div class="campo"><label>Aparelho</label></div>' + pil('coifa.tipo', [['coifa', 'Coifa (com duto)'], ['depurador', 'Depurador (sem duto)']]);
       h += '<div class="tres-campos"><div><label>Largura da coifa</label><input type="number" data-path="' + base + 'coifa.largura" data-tipo="num" value="' + (cfU.largura || 520) + '"></div><div><label>Profundidade</label><input type="number" data-path="' + base + 'coifa.profundidade" data-tipo="num" value="' + (cfU.profundidade || 280) + '"></div><div><label>Duto Ø</label><input type="number" data-path="' + base + 'coifa.duto" data-tipo="num" value="' + (cfU.duto || 150) + '"></div></div>';
       h += '<p class="ajuda">A coifa fica embaixo (a base leva o recorte dela) e o duto sobe pelo meio do vão, saindo por um furo no topo. Confira as medidas no manual do aparelho.</p>';
     }
@@ -833,6 +866,10 @@
     if (sec.tipo === 'micro') h += '<p class="ajuda">Nicho para micro-ondas: interno ≥ 50 × 38–46 cm, com ventilação.</p>';
     if (sec.tipo === 'geladeira') {
       if (!sec.eletro) sec.eletro = { largura: 700, altura: 1800, profundidade: 700 };
+      h += '<div class="campo"><label>Tamanho da geladeira</label></div><div class="pilulas">' + Object.keys(GELADEIRAS).map(function (k) {
+        var gg = GELADEIRAS[k], at = sec.eletro.largura === gg.largura && sec.eletro.altura === gg.altura;
+        return '<button class="pilula pequena' + (at ? ' ativo' : '') + '" data-act="geladeiraTam:' + k + '">' + gg.nome + ' · ' + Math.round(gg.largura / 10) + ' cm</button>';
+      }).join('') + '</div>';
       h += '<div class="campo"><label>Medidas da geladeira' + aj('geladeira') + '</label></div>' +
         campoNum('Largura', base + 'eletro.largura', 'mm') + campoNum('Altura', base + 'eletro.altura', 'mm') + campoNum('Profundidade', base + 'eletro.profundidade', 'mm') +
         '<p class="ajuda">O nicho vai até o piso (sem base nem rodapé). A planê.mob confere 2 cm de folga de cada lado e 5 cm em cima. Use a medida do manual do modelo escolhido.</p>';
@@ -1048,6 +1085,7 @@
       case 'aberto': st.aberto3d = p[1] === '1'; st.abertos = {}; renderVisao(); return;
       case 'cam': st.cam = { az: 31.8, el: 27.7 }; renderVisao(); return;
       case 'interno': st.interno = p[1] === '1'; renderVisao(); return;
+      case 'dicas': st.dicas = !st.dicas; document.body.classList.toggle('dicas', st.dicas); try { localStorage.setItem('marce-dicas', st.dicas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'avancadas': st.avancadas = !st.avancadas; try { localStorage.setItem('marce-avancadas', st.avancadas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'confAbrir': st.confAberta = true; renderConferencia(); var ce = $('#conferencia'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return;
       case 'aba': st.aba = p[1]; renderPainel(); return;
@@ -1154,6 +1192,12 @@
         toast('Colunas ' + (st.sel.col + 1) + ' e ' + (st.sel.col + 2) + ' mescladas: interior único com porta par');
         break;
       }
+      case 'vaoEletro': {
+        var sE = secSel(), oE = E.ELETROS_VAO[sE.tipo];
+        if (oE) { var apE = oE[sE.tamanho] || oE[Object.keys(oE)[Object.keys(oE).length - 1]]; colSel().largura = apE.largura + (sE.tipo === 'fogao' ? 20 : 10) + 2 * st.spec.esp.caixa; toast('Coluna com ' + Math.round(colSel().largura / 10) + ' cm para ' + apE.nome.toLowerCase()); }
+        break;
+      }
+      case 'geladeiraTam': { var gT = GELADEIRAS[p[1]]; if (gT) aplicarGeladeira(colSel(), gT); break; }
       case 'pratAuto': { var sp = colSel().secoes[st.sel.secao]; if (sp) sp.pratAlturas = []; break; }
       case 'gavAuto': { var sg = colSel().secoes[st.sel.secao]; if (sg && sg.itens[+p[1]]) sg.itens[+p[1]].altura = null; break; }
       case 'liberarMedidas': s.origemVolume = false; break;
@@ -1196,6 +1240,8 @@
         if (t === 'gavetas') nova.itens = E.itensGaveta(colSel().secoes.length > 1 ? 2 : 3);
         if (t === 'temperos' && !colSel().largura) colSel().largura = 250;
         if (t === 'lixeira' && !colSel().largura) colSel().largura = 400;
+        if (t === 'geladeira') { aplicarGeladeira(colSel(), GELADEIRAS.padrao); break; }
+        if (t === 'lavaloucas' || t === 'fogao') { nova.tamanho = t === 'fogao' ? '76' : '60'; colSel().secoes = [nova]; st.sel.secao = 0; colSel().largura = (t === 'fogao' ? 780 : 610) + 2 * st.spec.esp.caixa; break; }
         colSel().secoes[st.sel.secao] = nova;
         break;
       }
@@ -1524,6 +1570,48 @@
     });
   }
 
+  // Tela de início: 1) qual ambiente  2) qual móvel. Fecha e abre o móvel escolhido já do ambiente certo.
+  function abrirInicio(sugerido) {
+    var velho = document.querySelector('.modal-fundo.inicio'); if (velho) velho.remove();
+    var fundo = document.createElement('div');
+    fundo.className = 'modal-fundo inicio';
+    var passo = 1, comodo = null;
+    function desenhar() {
+      var h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">móvel novo · ' + (passo === 1 ? 'passo 1 de 2' : 'passo 2 de 2') + '</p>';
+      if (passo === 1) {
+        h += '<h2>qual é o <em>ambiente</em>?</h2><p class="sub-m">Mostro só os móveis que fazem sentido nele.' + (sugerido ? ' O volume selecionado parece ' + esc((E.TIPOS[sugerido] || {}).label || '').toLowerCase() + '.' : '') + '</p><div class="inicio-grade">';
+        Object.keys(E.COMODOS).forEach(function (k) {
+          var sug = sugerido && E.COMODOS[k].tipos.indexOf(sugerido) >= 0;
+          h += '<button class="inicio-card' + (sug ? ' sugerido' : '') + '" data-inicio-comodo="' + k + '">' + (IC['c_' + k] || '') + '<b>' + esc(E.COMODOS[k].label) + '</b><small>' + E.COMODOS[k].tipos.filter(function (t) { return t !== 'personalizado'; }).map(function (t) { return E.TIPOS[t].label.toLowerCase(); }).slice(0, 3).join(' · ') + '</small></button>';
+        });
+        h += '</div>';
+      } else {
+        var cm = E.COMODOS[comodo];
+        h += '<h2>qual <em>móvel</em> na ' + esc(cm.label.toLowerCase()) + '?</h2><p class="sub-m">Depois dá para mudar tudo: medidas, colunas, portas, gavetas e cores.</p><div class="inicio-grade">';
+        cm.tipos.forEach(function (t) {
+          var T = E.TIPOS[t];
+          h += '<button class="inicio-card' + (t === sugerido ? ' sugerido' : '') + '" data-inicio-tipo="' + t + '">' + (IC[t] || '') + '<b>' + esc(T.label) + '</b><small>' + (T.L ? (T.L / 1000).toFixed(2).replace('.', ',') + ' × ' + (T.H / 1000).toFixed(2).replace('.', ',') + ' m' : '') + '</small></button>';
+        });
+        h += '</div><div class="botoes-m"><button class="botao" data-inicio-voltar>voltar</button></div>';
+      }
+      fundo.innerHTML = h + '</div>';
+    }
+    desenhar();
+    document.body.appendChild(fundo);
+    fundo.addEventListener('click', function (ev) {
+      var c = ev.target.closest('[data-inicio-comodo]'), t = ev.target.closest('[data-inicio-tipo]');
+      if (c) { comodo = c.getAttribute('data-inicio-comodo'); passo = 2; desenhar(); return; }
+      if (ev.target.closest('[data-inicio-voltar]')) { passo = 1; desenhar(); return; }
+      if (t) {
+        acao('comodo:' + comodo, t);
+        acao('tipo:' + t.getAttribute('data-inicio-tipo'), t);
+        st.spec.comodo = comodo; st.spec.ambiente = E.COMODOS[comodo].ambiente;
+        atualizar();
+        fundo.remove();
+      }
+    });
+  }
+
   function mostrarNovidades(versoes, versao) {
     if (!versoes || !versoes.length) return;
     var fundo = document.createElement('div');
@@ -1575,6 +1663,8 @@
           atualizar();
           if (msg.cuba && !msg.spec) toast('Cuba detectada no modelo');
           st.atualizando = false;
+          // móvel novo: começa perguntando o ambiente (e depois o móvel), em vez de abrir um móvel pronto
+          if (msg.modo === 'novo' && !msg.spec && !msg.avisoAtualizado && !window.__semInicio) abrirInicio(msg.volume && msg.volume.tipoSugerido);
           if (msg.novidades && msg.novidades.length) mostrarNovidades(msg.novidades, msg.versao);
           else if (!msg.spec && !msg.avisoAtualizado) { try { if (!localStorage.getItem('marce-guia-visto')) { localStorage.setItem('marce-guia-visto', '1'); abrirGuia(); } } catch (e) { /* sem armazenamento */ } }
           if (msg.avisoAtualizado) { st.atualizacao = { verificado: true, nova: false }; renderRodape(); if (!(msg.novidades && msg.novidades.length)) toast(msg.avisoAtualizado); }

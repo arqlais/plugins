@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.24.0
+- Móvel novo começa perguntando o ambiente e depois o móvel, com cartões ilustrados
+- Vãos para eletros: lava-louças (45 ou 60 cm) e fogão de encaixe (60 ou 76 cm) até o piso, sem base; cooktop em cima de uma coluna do balcão; depurador (sem duto) além da coifa
+- Nicho de geladeira já no tamanho de geladeira (duplex, duplex grande, side by side ou frigobar), com maleiro em cima
+- Menos texto: as explicações ficam escondidas e aparecem no botão "dicas" de cada etapa ou no "?" de cada item
+
 ## 1.23.0
 - Barra rápida em cima da prévia: largura, profundidade e altura direto ali; colunas com − e +; a coluna escolhida vira portas, gavetas, nicho ou correr com um clique, com a quantidade de gavetas e de portas ao lado
 - Cor em um clique: amostras das frentes e da caixaria abrem uma paleta com os padrões mais usados e os últimos escolhidos, mais o catálogo completo e "caixa igual às frentes"

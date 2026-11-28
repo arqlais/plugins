@@ -9,7 +9,7 @@ const path = require('path');
   fs.mkdirSync(out, { recursive: true });
   const ui = path.join(__dirname, '..', 'src', 'marce', 'ui');
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1400, height: 860 } });
+  const p = await b.newPage({ viewport: { width: 1400, height: 860 } }); await p.addInitScript(() => { window.__semInicio = true; });
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
@@ -68,7 +68,7 @@ const path = require('path');
     .replace(/<script data-marce="([a-z.]+)" src="[a-z.]+"><\/script>/g, (_m, f) => '<script>' + fs.readFileSync(path.join(ui, f), 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>')
     .replace(/url\(fonts\//g, 'url(file://' + path.join(ui, 'fonts') + '/');
   fs.writeFileSync(rel, embutido);
-  const q = await b.newPage({ viewport: { width: 1100, height: 900 } });
+  const q = await b.newPage({ viewport: { width: 1100, height: 900 } }); await q.addInitScript(() => { window.__semInicio = true; });
   q.on('pageerror', (e) => errs.push('REL ' + e.message));
   await q.goto('file://' + rel);
   await q.waitForTimeout(400);

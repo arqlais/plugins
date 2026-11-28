@@ -106,7 +106,14 @@
     geladeira: 'Nicho geladeira',
     livre: 'Vão livre (até o piso)',
     correr: 'Portas de correr',
-    coifa: 'Coifa embutida'
+    coifa: 'Coifa / depurador',
+    lavaloucas: 'Vão lava-louças',
+    fogao: 'Vão fogão de encaixe'
+  };
+  // aparelhos de embutir no balcão: medida do aparelho (mm) e folgas recomendadas
+  var ELETROS_VAO = {
+    lavaloucas: { '45': { nome: 'Lava-louças 45 cm', largura: 450, altura: 820, profundidade: 570 }, '60': { nome: 'Lava-louças 60 cm', largura: 600, altura: 820, profundidade: 570 } },
+    fogao: { '60': { nome: 'Fogão de encaixe 4 bocas', largura: 600, altura: 850, profundidade: 600 }, '76': { nome: 'Fogão de encaixe 5 bocas', largura: 760, altura: 850, profundidade: 620 } }
   };
   // Interior por módulos (de baixo para cima), com as alturas recomendadas
   var MODULOS_INTERNOS = {
@@ -728,7 +735,7 @@
     // ================================================================
     var maxEmenda = spec.emendaAuto ? usavelC : 1e9;
     // nicho de geladeira (faixa de baixo): sem base, sem rodapé — o aparelho apoia no piso
-    var semBase = vaosM.filter(function (v) { return v.secoes[0] && v.secoes[0].cfg && (v.secoes[0].cfg.tipo === 'geladeira' || v.secoes[0].cfg.tipo === 'livre'); }).map(function (v) { return [v.il, v.ir]; });
+    var semBase = vaosM.filter(function (v) { return v.secoes[0] && v.secoes[0].cfg && (['geladeira', 'livre', 'lavaloucas', 'fogao'].indexOf(v.secoes[0].cfg.tipo) >= 0); }).map(function (v) { return [v.il, v.ir]; });
     function tirarSemBase(pedacos) {
       var out = [];
       pedacos.forEach(function (pc) {
@@ -1141,6 +1148,11 @@
         var ref = { vao: vi, col: colIdx0, secao: j };
         matFrenteAtual = cfg.frente2 && spec.materiais.frente2 ? 'frente2' : 'frente';
         usarEstilo(cfg);
+        if (cfg.cooktop && j === nS - 1) {
+          R.eletros.push({ tipo: 'Cooktop', col: colIdx0, largura: vm.largInt, altura: 0, prof: D, recomendado: 'recorte no tampo conforme o manual; 8–10 cm livres embaixo', obs: 'Primeira gaveta rasa (talheres) ou frente falsa; tomada/gás no módulo, longe da caixa de embutir.' });
+          if (cfg.tipo === 'gavetas' && cfg.itens && cfg.itens.length) info(rot + ': cooktop em cima: a gaveta de cima fica rasa (os 8–10 cm de baixo do cooktop ficam livres).', ref);
+          if (vm.largInt < 560) aviso(rot + ': módulo de ' + fmtCm(vm.largInt) + ' para cooktop. Por quê: cooktop de 4 bocas pede módulo de 60 cm (5 bocas, 75–90 cm).', ref);
+        }
         var rot = 'Coluna ' + (colIdx0 + 1) + (nS > 1 ? ', faixa ' + (j + 1) : '');
         var refs = { vao: vi, col: colIdx0, secao: j };
 
@@ -1248,6 +1260,12 @@
           var cw = Math.min(cf.largura, vm.largInt - 10), cd = Math.min(cf.profundidade, profUtil - yInt - 10), ch = Math.min(cf.altura, sm.altInt - 60);
           var cx0 = vm.il + (vm.largInt - cw) / 2, cy0 = yInt + (profUtil - yInt - cd) / 2;
           fab.objeto({ nome: 'Coifa embutida', grupo: 'ferragem', mat: 'metal', x: cx0, y: cy0, z: sm.ib - T, dx: cw, dy: cd, dz: ch + T, vao: vi, col: colIdx0, secao: j, obs: 'Conforme o fabricante · a base leva recorte de ' + Math.round(cw) + ' × ' + Math.round(cd) + ' mm' });
+          if (cf.tipo === 'depurador') {
+            R.elementos.push({ tipo: 'coifa', nome: 'Depurador embutido', col: colIdx0, texto: 'Depurador de ' + Math.round(cw) + ' × ' + Math.round(cd) + ' mm na base do aéreo, recirculação (sem duto): deixe a saída de ar livre por cima ou pela frente.' });
+            cont.coifas = (cont.coifas || []).concat([{ w: cw, d: cd, duto: 0, dep: true }]);
+            fab.lista.forEach(function (p) { if (/^Base/.test(p.nome) && p.x <= cx0 + cw / 2 && p.x + p.dx >= cx0 + cw / 2) p.obs = (p.obs ? p.obs + ' · ' : '') + 'recorte ' + Math.round(cw) + ' × ' + Math.round(cd) + ' mm p/ depurador'; });
+            return;
+          }
           var dd = clamp(cf.duto, 100, 200), dcx = cx0 + cw / 2, dcy = cy0 + cd / 2;
           var circ = []; for (var kq = 0; kq < 20; kq++) { var aq = kq * Math.PI / 10; circ.push([r1(dd / 2 + dd / 2 * Math.cos(aq)), r1(dd / 2 + dd / 2 * Math.sin(aq))]); }
           var zDuto = sm.ib + ch, sobe = extTopo ? zTop - zDuto + 40 : sm.it - zDuto;
@@ -1810,6 +1828,19 @@
             if (H < 700 || H > 780) dica('Escrivaninha com ' + fmtCm(H) + ' de altura: o confortável para trabalhar é entre 72 e 76 cm (tampo pronto).');
           }
         }
+        else if (cfg.tipo === 'lavaloucas' || cfg.tipo === 'fogao') {
+          // vão até o piso, sem base nem frente: o aparelho entra entre as laterais
+          var op = ELETROS_VAO[cfg.tipo], tam = cfg.tamanho && op[cfg.tamanho] ? cfg.tamanho : (cfg.tipo === 'fogao' ? '76' : '60');
+          var ap = op[tam], folgaLe = (vm.largInt - ap.largura) / 2;
+          if (j !== 0) erro(rot + ': o vão do ' + (cfg.tipo === 'fogao' ? 'fogão' : 'lava-louças') + ' precisa ser a faixa de baixo (o aparelho apoia no piso).', ref);
+          if (folgaLe < 0) erro(rot + ': ' + ap.nome.toLowerCase() + ' (' + fmtCm(ap.largura) + ') não cabe no vão de ' + fmtCm(vm.largInt) + '. Por quê: o aparelho não entra; aumente a coluna para ' + fmtCm(ap.largura + 2 * (cfg.tipo === 'fogao' ? 10 : 2) + T) + '.', ref);
+          else if (cfg.tipo === 'lavaloucas' && folgaLe > 15) aviso(rot + ': vão de ' + fmtCm(vm.largInt) + ' para lava-louças de ' + fmtCm(ap.largura) + ' — sobra ' + fmtCm(folgaLe * 2) + '. Por quê: o painel da porta e os parafusos de fixação pedem o vão justo (+ 0 a 2 cm).', ref);
+          if (cfg.tipo === 'fogao' && folgaLe < 10 && folgaLe >= 0) aviso(rot + ': folga de ' + fmtCm(folgaLe) + ' de cada lado do fogão — deixe pelo menos 1 cm (calor e limpeza).', ref);
+          if (sm.it < ap.altura) aviso(rot + ': altura livre de ' + fmtCm(sm.it) + ' para ' + ap.nome.toLowerCase() + ' de ' + fmtCm(ap.altura) + '. Por quê: o aparelho não passa embaixo do tampo; confira os pés reguláveis.', ref);
+          R.eletros.push({ tipo: ap.nome, col: colIdx0, largura: vm.largInt, altura: sm.it, prof: D, aparelho: ap,
+            recomendado: cfg.tipo === 'fogao' ? 'aparelho + 1 cm de cada lado; tampo recortado/interrompido' : 'aparelho + 0 a 2 cm; painel na porta opcional',
+            obs: cfg.tipo === 'fogao' ? 'Ponto de gás e tomada atrás, a ~30 cm do piso; laterais revestidas (calor).' : 'Água, esgoto e tomada no módulo ao lado (pia), a 30–60 cm do piso.' });
+        }
         else if (cfg.tipo === 'geladeira') {
           var ge = cfg.eletro || { largura: 700, altura: 1800, profundidade: 700 };
           var livreH = sm.it; // vai até o piso
@@ -2025,7 +2056,7 @@
     });
     Object.keys(cont.vidrosCorrer || {}).forEach(function (nv) { fer.push({ item: nv + ' para folha de correr', qtd: r1(cont.vidrosCorrer[nv] * 100) / 100, un: 'm²' }); });
     if (cont.perfilCorrerMm) fer.push({ item: 'Perfil de alumínio para folha de correr de vidro', qtd: r1(cont.perfilCorrerMm / 1000), un: 'm' });
-    (cont.coifas || []).forEach(function (cf) { fer.push({ item: 'Coifa embutida ' + Math.round(cf.w) + ' mm + duto Ø' + cf.duto + ' mm (conforme fabricante)', qtd: 1, un: 'cj' }); });
+    (cont.coifas || []).forEach(function (cf) { fer.push({ item: cf.dep ? 'Depurador embutido ' + Math.round(cf.w) + ' mm (recirculação, conforme fabricante)' : 'Coifa embutida ' + Math.round(cf.w) + ' mm + duto Ø' + cf.duto + ' mm (conforme fabricante)', qtd: 1, un: 'cj' }); });
     (cont.kitsCorrer || []).forEach(function (kc) {
       fer.push({ item: (kc.bib ? 'Kit ' + kc.bib.nome : 'Kit porta de correr (trilho superior duplo com roldanas, guia inferior, batentes)') + ' · ' + kc.folhas + ' folhas · ' + r1(kc.larg / 1000) + ' m', qtd: 1, un: 'cj' });
     });
@@ -2196,7 +2227,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,
