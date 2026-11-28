@@ -1,11 +1,11 @@
 {
-  "versao": "1.25.0",
+  "versao": "1.25.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "fdf949230f8aa614af20dfa2bc556120300fa79e8e8a34eaf58de093e7b61f43",
+  "sha256": "6e651b37932665e9f4ec8bfd749282f51781ce3f43e7eacaa9162b4990afb950",
   "notas": [
-    "\"Aplicar em todas as colunas\": escolheu basculante (ou outro) numa faixa, um clique passa para a mesma faixa de todas as colunas",
-    "Arraste a divisão entre duas colunas direto na vista frontal para mudar a largura; a largura de cada coluna aparece embaixo do desenho",
-    "Divisórias com − e + na barra rápida (mesma largura total)",
-    "Criar por módulos: + portas, + gavetas, + nicho ou + basculante acrescenta um módulo no fim e o móvel cresce; \"−\" tira o módulo selecionado e o móvel diminui"
+    "Base conforme o móvel: aéreo é sempre suspenso (só a altura do piso); gabinete, criado-mudo e rack também podem ser suspensos",
+    "Correção: coluna de portas de correr não se junta mais com a coluna de portas ao lado (as portas ficavam sem divisória para a dobradiça)",
+    "Prateleira de até 1,20 m (portas em par) e porta até 2,45 m viram dica com a recomendação, em vez de aviso; acima disso continua aviso",
+    "Base e topo mais longos que a chapa já saem divididos com emenda sobre uma divisória"
   ]
 }

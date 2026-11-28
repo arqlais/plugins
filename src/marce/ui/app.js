@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.25.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.25.1', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -657,7 +657,11 @@
       '<div><label>Altura (A) mm</label><input type="number" data-path="H" data-tipo="num" value="' + Math.round(s.H) + '"' + ro + '></div></div>' +
       (s.origemVolume ? '<p class="ajuda">Medidas do volume selecionado no modelo. <a href="#" data-act="liberarMedidas">Editar mesmo assim</a></p>' : '<p class="ajuda">Dica: selecione um volume (caixa) no SketchUp antes de abrir a planê.mob para puxar as medidas e a posição.</p>') + '</div>';
 
-    h += '<div class="grupo"><h4>Base · rodapé' + aj('base') + '</h4>' + cartoes('base.tipo', [['rodape', 'Rodapé recuado', 'base_rodape'], ['suspenso', 'Suspenso', 'base_suspenso'], ['pes', 'Pés', 'base_pes'], ['nenhum', 'Sem base', 'base_nenhum']]);
+    // bases que fazem sentido em cada móvel (aéreo é sempre suspenso)
+    var BASES = { rodape: ['rodape', 'Rodapé recuado', 'base_rodape'], suspenso: ['suspenso', 'Suspenso', 'base_suspenso'], pes: ['pes', 'Pés', 'base_pes'], nenhum: ['nenhum', 'Sem base', 'base_nenhum'] };
+    var basesTipo = { aereo: ['suspenso'], gabinete: ['rodape', 'suspenso', 'pes'], criado: ['pes', 'rodape', 'suspenso', 'nenhum'], rack: ['rodape', 'pes', 'suspenso', 'nenhum'], escrivaninha: ['nenhum', 'pes', 'rodape'], estante: ['rodape', 'pes', 'nenhum', 'suspenso'] }[s.tipo] || ['rodape', 'pes', 'nenhum'];
+    if (basesTipo.indexOf(s.base.tipo) < 0) s.base.tipo = basesTipo[0];
+    h += '<div class="grupo"><h4>Base · ' + (s.tipo === 'aereo' ? 'fixação' : 'rodapé') + aj('base') + '</h4>' + (basesTipo.length > 1 ? cartoes('base.tipo', basesTipo.map(function (k) { return BASES[k]; })) : '');
     if (s.base.tipo === 'rodape' || s.base.tipo === 'pes') h += deslizante('Altura', 'base.altura', 40, 200, 5, fmtMm) + deslizante('Recuo', 'base.recuo', 0, 120, 5, fmtMm);
     if (s.base.tipo === 'suspenso') h += campoNum('Altura do piso até o móvel', 'elevacao', 'mm');
     h += '</div>';

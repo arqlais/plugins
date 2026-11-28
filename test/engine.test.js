@@ -92,7 +92,7 @@ test('caso do vídeo: conferência igual à referência', () => {
   const [, s] = cenarios().find((c) => c[0] === 'video');
   const m = E.calcular(s);
   const txt = m.avisos.map((a) => a.msg).join('\n');
-  assert.match(txt, /Base com 308,7 cm passam do comprimento da chapa \(273 cm\)/);
+  assert.match(txt, /Base com 308,7 cm passa do comprimento útil da chapa \(273 cm\): dividida em 2 peças com emenda sobre divisória/);
   assert.match(txt, /Sem chapa de cima: duas travessas/);
   assert.match(txt, /sem fundo, sem prateleira na altura do sifão/);
   assert.match(txt, /corrediça telescópica \(12,5 mm de cada lado\)/);

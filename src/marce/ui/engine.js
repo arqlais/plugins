@@ -304,7 +304,7 @@
       cantos: { ativo: false, raio: 50 },
       cuba: { ativa: false, centro: Math.round(t.L / 2), largura: 500, profundidade: 400, origem: 'manual', fundo: 'sem', furo: 100, alturaFuro: 500 },
       chapa: { comprimento: 2750, largura: 1850, refilo: 10, serra: 4 },
-      emendaAuto: false,
+      emendaAuto: true,
       caixaInternaBranca: true,   // interior (divisórias, prateleiras, base, travessas) em Branco TX; só as laterais aparentes no padrão
       codigo: 'M01',
       prancha: { folha: 'A4', visual: 'marce', unidade: 'cm', corCota: '#c0392b', corNumero: '#c0392b' },
@@ -516,7 +516,7 @@
     }
     function mesmaConfig(a, b) {
       var sa = a.secoes[0], sb = b.secoes[0];
-      return sa.interior === sb.interior && sa.prateleiras === sb.prateleiras;
+      return sa.tipo === sb.tipo && sa.interior === sb.interior && sa.prateleiras === sb.prateleiras;
     }
     var i = 0;
     while (i < cols.length) {
@@ -889,7 +889,7 @@
     // ================================================================
     // INTERIOR + FRENTES
     // ================================================================
-    var vaosLargosPrat = [];
+    var maxVaoPrat = 0, vaosLargosPrat = [];
     var seqGav = 0;
     // com puxador cava em balcão, a travessa da cava ocupa os 76 mm de cima atrás das frentes
     var temTravCava = pux.tipo === 'cava' && (tipo === 'balcao' || tipo === 'gabinete') && topoTravessas;
@@ -1246,7 +1246,7 @@
                 veio: 'x', fitas: ['x'], vao: vi, col: colIdx0, secao: j, obs: 'Móvel (4 pinos) · ' + Math.round(a) + ' mm do piso do vão' });
               cont.prateleirasMoveis++;
             });
-            if (fx[1] - fx[0] > 800) vaosLargosPrat.push(colIdx0);
+            if (fx[1] - fx[0] > 800) { vaosLargosPrat.push(colIdx0); maxVaoPrat = Math.max(maxVaoPrat, vm.largInt); }
           });
         }
         // tubo oval 30 × 15 mm entre dois suportes (flanges) parafusados nas laterais: nada solto no ar
@@ -1358,7 +1358,7 @@
                 veio: 'x', fitas: ['x'], obs: 'Móvel (4 pinos)' }, r0));
               cont.prateleirasMoveis++;
             }
-            if (vm.largInt > 800 && n) vaosLargosPrat.push(colIdx0);
+            if (vm.largInt > 800 && n) { vaosLargosPrat.push(colIdx0); maxVaoPrat = Math.max(maxVaoPrat, vm.largInt); }
           } else if (m.tipo === 'sapateira') {
             // prateleiras a cada ~19 cm com barra na frente para o salto não escorregar
             var ns = m.qtd || Math.max(1, Math.floor(h / REC_INTERNO.sapateira));
@@ -1470,7 +1470,7 @@
             dobradicasVisuais(pp.x, pp.w, reg.z0, regH, lado, nd, cj, { vao: vi, col: pp.col, secao: j }, lado === 'esq' ? vm.il : vm.ir);
             if (interno) erro(rot + ': sem divisória entre as portas, a ' + (k + 1) + 'ª porta não tem onde fixar a dobradiça. Por quê: a dobradiça precisa de uma lateral ou divisória. Use divisórias "cada par"/"cada porta" ou, ao mesclar o interno, deixe no máximo 2 portas no vão (uma abre para cada lado).', ref);
             if (pp.w > 600) aviso(rot + ': porta com ' + fmtCm(pp.w) + ' de largura passa do recomendado (até 60 cm). Por quê: o peso e a alavanca forçam as dobradiças, a porta cai com o tempo e abre muito sobre a circulação. Divida em duas portas ou aumente o número de colunas.', ref);
-            if (regH > 2200) aviso(rot + ': porta com ' + fmtCm(regH) + ' de altura. Por quê: porta alta empena com a umidade e o próprio peso. Use ' + nd + ' dobradiças, endireitador de porta (ou puxador perfil, que trava) e, se possível, MDF de 25 mm.', ref);
+            if (regH > 2200) (regH > 2450 ? aviso : dica)(rot + ': porta com ' + fmtCm(regH) + ' de altura. Por quê: porta alta empena com a umidade e o próprio peso. Use ' + nd + ' dobradiças, endireitador de porta (ou puxador perfil, que trava) e, se possível, MDF de 25 mm.', ref);
             if (pp.w < 250) aviso(rot + ': porta com ' + fmtCm(pp.w) + ' de largura não é recomendada (mínimo 25 cm). Por quê: a dobradiça e o puxador quase se encontram, a porta abre pouco e o espaço interno fica difícil de usar. Use nicho, porta-temperos ou junte com a coluna ao lado.', ref);
           });
           cantos.forEach(function (ct) {
@@ -1879,7 +1879,8 @@
 
     if (vaosLargosPrat.length) {
       var uq = vaosLargosPrat.filter(function (v, k, a) { return a.indexOf(v) === k; });
-      aviso('Prateleira com vão livre acima de 80 cm (coluna ' + uq.map(function (v) { return v + 1; }).join(', ') + '). Por quê: MDF 18 mm com livros ou louça faz barriga com o tempo. Adicione divisória ou use 25 mm.');
+      // até 1,20 m (portas em par de 60 cm) é comum na marcenaria: dica; acima disso, aviso
+      (maxVaoPrat > 1200 ? aviso : dica)('Prateleira com vão livre de até ' + fmtCm(maxVaoPrat) + ' (coluna ' + uq.map(function (v) { return v + 1; }).join(', ') + '). Por quê: MDF 18 mm com livros ou louça faz barriga com o tempo acima de ~80 cm. Use prateleira de 25 mm, cantoneira no meio ou divisória.');
     }
     if (temTravCava) {
       // só atrás das colunas que têm frente na faixa de cima (porta, gaveta, aramado...)
