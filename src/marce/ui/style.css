@@ -641,3 +641,6 @@ body.dicas .cab-etapa > p { display: block; }
 .movel-card:hover .movel-chk { border-color: var(--rose); }
 .movel-card.marcado .movel-chk { background: var(--rose-ink); border-color: var(--rose-ink); }
 .botoes-m button[disabled] { opacity: .45; cursor: default; }
+
+.gav-sels { display: flex; gap: 4px; }
+.gav-sels .gav-org { flex: 1; min-width: 0; height: 26px; font-size: 11px; border: 1px solid var(--linha); border-radius: 6px; background: #fff; padding: 0 4px; }

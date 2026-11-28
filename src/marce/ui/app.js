@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.27.2', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.28.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -69,6 +69,7 @@
     portas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><path d="M9 4l14 12L9 28" stroke-dasharray="2 2"/><path d="M19 15v3"/></svg>',
     gavetas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="5" width="18" height="22" rx="1"/><path d="M7 12h18M7 19h18M14 8.5h4M14 15.5h4M14 23h4"/></svg>',
     basculante: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="9" width="22" height="14" rx="1"/><path d="M5 9l11 14L27 9" stroke-dasharray="2 2"/></svg>',
+    tulha: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="6" width="18" height="21" rx="1"/><path d="M7 27l9-21 9 21" stroke-dasharray="2 2"/><path d="M11 15h10l-2 8h-6z"/></svg>',
     temperos: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="11" y="4" width="10" height="24" rx="1"/><path d="M13 10h6M13 16h6M13 22h6"/><circle cx="14.5" cy="8.5" r="1"/><circle cx="17.5" cy="14.5" r="1"/></svg>',
     lixeira: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 9h12l-1.5 18h-9z"/><path d="M8 9h16M14 6h4"/></svg>',
     fruteira: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 11h20l-2 6H8zM6 20h20l-2 6H8z"/><circle cx="13" cy="9" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
@@ -85,6 +86,7 @@
     passante: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h20v18H6z"/><path d="M9 8h14v22H9z" stroke-dasharray="0"/><path d="M9 24v6h14v-6" stroke="#d6b3ab" stroke-width="2"/></svg>',
     barra: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="3" width="14" height="26" rx="1"/><path d="M19 6v20" stroke-width="2.5"/></svg>',
     botao: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><circle cx="18.5" cy="16" r="2.4" fill="currentColor"/></svg>',
+    recorte: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="10" height="22" rx="1"/><rect x="17" y="5" width="10" height="22" rx="1"/><path d="M15 12a3 4 0 0 0 0 8M17 12a3 4 0 0 1 0 8" fill="#d6b3ab" fill-opacity=".6"/></svg>',
     testeira: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="8" width="14" height="20" rx="1"/><path d="M8 8l4-4h16l-5 4z" fill="#d6b3ab" fill-opacity=".5"/></svg>',
     alca: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="14" height="24" rx="1"/><path d="M19 10v10" stroke-width="2.5"/></svg>',
     lavaloucas: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="5" width="18" height="22" rx="1.5"/><path d="M7 10h18"/><circle cx="16" cy="18" r="4.5"/></svg>',
@@ -573,6 +575,7 @@
     gavetas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="6"/><rect x="4" y="13" width="16" height="6"/><path d="M10 8h4M10 16h4"/></svg>',
     cabideiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18"/><path d="M12 6v2a2 2 0 1 0-2 2l-6 5h16l-6-5"/></svg>',
     sapateira: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10h16M4 17h16"/><path d="M6 10V8h4l3 2M7 17v-2h4l3 2"/></svg>',
+    calceiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="4"/><path d="M7 8v8l2 4M12 8v8l2 4M17 8v8l2 4"/></svg>',
     maleiro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="8" width="14" height="10" rx="1.5"/><path d="M9 8V6h6v2"/></svg>',
     vazio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2"/></svg>'
   };
@@ -587,7 +590,7 @@
     h += '<div class="int-lista">';
     for (var k = mods.length - 1; k >= 0; k--) {
       var m = mods[k], real = reais[k] ? Math.round(reais[k].z1 - reais[k].z0) : null;
-      var rec = m.tipo === 'gavetas' ? (m.qtd || 2) * E.REC_INTERNO.gaveta : m.tipo === 'sapateira' ? (m.qtd ? m.qtd * E.REC_INTERNO.sapateira : null) : m.tipo === 'cabideiro' ? E.USOS_CABIDEIRO[m.uso || 'medio'].altura : null;
+      var rec = m.tipo === 'gavetas' ? (m.qtd || 2) * E.REC_INTERNO.gaveta : m.tipo === 'sapateira' ? (m.qtd ? m.qtd * E.REC_INTERNO.sapateira : null) : m.tipo === 'calceiro' ? E.REC_INTERNO.calceiro : m.tipo === 'cabideiro' ? E.USOS_CABIDEIRO[m.uso || 'medio'].altura : null;
       h += '<div class="int-mod"><div class="int-topo"><span class="int-n">' + (mods.length - k) + '</span><div class="int-tipos">' + Object.keys(E.MODULOS_INTERNOS).map(function (t) {
         return '<button class="int-tipo' + (m.tipo === t ? ' ativo' : '') + '" data-act="intTipo:' + k + ':' + t + '" title="' + esc(E.MODULOS_INTERNOS[t]) + '">' + IC_MOD[t] + '</button>';
       }).join('') + '</div><div class="int-acoes"><button data-act="intMover:' + k + ':1" title="Subir"' + (k === mods.length - 1 ? ' disabled' : '') + '>↑</button><button data-act="intMover:' + k + ':-1" title="Descer"' + (k === 0 ? ' disabled' : '') + '>↓</button><button data-act="intDel:' + k + '" title="Tirar">×</button></div></div>';
@@ -836,8 +839,9 @@
         var fora = real !== null && (real < rec[0] || real > rec[1]);
         h += '<div class="gav-item' + (fora ? ' fora' : '') + '"><span class="ngv">' + (sec.itens.length - k) + '</span><div class="gav-meio"><div class="pilulas">' +
           Object.keys(E.TIPOS_ITEM_GAVETA).map(function (t) { return '<button class="mini-ilus' + (it.tipo === t ? ' ativo' : '') + '" data-act="gavTipo:' + k + ':' + t + '" title="' + E.TIPOS_ITEM_GAVETA[t] + '">' + (ILU['gav_' + t] || '') + '<span>' + E.TIPOS_ITEM_GAVETA[t] + '</span></button>'; }).join('') +
-          '</div><small class="gav-rec">' + (real !== null ? 'frente com <b>' + real + ' mm</b>' + (it.altura ? '' : ' (automática)') + ' · ' : '') + 'recomendado ' + rec[0] + ' a ' + rec[1] + ' mm' + (fora ? ' · ' + (real < rec[0] ? 'baixa demais' : 'alta demais') : '') + '</small></div>' +
-          '<select class="gav-org" data-path="' + base + 'itens.' + k + '.org" title="Organizador dentro da gaveta"><option value=""' + (!it.org ? ' selected' : '') + '>sem divisória</option><option value="talheres"' + (it.org === 'talheres' ? ' selected' : '') + '>talheres (4)</option><option value="grade"' + (it.org === 'grade' ? ' selected' : '') + '>grade (3 × 3)</option></select>' +
+          '</div><small class="gav-rec">' + (real !== null ? 'frente com <b>' + real + ' mm</b>' + (it.altura ? '' : ' (automática)') + ' · ' : '') + 'recomendado ' + rec[0] + ' a ' + rec[1] + ' mm' + (fora ? ' · ' + (real < rec[0] ? 'baixa demais' : 'alta demais') : '') + '</small><div class="gav-sels">' +
+          '<select class="gav-org" data-act-sel="gavUso:' + k + '" title="O que vai na gaveta: ajusta a altura"><option value="">uso…</option>' + Object.keys(E.USOS_GAVETA).map(function (u) { return '<option value="' + u + '"' + (it.uso === u ? ' selected' : '') + '>' + E.USOS_GAVETA[u].nome + '</option>'; }).join('') + '</select>' +
+          '<select class="gav-org" data-path="' + base + 'itens.' + k + '.org" title="Organizador dentro da gaveta"><option value=""' + (!it.org ? ' selected' : '') + '>sem divisória</option><option value="talheres"' + (it.org === 'talheres' ? ' selected' : '') + '>talheres (4)</option><option value="grade"' + (it.org === 'grade' ? ' selected' : '') + '>grade (3 × 3)</option></select></div></div>' +
           '<div class="gav-alt"><label>altura (mm)</label><input type="number" min="60" max="1200" step="5" data-path="' + base + 'itens.' + k + '.altura" data-tipo="numnull" value="' + (it.altura || '') + '" placeholder="' + (real !== null ? real : 'auto') + '" title="Altura da frente em mm. Vazio = automática (divide o espaço que sobra)">' +
           (it.altura ? '<button class="gav-auto" data-act="gavAuto:' + k + '" title="Voltar para automática">auto</button>' : '') + '</div></div>';
       }
@@ -905,9 +909,14 @@
     h += '</div>';
     if (s.puxador.tipo !== 'toque' && s.puxador.tipo !== 'nenhum') h += '<div class="campo"><label>Posição' + aj('posicao') + '</label></div>' + pilulas('puxador.posicao', [['auto', 'Auto'], ['topo', 'Topo'], ['base', 'Base'], ['lateral', 'Lateral']], true);
     if (s.puxador.tipo === 'cava') {
-      h += '<div class="campo"><label>Tipo de cava</label></div>' + pilulas('puxador.cavaTipo', [['45', '45° usinada'], ['reta', 'Rasgo reto'], ['perfilJ', 'Perfil J de alumínio']], true);
+      h += '<div class="campo"><label>Tipo de cava</label></div>' + pilulas('puxador.cavaTipo', [['45', '45° usinada'], ['reta', 'Rasgo reto'], ['u', 'Rasgo em U'], ['perfilJ', 'Perfil J de alumínio']], true);
       if ((s.puxador.cavaTipo || '45') === '45') h += deslizante('Vão da cava 45°', 'puxador.tamanho', 8, 14, 1, fmtMm);
-      h += '<p class="ajuda">45°: chanfro atrás da borda. Rasgo reto: canal de 12 mm na frente, deixando 6 mm atrás. Perfil J: alumínio no lugar da borda (a chapa fica 22 mm menor).</p>';
+      h += '<p class="ajuda">45°: chanfro atrás da borda. Rasgo reto: canal de 12 mm na frente, deixando 6 mm atrás. Em U: canal de 8 mm por trás, a frente fica inteira. Perfil J: alumínio no lugar da borda (a chapa fica 22 mm menor).</p>';
+    }
+    if (s.puxador.tipo === 'recorte') {
+      if (!s.puxador.recorte) s.puxador.recorte = 'oval';
+      h += '<div class="campo"><label>Desenho do recorte</label></div>' + pilulas('puxador.recorte', Object.keys(E.RECORTES).map(function (k) { return [k, { canto: 'Cava de canto', oval: 'Meia-oval', quadrado: 'Quadrado', rasgo: 'Rasgo' }[k]]; }), true);
+      h += '<p class="ajuda">Usinado na CNC, atravessa a chapa. Na porta fica na borda de abertura: no par, as duas metades formam o desenho. Na gaveta, no meio da borda.</p>';
     }
     if (s.puxador.tipo === 'passante') h += deslizante('Quanto a porta passa da caixa', 'puxador.passa', 10, 60, 1, fmtMm) + '<p class="ajuda">A frente passa além da caixa e vira a pega. Em aéreo, passa por baixo; em torre e roupeiro, por cima.</p>';
     if (s.puxador.tipo === 'meu') h += bibEscolha('puxador', 'puxador.bib', null, { encaixe: true, comprimento: 'puxador.comprimento', deitar: true });
@@ -936,7 +945,7 @@
       if (!rp.modelo) rp.modelo = 'sobre';
       if (!rp.direcao) rp.direcao = 'vertical';
       if (!rp.perfil) rp.perfil = 'reto';
-      h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi']]);
+      h += '<div class="campo"><label>Modelo</label></div>' + pilulas('frentes.ripa.modelo', [['sobre', 'Ripado sobre chapa'], ['vazado', 'Ripado vazado'], ['muxarabi', 'Muxarabi'], ['canelado', 'Painel canelado']]);
       if (!rp.muxarabi) rp.muxarabi = 'cruzado';
       if (!rp.furo) rp.furo = 'quadrado';
       if (!rp.frenteMux) rp.frenteMux = 'horizontal';
@@ -949,25 +958,30 @@
           '<div class="campo"><label>Espessura da chapa <span class="un">todas as frentes</span></label></div>' + pilulas('esp.frente', [['15', '15 mm'], ['18', '18 mm'], ['25', '25 mm']], true);
         if (rp.muxarabi === 'sobreposto') h += '<div class="campo"><label>Camada da frente</label></div>' + pilulas('frentes.ripa.frenteMux', [['horizontal', 'Horizontais na frente'], ['vertical', 'Verticais na frente']], true);
       }
-      if (rp.modelo !== 'muxarabi') h += '<div class="campo"><label>Direção das ripas</label></div>' + pilulas('frentes.ripa.direcao', [['vertical', 'Vertical'], ['horizontal', 'Horizontal']], true);
+      if (rp.modelo === 'canelado') {
+        if (!rp.canelado) rp.canelado = 'roma';
+        h += '<div class="campo"><label>Perfil da usinagem</label></div><div class="pilulas">' + Object.keys(E.CANELADOS).map(function (k) { return '<button class="pilula pequena' + (rp.canelado === k ? ' ativo' : '') + '" data-act="set" data-path="frentes.ripa.canelado" data-val="' + k + '" title="' + esc(E.CANELADOS[k].desc) + '">' + E.CANELADOS[k].nome + '</button>'; }).join('') + '</div>';
+        h += '<p class="ajuda">' + esc(E.CANELADOS[rp.canelado].desc) + ' · usinado na própria chapa (CNC), em todas as frentes.</p>';
+      }
+      if (rp.modelo !== 'muxarabi') h += '<div class="campo"><label>' + (rp.modelo === 'canelado' ? 'Direção dos frisos' : 'Direção das ripas') + '</label></div>' + pilulas('frentes.ripa.direcao', [['vertical', 'Vertical'], ['horizontal', 'Horizontal']], true);
       if (furado) h += '<div class="campo"><label>Medidas prontas <span class="un">furo × entre furos</span></label></div><div class="pilulas">' + [[15, 5], [20, 10], [30, 10], [40, 15], [60, 20]].map(function (m) {
         return '<button class="pilula pequena' + (rp.espaco === m[0] && rp.largura === m[1] ? ' ativo' : '') + '" data-act="ripaPronta:' + m[1] + ':' + m[0] + '">' + (m[0] / 10).toString().replace('.', ',') + ' / ' + (m[1] / 10).toString().replace('.', ',') + ' cm</button>';
       }).join('') + '</div>';
-      else h += '<div class="campo"><label>Medidas prontas <span class="un">ripa × espaço</span></label></div><div class="pilulas">' + E.RIPA_PRONTAS.map(function (m) {
+      else if (rp.modelo !== 'canelado') h += '<div class="campo"><label>Medidas prontas <span class="un">ripa × espaço</span></label></div><div class="pilulas">' + E.RIPA_PRONTAS.map(function (m) {
         return '<button class="pilula pequena' + (rp.largura === m[0] && rp.espaco === m[1] ? ' ativo' : '') + '" data-act="ripaPronta:' + m[0] + ':' + m[1] + '">' + (m[0] / 10).toString().replace('.', ',') + ' × ' + (m[1] / 10).toString().replace('.', ',') + ' cm</button>';
       }).join('') + '</div>';
       var muxRipas = rp.modelo === 'muxarabi' && !furado;
       if (furado) h += deslizante('Tamanho do furo', 'frentes.ripa.espaco', 8, 100, 1, fmtMm) + deslizante('Chapa entre os furos', 'frentes.ripa.largura', 4, 60, 1, fmtMm);
-      else {
-        h += deslizante(muxRipas ? 'Largura das ripas verticais' : 'Largura da ripa', 'frentes.ripa.largura', 10, 120, 1, fmtMm) + deslizante(muxRipas ? 'Espaço entre as verticais' : 'Espaço entre ripas', 'frentes.ripa.espaco', 3, 100, 1, fmtMm);
+      else if (rp.modelo !== 'canelado') {
+        h += deslizante(muxRipas ? 'Largura das ripas verticais' : 'Largura da ripa', 'frentes.ripa.largura', 10, 160, 1, fmtMm) + deslizante(muxRipas ? 'Espaço entre as verticais' : 'Espaço entre ripas', 'frentes.ripa.espaco', 3, 100, 1, fmtMm);
         if (muxRipas) {
           h += interruptor('Horizontais com outra medida', 'frentes.ripa.difH');
           if (rp.difH) h += deslizante('Largura das ripas horizontais', 'frentes.ripa.larguraH', 10, 120, 1, fmtMm) + deslizante('Espaço entre as horizontais', 'frentes.ripa.espacoH', 3, 100, 1, fmtMm);
         }
         h += deslizante(rp.muxarabi === 'sobreposto' && muxRipas ? 'Espessura de cada camada' : 'Espessura da ripa', 'frentes.ripa.espessura', 6, rp.muxarabi === 'sobreposto' && muxRipas ? 30 : 25, 1, fmtMm);
       }
-      if (!furado) h += '<div class="campo"><label>Perfil da ripa</label></div>' + pilulas('frentes.ripa.perfil', Object.keys(E.RIPA_PERFIS).map(function (k) { return [k, { reto: 'Reto', boleado: 'Boleado', chanfrado: 'Chanfrado', meiacana: 'Meia-cana' }[k]]; }), true);
-      h += '<p class="ajuda">' + ({ sobre: 'Ripas coladas sobre a chapa, em todas as frentes.', vazado: 'Portas com quadro e ripas soltas: o vão fica aberto (ventila e deixa ver o interior). Gavetas ficam com ripas sobre a chapa.', muxarabi: furado ? 'Portas em chapa furada na CNC, com margem de 7 cm para a dobradiça. Gavetas ficam com ripas sobre a chapa.' : (rp.muxarabi === 'sobreposto' ? 'Portas com quadro e duas camadas de ripas, verticais na frente e horizontais atrás. Gavetas ficam com ripas sobre a chapa.' : 'Portas com quadro e grade de ripas cruzadas (meia-madeira). Gavetas ficam com ripas sobre a chapa.') }[rp.modelo]) + ' Sem cava: abre por toque, perfil ou puxador.</p>';
+      if (!furado && rp.modelo !== 'canelado') h += '<div class="campo"><label>Perfil da ripa</label></div>' + pilulas('frentes.ripa.perfil', Object.keys(E.RIPA_PERFIS).map(function (k) { return [k, { reto: 'Reto', boleado: 'Boleado', chanfrado: 'Chanfrado', meiacana: 'Meia-cana' }[k]]; }), true);
+      if (rp.modelo !== 'canelado') h += '<p class="ajuda">' + ({ sobre: 'Ripas coladas sobre a chapa, em todas as frentes.', vazado: 'Portas com quadro e ripas soltas: o vão fica aberto (ventila e deixa ver o interior). Gavetas ficam com ripas sobre a chapa.', muxarabi: furado ? 'Portas em chapa furada na CNC, com margem de 7 cm para a dobradiça. Gavetas ficam com ripas sobre a chapa.' : (rp.muxarabi === 'sobreposto' ? 'Portas com quadro e duas camadas de ripas, verticais na frente e horizontais atrás. Gavetas ficam com ripas sobre a chapa.' : 'Portas com quadro e grade de ripas cruzadas (meia-madeira). Gavetas ficam com ripas sobre a chapa.') }[rp.modelo]) + ' Sem cava: abre por toque, perfil ou puxador.</p>';
     }
     if (est === 'moldura') h += '<p class="ajuda">Quadro de 6 mm aplicado sobre a frente, com largura proporcional ao tamanho da porta (25 a 60 mm).</p>';
     h += '<p class="ajuda amb">Este é o tipo de frente de todas. Para uma porta diferente (vidro no meio de molduras, por exemplo), clique nela na prévia e escolha em "Tipo de frente desta faixa", na etapa Montagem.</p>';
@@ -1489,6 +1503,14 @@
     if (el.id === 'logo-arquivo' && el.files && el.files[0]) { carregarLogo(el.files[0]); return; }
     if (el.id === 'nome') { st.spec.nome = el.value.trim() || 'Móvel'; renderCabecalho(); return; }
     if (el.hasAttribute('data-act-chk')) { st.relatorioJunto = el.checked; renderRodape(); return; }
+    if (el.hasAttribute('data-act-sel')) {
+      var ps = el.getAttribute('data-act-sel').split(':');
+      if (ps[0] === 'gavUso') {
+        var itU = (secSel().itens || [])[+ps[1]], usoU = E.USOS_GAVETA[el.value];
+        if (itU) { itU.uso = el.value || undefined; itU.altura = usoU ? usoU.util + 40 : null; if (usoU) toast('Gaveta para ' + usoU.nome.split(' · ')[0] + ': frente de ' + (usoU.util + 40) + ' mm'); }
+      }
+      atualizar(); return;
+    }
     if (!el.hasAttribute('data-path')) return;
     var path = el.getAttribute('data-path');
     var L0 = st.spec.L;

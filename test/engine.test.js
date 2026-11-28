@@ -12,6 +12,12 @@ const BIB_DOB = { id: 'b4', nome: 'reta', medidas: [100, 45, 18], encaixe: 'real
 function cenarios() {
   const lista = [];
   Object.keys(E.TIPOS).forEach((t) => lista.push([t, E.specPadrao(t)]));
+  { const g = E.specPadrao('gabinete'); g.colunas[1].secoes = [E.novaSecao('tulha')]; lista.push(['tulha gabinete', g]); }
+  { const r = E.specPadrao('roupeiro'); r.colunas[0].secoes[0].interno = [{ tipo: 'gavetas', qtd: 2 }, { tipo: 'calceiro' }, { tipo: 'prateleiras' }]; lista.push(['calceiro roupeiro', r]); }
+  ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
+    ['canto', 'oval', 'quadrado', 'rasgo'].forEach((r) => { const s = E.specPadrao(tp); s.puxador.tipo = 'recorte'; s.puxador.recorte = r; lista.push(['recorte ' + r + ' ' + tp, s]); });
+    ['roma', 'firenze'].forEach((c) => { const s = E.specPadrao(tp); s.frentes.estilo = 'ripada'; Object.assign(s.frentes.ripa, { modelo: 'canelado', canelado: c }); lista.push(['canelado ' + c + ' ' + tp, s]); });
+  });
   ['balcao', 'roupeiro', 'aereo'].forEach((tp) => {
     const s = E.specPadrao(tp); s.frentes.estilo = 'ripada';
     Object.assign(s.frentes.ripa, { modelo: 'muxarabi', muxarabi: 'sobreposto', frenteMux: 'horizontal', espessura: 15, largura: 20, espaco: 30, difH: true, larguraH: 45, espacoH: 25 });
@@ -685,4 +691,37 @@ test('muxarabi sobreposto: horizontais na frente, medidas próprias e camada sal
   assert.ok(hz.every((p) => p.dz === 45) && vt.every((p) => p.dx === 20), 'medidas próprias');
   assert.ok(Math.max(...hz.map((p) => -p.y)) > Math.max(...vt.map((p) => -p.y)), 'horizontais na frente');
   assert.ok(m.avisos.some((a) => /saliente/.test(a.msg)), 'avisa a camada saliente');
+});
+
+test('puxador usinado (recorte) dentro da frente e painel canelado numa peça só por frente', () => {
+  for (const r of ['canto', 'oval', 'quadrado', 'rasgo']) {
+    const s = E.specPadrao('roupeiro'); s.puxador.tipo = 'recorte'; s.puxador.recorte = r;
+    const m = E.calcular(s);
+    const fr = m.pecas.filter((p) => p.recortes);
+    assert.ok(fr.length >= 2, r + ': frentes com recorte');
+    fr.forEach((p) => p.recortes.forEach((rc) => rc.pts.forEach((q) => assert.ok(q[0] >= -0.1 && q[0] <= p.dx + 0.1 && q[1] >= -0.1 && q[1] <= p.dz + 0.1, r + ': recorte dentro da frente'))));
+  }
+  const c = E.specPadrao('balcao'); c.frentes.estilo = 'ripada'; Object.assign(c.frentes.ripa, { modelo: 'canelado', canelado: 'milano' });
+  const mc = E.calcular(c);
+  const nFr = mc.pecas.filter((p) => /^Porta$|^Frente gaveta$/.test(p.nome)).length;
+  assert.strictEqual(mc.pecas.filter((p) => p.nome === 'Usinagem canelada').length, nFr, 'uma usinagem por frente');
+  assert.ok(!mc.pecas.some((p) => p.nome === 'Usinagem canelada' && p.cortavel), 'usinagem fora do plano de corte');
+});
+
+test('tulha tomba para fora, respiro do forno, calceiro e altura de gaveta pelo uso', () => {
+  const g = E.specPadrao('gabinete'); g.colunas[1].secoes = [E.novaSecao('tulha')];
+  const mg = E.calcular(g);
+  const cj = mg.conjuntos.find((c) => c.nome === 'Tulha');
+  assert.ok(cj && cj.tipo === 'giro' && cj.eixo === 'x' && cj.angulo > 0, 'tulha gira na base, para fora');
+  assert.ok(mg.pecas.some((p) => p.nome === 'Cesto da tulha (aramado)' && p.conj === cj.id), 'cesto gira junto');
+  const t = E.calcular(E.specPadrao('torre'));
+  assert.ok(t.pecas.some((p) => p.nome === 'Grade de ventilação do forno'), 'grade no rodapé');
+  assert.ok(t.pecas.some((p) => /respiro do forno/.test(p.obs || '') && /^Prateleira fixa|^Base|^Travessa/.test(p.nome)), 'vão do respiro');
+  const r = E.specPadrao('roupeiro'); r.colunas[0].secoes[0].interno = [{ tipo: 'calceiro' }, { tipo: 'cabideiro', uso: 'medio' }];
+  const mr = E.calcular(r);
+  assert.ok(mr.pecas.some((p) => p.nome === 'Calceiro deslizante (aramado)' && p.conj), 'calceiro deslizante');
+  const gv = E.specPadrao('gaveteiro'); gv.colunas[0].secoes[0].itens[0].uso = 'moletons'; gv.colunas[0].secoes[0].itens[0].altura = E.USOS_GAVETA.moletons.util + 40;
+  const mv = E.calcular(gv);
+  const f = mv.pecas.find((p) => p.nome === 'Frente gaveta' && /moletons/.test(p.obs));
+  assert.ok(f && f.dz === 290, 'gaveta de moletons com 29 cm de frente');
 });

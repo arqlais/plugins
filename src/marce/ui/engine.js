@@ -108,18 +108,19 @@
     correr: 'Portas de correr',
     coifa: 'Coifa / depurador',
     lavaloucas: 'Vão lava-louças',
-    fogao: 'Vão fogão de encaixe'
+    fogao: 'Vão fogão de encaixe',
+    tulha: 'Tulha (roupa suja)'
   };
   // faixas que fazem sentido em cada tipo de móvel (as outras ficam em "ver todas")
   var SECOES_POR_TIPO = {
     aereo: ['portas', 'basculante', 'nicho', 'correr', 'coifa', 'micro'],
-    balcao: ['portas', 'gavetas', 'temperos', 'lixeira', 'fruteira', 'nicho', 'forno', 'lavaloucas', 'fogao', 'correr'],
+    balcao: ['portas', 'gavetas', 'temperos', 'lixeira', 'fruteira', 'nicho', 'forno', 'lavaloucas', 'fogao', 'correr', 'tulha'],
     torre: ['portas', 'gavetas', 'forno', 'micro', 'nicho', 'basculante', 'temperos'],
     geladeira: ['geladeira', 'basculante', 'portas', 'nicho', 'forno', 'micro'],
-    roupeiro: ['portas', 'gavetas', 'correr', 'nicho', 'basculante', 'espelho'],
+    roupeiro: ['portas', 'gavetas', 'correr', 'nicho', 'basculante', 'espelho', 'tulha'],
     estante: ['nicho', 'arco', 'portas', 'gavetas', 'painel', 'espelho', 'basculante'],
     rack: ['portas', 'gavetas', 'nicho', 'basculante', 'painel'],
-    gabinete: ['portas', 'gavetas', 'nicho', 'lixeira'],
+    gabinete: ['portas', 'gavetas', 'nicho', 'lixeira', 'tulha'],
     gaveteiro: ['gavetas', 'portas', 'nicho'],
     criado: ['gavetas', 'portas', 'nicho'],
     escrivaninha: ['gavetas', 'portas', 'nicho', 'livre']
@@ -131,7 +132,7 @@
   };
   // Interior por módulos (de baixo para cima), com as alturas recomendadas
   var MODULOS_INTERNOS = {
-    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', sapateira: 'Sapateira', maleiro: 'Maleiro', vazio: 'Vazio'
+    prateleiras: 'Prateleiras', gavetas: 'Gavetas internas', cabideiro: 'Cabideiro', calceiro: 'Calceiro', sapateira: 'Sapateira', maleiro: 'Maleiro', vazio: 'Vazio'
   };
   var USOS_CABIDEIRO = {
     alto: { nome: 'alto · vestidos longos e casacos', altura: 1600 },
@@ -140,7 +141,7 @@
     infantil: { nome: 'infantil · roupas de criança', altura: 800 },
     bebe: { nome: 'bebê', altura: 600 }
   };
-  var REC_INTERNO = { gaveta: 170, sapateira: 190, prateleira: 330, maleiro: 400 };
+  var REC_INTERNO = { gaveta: 170, sapateira: 190, prateleira: 330, maleiro: 400, calceiro: 700 };
   // combinações prontas (de baixo para cima)
   var INTERNOS_PRONTOS = {
     prateleiras: { nome: 'Prateleiras', mods: [{ tipo: 'prateleiras' }] },
@@ -149,6 +150,15 @@
     vestidos: { nome: 'Vestidos longos', mods: [{ tipo: 'sapateira', qtd: 2 }, { tipo: 'cabideiro', uso: 'alto' }] },
     sapateira: { nome: 'Sapateira', mods: [{ tipo: 'sapateira' }] },
     infantil: { nome: 'Infantil', mods: [{ tipo: 'gavetas', qtd: 2 }, { tipo: 'cabideiro', uso: 'infantil' }, { tipo: 'prateleiras' }] }
+  };
+  // alturas ideais por uso (altura útil da caixa; a frente fica ~4 cm maior)
+  var USOS_GAVETA = {
+    acessorios: { nome: 'acessórios · 10 a 12 cm', util: 110 },
+    intimas: { nome: 'roupas íntimas · 12 a 15 cm', util: 135 },
+    camisetas: { nome: 'camisetas · 15 a 20 cm', util: 175 },
+    moletons: { nome: 'moletons · 20 a 30 cm', util: 250 },
+    talheres: { nome: 'talheres · 8 a 10 cm', util: 90 },
+    panelas: { nome: 'panelas · 25 a 30 cm', util: 270 }
   };
   var TIPOS_ITEM_GAVETA = { gaveta: 'Gaveta', gavetao: 'Gavetão', interna: 'Gavetão c/ interna' };
 
@@ -160,10 +170,52 @@
     barra: 'Barra longa',
     botao: 'Botão',
     testeira: 'Perfil 45° (testeira)',
+    recorte: 'Recorte usinado na frente',
     meu: 'Da minha biblioteca',
     toque: 'Toque (push)',
     nenhum: 'Sem puxador'
   };
+
+  // puxador usinado na própria frente (CNC): recorte que atravessa a chapa
+  var RECORTES = { canto: 'Cava de canto (¼ de círculo)', oval: 'Meia-oval na junção', quadrado: 'Recorte quadrado na junção', rasgo: 'Rasgo (fenda)' };
+  // polígono do recorte no plano da frente (x da esquerda da frente, z de baixo), já na posição
+  function poligonoRecorte(tipoR, w, h, info) {
+    var abre = info.abre, n = 10, pts = [], k;
+    function arco(cx, cz, r, a0, a1) { for (var q = 0; q <= n; q++) { var a = a0 + (a1 - a0) * q / n; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } }
+    var horizontal = abre === 'topo' || abre === 'base';
+    if (tipoR === 'canto') {
+      // quarto de círculo no canto de abertura (os 4 cantos juntos formam a "estrela")
+      var r = Math.min(45, w / 4, h / 4);
+      var cx = abre === 'esq' ? 0 : (abre === 'dir' ? w : w), cz = info.cantoBase ? 0 : h;
+      if (horizontal) { cz = abre === 'base' ? 0 : h; cx = info.xc < w / 2 ? 0 : w; }
+      var sx = cx === 0 ? 1 : -1, sz = cz === 0 ? 1 : -1;
+      pts.push([cx, cz]);
+      for (k = 0; k <= n; k++) { var a = (Math.PI / 2) * k / n; pts.push([cx + sx * r * Math.cos(a), cz + sz * r * Math.sin(a)]); }
+      return pts;
+    }
+    if (tipoR === 'rasgo') {
+      // fenda com pontas redondas, inteira dentro da frente
+      var L = Math.min(110, (horizontal ? w : h) * 0.5), e2 = 18, xc = info.xc, zc = info.zc;
+      if (horizontal) { arco(xc + L / 2 - e2 / 2, zc, e2 / 2, -Math.PI / 2, Math.PI / 2); arco(xc - L / 2 + e2 / 2, zc, e2 / 2, Math.PI / 2, 3 * Math.PI / 2); }
+      else { arco(xc, zc + L / 2 - e2 / 2, e2 / 2, 0, Math.PI); arco(xc, zc - L / 2 + e2 / 2, e2 / 2, Math.PI, 2 * Math.PI); }
+      return pts;
+    }
+    // oval e quadrado: entalhe na borda (metade do desenho em cada porta do par).
+    // Desenho num quadro canônico: borda em u=0, entrando em +u, centrado em v=0.
+    var prof = tipoR === 'oval' ? 24 : 36, comp = tipoR === 'oval' ? Math.min(150, (horizontal ? w : h) * 0.45) : Math.min(80, (horizontal ? w : h) * 0.4);
+    var rr = tipoR === 'oval' ? prof : 10;
+    pts.push([0, -comp / 2]);
+    if (tipoR === 'oval') { arco(0, -comp / 2 + rr, rr, -Math.PI / 2, 0); arco(0, comp / 2 - rr, rr, 0, Math.PI / 2); }
+    else { arco(prof - rr, -comp / 2 + rr, rr, -Math.PI / 2, 0); arco(prof - rr, comp / 2 - rr, rr, 0, Math.PI / 2); }
+    pts.push([0, comp / 2]);
+    return pts.map(function (q) {
+      var u = q[0], v = q[1];
+      if (abre === 'esq') return [u, info.zc + v];
+      if (abre === 'dir') return [w - u, info.zc + v];
+      if (abre === 'base') return [info.xc + v, u];
+      return [info.xc + v, h - u]; // topo
+    });
+  }
 
   var COMPOSICOES = {
     estante_balcao: 'Estante + balcão',
@@ -185,10 +237,35 @@
     fundoGaveta: { id: 'gen-hdf-branco', nome: 'HDF Branco', marca: 'Genérico', cor: '#ecebe6', veio: false, texturaLargura: 1200 }
   };
   // ripado: sobre chapa (ripas coladas), vazado (ripas num quadro, com vão aberto) ou muxarabi (grade cruzada no quadro)
-  var RIPA_MODELOS = ['sobre', 'vazado', 'muxarabi'];
+  var RIPA_MODELOS = ['sobre', 'vazado', 'muxarabi', 'canelado'];
   var RIPA_PERFIS = { reto: 'reto', boleado: 'boleado (cantos arredondados)', chanfrado: 'chanfrado 45°', meiacana: 'meia-cana' };
   // medidas de mercado (largura × espaço, mm)
-  var RIPA_PRONTAS = [[15, 5], [20, 10], [30, 20], [40, 20], [50, 50], [90, 90], [100, 6]];
+  var RIPA_PRONTAS = [[15, 5], [18, 5], [20, 10], [18, 18], [30, 20], [36, 18], [40, 20], [50, 50], [90, 90], [100, 6], [150, 10]];
+  // painel canelado: usinado na própria chapa (perfis de catálogo, relevo de 4,8 mm)
+  var CANELADOS = {
+    roma: { nome: 'Roma', desc: 'meia-cana em relevo, 12 mm' },
+    grappa: { nome: 'Grappa', desc: 'cordão de 6 mm a cada 24 mm' },
+    milano: { nome: 'Milano', desc: 'côncavo, 17 mm' },
+    asolo: { nome: 'Asolo', desc: 'friso quadrado 5 / 5 mm' },
+    venezia: { nome: 'Venezia', desc: 'cordões de 4,2 mm' },
+    firenze: { nome: 'Firenze', desc: 'dente de serra, 25 mm' }
+  };
+  // perfil (u ao longo da largura, d = relevo para fora da chapa, mínimo 0,8)
+  function perfilCanelado(nome, W) {
+    var pts = [], base = 0.8, alt = 4, u, k, n;
+    function arco(u0, larg, convexo) { for (k = 0; k <= 6; k++) { var a = Math.PI * k / 6; var d = Math.sin(a) * Math.min(alt, larg / 2); pts.push([u0 + larg * k / 6, base + (convexo ? d : alt - d)]); } }
+    if (nome === 'asolo') { for (u = 0; u + 10 <= W; u += 10) { pts.push([u, base], [u + 2.5, base], [u + 2.5, base + alt], [u + 7.5, base + alt], [u + 7.5, base]); } }
+    else if (nome === 'firenze') { for (u = 0; u + 25 <= W; u += 25) { pts.push([u, base], [u + 25, base + alt]); } }
+    else if (nome === 'roma') { for (u = 0; u + 12 <= W; u += 12) arco(u, 12, true); }
+    else if (nome === 'venezia') { for (u = 0; u + 8.4 <= W; u += 8.4) { arco(u, 4.2, true); pts.push([u + 8.4, base]); } }
+    else if (nome === 'grappa') { for (u = 0; u + 24 <= W; u += 24) { pts.push([u, base]); arco(u + 9, 6, true); pts.push([u + 24, base]); } }
+    else { for (u = 0; u + 18.7 <= W; u += 18.7) { arco(u, 17, false); pts.push([u + 18.7, base + alt]); } } // milano
+    if (!pts.length || pts[pts.length - 1][0] < W) pts.push([W, base]);
+    // sem pontos repetidos
+    var out = [];
+    pts.forEach(function (q) { var l = out[out.length - 1]; if (!l || Math.abs(l[0] - q[0]) > 0.05 || Math.abs(l[1] - q[1]) > 0.05) out.push([Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]); });
+    return out;
+  }
   var ESTILOS_FRENTE = { lisa: 'Lisa', ripada: 'Ripada', moldura: 'Moldura', vidro: 'Vidro', palhinha: 'Tela / palhinha' };
   // vidros das portas em quadro de alumínio (cor aproximada; no SketchUp dá para pintar com a textura desejada)
   var VIDROS = {
@@ -298,7 +375,7 @@
       travessaLargura: 100,
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
-      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30 } },
+      frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30, canelado: 'roma' } },
       puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
@@ -346,7 +423,7 @@
       cc.secoes = cc.secoes.map(function (sec) {
         var ns = novaSecao(sec && sec.tipo, sec);
         if (!Array.isArray(ns.itens) || !ns.itens.length) ns.itens = itensGaveta(3);
-        ns.itens = ns.itens.map(function (it) { return { tipo: TIPOS_ITEM_GAVETA[it && it.tipo] ? it.tipo : 'gaveta', altura: it && isNum(it.altura) && it.altura > 0 ? it.altura : null, org: it && (it.org === 'talheres' || it.org === 'grade') ? it.org : '' }; });
+        ns.itens = ns.itens.map(function (it) { return { tipo: TIPOS_ITEM_GAVETA[it && it.tipo] ? it.tipo : 'gaveta', altura: it && isNum(it.altura) && it.altura > 0 ? it.altura : null, org: it && (it.org === 'talheres' || it.org === 'grade') ? it.org : '', uso: it && USOS_GAVETA[it.uso] ? it.uso : undefined }; });
         return ns;
       });
       return cc;
@@ -602,6 +679,7 @@
         conj: o.conj || null, forma: o.forma || null, obs: o.obs || '', meta: o.meta || null
       };
       if (o.biblio) p.biblio = o.biblio;
+      if (o.canelado) p.canelado = o.canelado;
       if (o.trocaPorBib) p.trocaPorBib = o.trocaPorBib;
       lista.push(p);
       return p;
@@ -671,6 +749,7 @@
     function yAparDe(est) {
       if (est !== 'ripada') return est === 'moldura' ? 6 : 0;
       if (ripa.modelo === 'sobre') return ripa.espessura;
+      if (ripa.modelo === 'canelado') return 4.8;
       if (ripa.modelo === 'muxarabi' && ripa.muxarabi === 'sobreposto') return Math.max(0, 2 * camadaMux() - spec.esp.frente);
       return 0;
     }
@@ -998,7 +1077,32 @@
           var hc = 12, lip = 6;
           pts = posV === 'base' ? [[0, hc], [yB - lip, hc], [yB - lip, 0], [yB, 0], [yB, h], [0, h]] : [[0, 0], [yB, 0], [yB, h], [yB - lip, h], [yB - lip, h - hc], [0, h - hc]];
         }
+        if (pux.cavaTipo === 'u') {
+          // rasgo em U por trás: lábio da frente inteiro, canal de 8 mm para os dedos, parte de trás mais baixa
+          var lab = 6, can = 8, fund = 16;
+          pts = posV === 'base'
+            ? [[0, 0], [lab, 0], [lab, fund], [lab + can, fund], [lab + can, 4], [yB, 4], [yB, h], [0, h]]
+            : [[0, 0], [yB, 0], [yB, h - 4], [lab + can, h - 4], [lab + can, h - fund], [lab, h - fund], [lab, h], [0, h]];
+        }
         frenteP.forma = { plano: 'yz', pts: pts, cava: posV };
+        return;
+      }
+      if (pux.tipo === 'recorte' && frenteP) {
+        // recorte usinado na frente (puxador invisível): atravessa a chapa; na porta fica na borda de abertura
+        var tipoR = RECORTES[pux.recorte] ? pux.recorte : 'oval';
+        var ehPorta = info2.tipoFrente === 'porta';
+        var abre = ehPorta ? (info2.lado === 'esq' ? 'dir' : 'esq') : (posV === 'base' ? 'base' : 'topo');
+        var zcR = ehPorta ? (function () {
+          var cP = centroPuxadorPiso(z, h);
+          if (cP !== null) return cP - z;
+          return tipo === 'aereo' || posV === 'base' ? Math.min(140, h / 2) : (tipo === 'balcao' ? h - Math.min(140, h / 2) : h / 2);
+        })() : (abre === 'base' ? 40 : h - 40);
+        var xcR = ehPorta ? (abre === 'dir' ? w - 40 : 40) : w / 2;
+        if (tipoR === 'oval' || tipoR === 'quadrado') { if (!ehPorta) zcR = abre === 'base' ? 0 : h; }
+        var polR = poligonoRecorte(tipoR, w, h, { abre: abre, zc: zcR, xc: xcR, cantoBase: z > z0 + 80 ? true : (z + h < zTop - 80 ? false : (tipo === 'aereo' || posV === 'base')) });
+        frenteP.recortes = (frenteP.recortes || []).concat([{ tipo: tipoR, pts: polR.map(function (q) { return [r1(q[0]), r1(q[1])]; }) }]);
+        frenteP.obs = (frenteP.obs ? frenteP.obs + ' · ' : '') + 'puxador usinado: ' + RECORTES[tipoR].toLowerCase() + ' (CNC, atravessa a chapa; borda do recorte com fita ou pintura)';
+        cont.recortes = (cont.recortes || 0) + 1;
         return;
       }
       if (pux.tipo === 'botao') {
@@ -1137,7 +1241,7 @@
         cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
         return cF;
       }
-      if (estilo === 'ripada' && ripa.modelo !== 'sobre' && o.vidroOk && o.w >= 200 && o.h >= 200) {
+      if (estilo === 'ripada' && (ripa.modelo === 'vazado' || ripa.modelo === 'muxarabi') && o.vidroOk && o.w >= 200 && o.h >= 200) {
         // quadro (montantes largos o bastante para o caneco da dobradiça) com as ripas encaixadas dentro
         var qmR = Math.max(70, Math.min(90, ripa.largura)), qtR = 60; // 70 mm: cabe o caneco de 35 mm da dobradiça
         var obsP = ripa.perfil !== 'reto' ? ' · perfil ' + RIPA_PERFIS[ripa.perfil] : '';
@@ -1176,7 +1280,17 @@
       }
       if (estilo === 'palhinha' && o.vidroOk && !cont.avisoTelaPequena) { cont.avisoTelaPequena = true; info('Portas com menos de 24 cm ficam lisas: o quadro de 70 mm de cada lado não deixa espaço para a tela.'); }
       var b = fab.chapa(comRef({ nome: o.nome, grupo: 'frente', mat: matFrenteAtual, eixoEsp: 'y', x: o.x, y: o.y0, z: o.z, dx: o.w, dy: Tf, dz: o.h, veio: o.veio, fitas: ['x', 'x', 'z', 'z'], obs: o.obs, meta: o.meta }));
-      if (estilo === 'ripada') {
+      if (estilo === 'ripada' && ripa.modelo === 'canelado') {
+        // usinagem na própria chapa: o relevo vai como uma peça só (não entra no plano de corte)
+        var nomeC = CANELADOS[ripa.canelado] ? ripa.canelado : 'roma', horizC = ripa.direcao === 'horizontal';
+        var prf = perfilCanelado(nomeC, horizC ? o.h : o.w);
+        var passoC = { roma: 12, grappa: 24, milano: 18.7, asolo: 10, venezia: 8.4, firenze: 25 }[nomeC];
+        var ptsC = prf.map(function (q) { return [q[0], -q[1]]; }).concat([[horizC ? o.h : o.w, 0], [0, 0]]);
+        if (horizC) fab.objeto(comRef({ nome: 'Usinagem canelada', grupo: 'frente', mat: matFrenteAtual, x: o.x, y: o.y0 - 4.8, z: o.z, dx: o.w, dy: 4.8, dz: o.h, forma: { plano: 'yz', pts: ptsC.map(function (q) { return [q[1] + 4.8, q[0]]; }) }, obs: 'canelado ' + CANELADOS[nomeC].nome + ' (horizontal)', canelado: { nome: nomeC, passo: passoC, horiz: true } }));
+        else fab.objeto(comRef({ nome: 'Usinagem canelada', grupo: 'frente', mat: matFrenteAtual, x: o.x, y: o.y0 - 4.8, z: o.z, dx: o.w, dy: 4.8, dz: o.h, forma: { plano: 'xy', pts: ptsC.map(function (q) { return [q[0], q[1] + 4.8]; }) }, obs: 'canelado ' + CANELADOS[nomeC].nome, canelado: { nome: nomeC, passo: passoC, horiz: false } }));
+        if (b) b.obs = (b.obs ? b.obs + ' · ' : '') + 'painel canelado ' + CANELADOS[nomeC].nome + ' (' + CANELADOS[nomeC].desc + ') usinado na CNC' + (horizC ? ', frisos na horizontal' : '');
+        cont.canelado = (cont.canelado || 0) + 1;
+      } else if (estilo === 'ripada') {
         // sobre a chapa (também nas gavetas e nas frentes pequenas do vazado/muxarabi)
         var passo = ripa.largura + ripa.espaco, horiz = ripa.direcao === 'horizontal';
         var compR = horiz ? o.h : o.w;
@@ -1445,6 +1559,7 @@
             if (m.tipo === 'gavetas') return (m.qtd || 2) * REC_INTERNO.gaveta;
             if (m.tipo === 'sapateira' && m.qtd) return m.qtd * REC_INTERNO.sapateira;
             if (m.tipo === 'cabideiro') return USOS_CABIDEIRO[m.uso].altura;
+            if (m.tipo === 'calceiro') return REC_INTERNO.calceiro;
             return 0; // flexível
           }
           var hs = mods.map(function (m) { return m.altura || pref(m); });
@@ -1502,6 +1617,14 @@
             }
             cont.sapateiras = (cont.sapateiras || 0) + ns;
             if (passoS < 150) aviso(rot + ': sapateira com ' + fmtCm(passoS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha; tênis e botinhas pedem 18 a 20 cm.', ref);
+          } else if (m.tipo === 'calceiro') {
+            // calceiro deslizante: quadro aramado com barras, no alto do módulo, sai para a frente em corrediças
+            var lenCc = compCorredica(profUtil - yInt - 30) || 450;
+            var cjCc = fab.conjunto({ nome: 'Calceiro', tipo: 'corre', curso: Math.round(lenCc * 0.8), vao: vi, col: colIdx0, secao: j });
+            fab.objeto(Object.assign({ nome: 'Calceiro deslizante (aramado)', grupo: 'ferragem', mat: 'metal', x: vm.il + 15, y: yInt + 20, z: z1 - 110, dx: vm.largInt - 30, dy: lenCc, dz: 80, conj: cjCc,
+              obs: 'calceiro com barras para ' + Math.max(6, Math.floor((lenCc - 40) / 45)) + ' calças · corrediças laterais' }, r0));
+            cont.calceiros = (cont.calceiros || 0) + 1;
+            if (h < 600) aviso(rot + ': calceiro com ' + fmtCm(h) + ' de altura livre. Por quê: a calça dobrada na barra pede 60 a 70 cm embaixo.', ref);
           } else if (m.tipo === 'cabideiro') {
             var zt = z1 - 60;
             tuboCabideiro(zt, 'Cabideiro ' + USOS_CABIDEIRO[m.uso].nome);
@@ -1626,6 +1749,22 @@
           if (regW > 1000) aviso(rot + ': basculante com ' + fmtCm(regW) + ' de largura passa do recomendado (até 1 m). Por quê: a porta torce na abertura e um pistão de cada lado não segura. Use pistões reforçados ou divida em dois basculantes.', ref);
         }
 
+        // ------------------------------------------------ TULHA (roupa suja): a frente tomba para fora, girando embaixo, com o cesto junto
+        else if (cfg.tipo === 'tulha') {
+          var angT = 32;
+          var cjT = fab.conjunto({ nome: 'Tulha', tipo: 'giro', eixo: 'x', pivot: { x: reg.x0, y: reg.y0, z: reg.z0 }, angulo: angT, vao: vi, col: colIdx0, secao: j });
+          var ft = frente({ nome: 'Frente tulha', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF,
+            vao: vi, col: colIdx0, secao: j, conj: cjT, obs: 'Tomba para fora (' + angT + '°) · dobradiças na base + braço limitador',
+            meta: { tipo: 'tulha' } });
+          aplicarPuxador(ft, { x: reg.x0, z: reg.z0, w: regW, h: regH, y0: reg.y0, conj: cjT, tipoFrente: 'basculante', vao: vi, col: colIdx0, secao: j });
+          // cesto aramado preso na frente (gira junto): mais fundo embaixo, como uma cunha
+          var cw2 = Math.max(150, vm.largInt - 40), ch2 = Math.max(150, sm.altInt - 80), cd2 = Math.min(320, profUtil - 60);
+          fab.objeto({ nome: 'Cesto da tulha (aramado)', grupo: 'ferragem', mat: 'metal', x: vm.il + 20, y: yInt + 10, z: sm.ib + 30, dx: cw2, dy: cd2, dz: ch2, vao: vi, col: colIdx0, secao: j, conj: cjT,
+            forma: { plano: 'yz', pts: [[0, 0], [cd2, 0], [cd2 * 0.35, ch2], [0, ch2]] }, obs: 'cesto de roupa suja ' + Math.round(cw2) + ' × ' + Math.round(ch2) + ' mm' });
+          cont.tulhas = (cont.tulhas || 0) + 1;
+          if (sm.altInt < 450) aviso(rot + ': tulha com ' + fmtCm(sm.altInt) + ' de altura interna. Por quê: abaixo de 45 cm o cesto fica raso e a roupa transborda ao tombar. Use a faixa mais alta da coluna.', ref);
+        }
+
         // ------------------------------------------------ PORTAS DE CORRER
         // Folhas sobrepostas em dois planos, correndo num trilho superior (roldanas) com guia embaixo.
         // As folhas da frente correm por cima das de trás; transpasse de 30 mm entre elas.
@@ -1745,7 +1884,7 @@
             cont.gavetas++; puxadorConta();
             var cjG = fab.conjunto({ nome: nomeG, tipo: 'corre', curso: Math.round(lenC * 0.85), vao: vi, col: colIdx0, secao: j });
             var fg = frente({ nome: 'Frente gaveta', x: reg.x0, y0: reg.y0, z: f0, w: regW, h: fh, veio: veioF,
-              vao: vi, col: colIdx0, secao: j, conj: cjG, obs: nomeG,
+              vao: vi, col: colIdx0, secao: j, conj: cjG, obs: nomeG + (it3.uso && USOS_GAVETA[it3.uso] ? ' · ' + USOS_GAVETA[it3.uso].nome.split(' · ')[0] : ''),
               meta: { tipo: 'gaveta', ordem: k3, item: it3.tipo } });
             aplicarPuxador(fg, { x: reg.x0, z: f0, w: regW, h: fh, y0: reg.y0, conj: cjG, tipoFrente: 'gaveta', vao: vi, col: colIdx0, secao: j });
             if (fh < 100) aviso(rot + ': frente de gaveta com ' + fmtCm(fh) + ' de altura não é recomendada (mínimo 10 cm). Por quê: sobra pouca caixa por dentro e não há altura para o puxador.', ref);
@@ -1966,7 +2105,9 @@
           if (vm.largInt < 560) aviso(rot + ': nicho de forno com ' + fmtCm(vm.largInt) + ' de largura interna — fornos de embutir pedem em geral 56–57 cm.', ref);
           if (sm.altInt < 585) aviso(rot + ': nicho de forno com ' + fmtCm(sm.altInt) + ' de altura interna — o padrão é ~59–60 cm.', ref);
           if (profUtil < 550) aviso(rot + ': profundidade útil de ' + fmtCm(profUtil) + ' pode ser insuficiente para forno (≥ 55 cm).', ref);
-          R.eletros.push({ tipo: 'Forno de embutir', col: colIdx0, largura: vm.largInt, altura: sm.altInt, prof: profUtil, recomendado: '560–570 × 590–600 × ≥ 550 mm', obs: 'Respiro atrás/abaixo; tomada 20 A ao lado do nicho' });
+          R.eletros.push({ tipo: 'Forno de embutir', col: colIdx0, largura: vm.largInt, altura: sm.altInt, prof: profUtil, recomendado: '560–570 × 590–600 × ≥ 550 mm', obs: 'Respiro: grade no rodapé, vão de 20 × 35 cm na chapa de baixo, atrás, e 10 cm livres no fundo; tomada 20 A ao lado do nicho' });
+          // respiro (ventilação do forno): o ar entra pela grade do rodapé, sobe por trás e sai em cima
+          cont.respiros = (cont.respiros || []).concat([{ x0: vm.il, x1: vm.ir, z0: sm.z0, z1: sm.z1 }]);
         }
         else if (cfg.tipo === 'livre') {
           if (j !== 0) erro(rot + ': o vão livre precisa ser a faixa de baixo da coluna (ele vai até o piso).', ref);
@@ -2045,6 +2186,10 @@
         var rdDiv = dividirSobreApoios(0, L, divs, maxEmenda);
         tirarSemBase(rdDiv.pedacos).forEach(function (pc) {
           fab.chapa({ nome: 'Rodapé frontal', grupo: 'rodape', mat: matExt, eixoEsp: 'y', x: pc[0], y: rec, z: 0, dx: pc[1] - pc[0], dy: T, dz: z0, veio: 'x', fitas: ['x'] });
+        });
+        (cont.respiros || []).filter(function (rs, k, arr) { return arr.findIndex(function (o2) { return Math.abs(o2.x0 - rs.x0) < 1 && Math.abs(o2.x1 - rs.x1) < 1; }) === k; }).forEach(function (rs) {
+          var gw = Math.min(400, rs.x1 - rs.x0 - 40), gh = Math.min(60, z0 - 30);
+          if (gw > 100 && gh > 20) fab.objeto({ nome: 'Grade de ventilação do forno', grupo: 'ferragem', mat: 'metal', x: (rs.x0 + rs.x1) / 2 - gw / 2, y: rec - 2, z: (z0 - gh) / 2, dx: gw, dy: 2, dz: gh, obs: 'respiro do forno: entrada de ar pelo rodapé' });
         });
         tirarSemBase(L > usavelC ? [[0, usavelC], [usavelC, L]] : [[0, L]]).forEach(function (pc) {
           fab.chapa({ nome: 'Rodapé traseiro', grupo: 'rodape', mat: matInt, eixoEsp: 'y', x: pc[0], y: Dc - T - 20, z: 0, dx: pc[1] - pc[0], dy: T, dz: z0, veio: 'x', fitas: [] });
@@ -2189,6 +2334,18 @@
     // Ferragens (quantidades)
     // ================================================================
     var fer = [];
+    if (cont.respiros && cont.respiros.length) {
+      // chapa de baixo do nicho e fundo atrás do forno com o vão do respiro
+      fab.lista.forEach(function (p) {
+        cont.respiros.forEach(function (rs) {
+          var cobre = p.x < rs.x1 && p.x + p.dx > rs.x0;
+          if (cobre && p.grupo === 'fundo' && p.z < rs.z1 && p.z + p.dz > rs.z0) p.obs = (p.obs ? p.obs + ' · ' : '') + 'recorte atrás do forno (respiro): deixe 10 cm livres até a parede';
+          if (cobre && /^Base|^Prateleira fixa|^Travessa/.test(p.nome) && Math.abs(p.z + p.dz - rs.z0) < T + 1) p.obs = (p.obs ? p.obs + ' · ' : '') + 'vão de 20 × 35 cm atrás (respiro do forno)';
+        });
+      });
+      fer.push({ item: 'Grade de ventilação para respiro do forno (rodapé)', qtd: cont.respiros.length, un: 'un' });
+      info('Forno de embutir: previsto o respiro (grade no rodapé, vão de 20 × 35 cm na chapa de baixo, atrás, e 10 cm livres no fundo). O ar quente precisa sair por cima: deixe a parte de cima do nicho aberta atrás.');
+    }
     var amort = pux.tipo === 'toque' ? 'sem amortecedor' : 'com amortecedor';
     if (estilo === 'vidro') amort += ' para perfil de alumínio';
     var angTxt = Object.keys(cont.angulosDob || {}).filter(function (a) { return +a !== 110 && cont.angulosDob[a] > 0; });
@@ -2209,6 +2366,8 @@
     (cont.kitsCorrer || []).forEach(function (kc) {
       fer.push({ item: (kc.bib ? 'Kit ' + kc.bib.nome : 'Kit porta de correr (trilho superior duplo com roldanas, guia inferior, batentes)') + ' · ' + kc.folhas + ' folhas · ' + r1(kc.larg / 1000) + ' m', qtd: 1, un: 'cj' });
     });
+    if (cont.calceiros) fer.push({ item: 'Calceiro deslizante aramado com corrediças', qtd: cont.calceiros, un: 'un' });
+    if (cont.tulhas) fer.push({ item: 'Kit tulha: par de dobradiças de base + braço limitador + cesto aramado', qtd: cont.tulhas, un: 'kit' });
     if (cont.pistoes) fer.push({ item: 'Pistão a gás para basculante', qtd: cont.pistoes, un: 'un' });
     if (cont.lixeiras.length) fer.push({ item: 'Lixeira embutida de extração (' + cont.lixeiras.map(function (l) { return l + ' L'; }).join(' + ') + ', tampa basculante)', qtd: 1, un: 'cj' });
     if (cont.bibAramados) { var contA = {}; cont.bibAramados.forEach(function (n) { contA[n] = (contA[n] || 0) + 1; }); Object.keys(contA).forEach(function (n) { fer.push({ item: n, qtd: contA[n], un: 'cj' }); }); }
@@ -2229,6 +2388,7 @@
     if (cont.cabideiroMm) { fer.push({ item: 'Tubo cabideiro oblongo', qtd: r1(cont.cabideiroMm / 1000), un: 'm' }); fer.push({ item: 'Suporte de tubo cabideiro', qtd: cont.suportesCabideiro, un: 'un' }); }
     if (cont.vidroM2) { fer.push({ item: 'Perfil de alumínio para porta de vidro', qtd: r1(cont.perfilVidroMm / 1000), un: 'm' }); fer.push({ item: VIDROS[vidroTipo].nome, qtd: r1(cont.vidroM2 * 100) / 100, un: 'm²' }); }
     if (cont.telaM2) fer.push({ item: 'Tela ' + telaInfo.nome.toLowerCase() + ' (com 8 mm de sobra para o rebaixo) + baguete/grampos', qtd: r1(cont.telaM2 * 100) / 100, un: 'm²' });
+    if (cont.canelado) fer.push({ item: 'Usinagem canelada ' + (CANELADOS[ripa.canelado] || CANELADOS.roma).nome + ' (CNC) nas frentes', qtd: cont.canelado, un: 'frentes' });
     if (cont.furosMux) fer.push({ item: 'Muxarabi em chapa furada (CNC): furos ' + (ripa.furo === 'redondo' ? 'redondos' : 'quadrados') + ' de ' + clamp(ripa.espaco, 8, 120) + ' mm', qtd: cont.furosMux, un: 'furos' });
     if (cont.ripas) fer.push({ item: 'Ripas ' + ripa.largura + ' × ' + (ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, Tf)) + ' mm' + (ripa.modelo === 'muxarabi' ? (ripa.muxarabi === 'sobreposto' ? ' (muxarabi sobreposto)' : ' (muxarabi, meia-madeira)') : (ripa.modelo === 'vazado' ? ' (ripado vazado, no quadro)' : ' coladas nas frentes')) + ', espaço ' + ripa.espaco + ' mm' + (ripa.perfil !== 'reto' ? ', perfil ' + RIPA_PERFIS[ripa.perfil] : ''), qtd: cont.ripas, un: 'un' });
     if (cont.ledMm) { var mLed = r1(cont.ledMm / 1000); fer.push({ item: 'Fita de LED ' + led.temperatura + 'K 12 V + perfil de alumínio ' + led.tipo + ' com difusor leitoso', qtd: mLed, un: 'm' }); fer.push({ item: 'Fonte (driver) 12 V ' + Math.max(30, Math.ceil(mLed * 9.6 * 1.25 / 10) * 10) + ' W', qtd: 1, un: 'un' }); }
@@ -2377,7 +2537,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, RECORTES: RECORTES, USOS_GAVETA: USOS_GAVETA, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, CANELADOS: CANELADOS, perfilCanelado: perfilCanelado, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,

@@ -234,12 +234,24 @@
     var frentes = opts.interno ? [] : M.pecas.filter(function (p) { return p.grupo === 'frente' && p.nome !== 'Painel'; });
     var linhaFrente = shade(corMat(spec, 'frente'), lum(corMat(spec, 'frente')) > 0.5 ? 0.55 : 1.6);
     frentes.forEach(function (p) {
+      if (p.nome === 'Usinagem canelada') {
+        // frisos da usinagem: linhas finas no passo do perfil
+        var mc = p.canelado || {}, pc = Math.max(4, mc.passo || 12), dC = '';
+        if (mc.horiz) for (var zc2 = p.z + pc; zc2 < p.z + p.dz - 1; zc2 += pc) dC += 'M' + X(p.x) + ' ' + Y(zc2) + ' H' + X(p.x + p.dx) + ' ';
+        else for (var xc2 = p.x + pc; xc2 < p.x + p.dx - 1; xc2 += pc) dC += 'M' + X(xc2) + ' ' + Y(p.z) + ' V' + Y(p.z + p.dz) + ' ';
+        s.push('<path d="' + dC + '" stroke="' + shade(corMat(spec, p.mat), 0.6) + '" stroke-width="0.6" vector-effect="non-scaling-stroke" fill="none"/>');
+        return;
+      }
       var horiz = spec.frentes.veio === 'horizontal' || /Moldura horizontal/.test(p.nome);
       var fill = (p.mat === 'frente' || p.mat === 'frente2') ? preenchimento(spec, p.mat, defs, horiz) : (p.mat === 'vidro' ? ((spec.frentes.vidro || 'canelado') === 'canelado' ? 'url(#vidro-canelado)' : (FIXOS['vidro_' + spec.frentes.vidro] || '#cfdde2')) : corMat(spec, p.mat));
       if (p.mat === 'vidro' && !defs['vidro-canelado']) defs['vidro-canelado'] = '<pattern id="vidro-canelado" patternUnits="userSpaceOnUse" width="14" height="400"><rect width="14" height="400" fill="#d6e3e8"/><rect width="5" height="400" fill="#c2d3da"/><rect x="9" width="2" height="400" fill="#e9f1f4"/></pattern>';
       var x = p.x, z = p.z, w = p.dx, h = p.dz;
       s.push('<rect class="frente" x="' + X(x) + '" y="' + Y(z + h) + '" width="' + n1(w) + '" height="' + n1(h) + '" fill="' + fill + '" stroke="' + shade(corMat(spec, 'frente'), 0.55) + '" stroke-width="0.8" vector-effect="non-scaling-stroke"/>');
       var meta = p.meta || {};
+      // puxador usinado (recorte na frente)
+      (p.recortes || []).forEach(function (rc) {
+        s.push('<polygon points="' + rc.pts.map(function (q) { return X(x + q[0]) + ',' + Y(z + q[1]); }).join(' ') + '" fill="' + shade(corMat(spec, p.mat), 0.38) + '" stroke="' + shade(corMat(spec, 'frente'), 0.5) + '" stroke-width="0.8" vector-effect="non-scaling-stroke"/>');
+      });
       // muxarabi em chapa furada: os furos, escuros (veem-se o interior)
       if (p.furos) {
         var gF = p.furos, corFu = shade(corMat(spec, p.mat), 0.38), pathF = '';
@@ -266,6 +278,8 @@
         s.push('<path class="abertura" d="M' + X(xa) + ' ' + ym + ' H' + X(xb) + ' M' + X(xa) + ' ' + ym + ' l' + n1(ah) + ' ' + n1(-ah * 0.6) + ' M' + X(xa) + ' ' + ym + ' l' + n1(ah) + ' ' + n1(ah * 0.6) + ' M' + X(xb) + ' ' + ym + ' l' + n1(-ah) + ' ' + n1(-ah * 0.6) + ' M' + X(xb) + ' ' + ym + ' l' + n1(-ah) + ' ' + n1(ah * 0.6) + '" stroke="' + linhaFrente + '" style="stroke-dasharray:none"/>');
       } else if (meta.tipo === 'basculante') {
         s.push('<path class="abertura" d="M' + X(x) + ' ' + Y(z + h) + ' L' + X(x + w / 2) + ' ' + Y(z) + ' L' + X(x + w) + ' ' + Y(z + h) + '" stroke="' + linhaFrente + '"/>');
+      } else if (meta.tipo === 'tulha') {
+        s.push('<path class="abertura" d="M' + X(x) + ' ' + Y(z) + ' L' + X(x + w / 2) + ' ' + Y(z + h) + ' L' + X(x + w) + ' ' + Y(z) + '" stroke="' + linhaFrente + '"/>');
       }
       if (completo && meta.tipo && meta.tipo !== 'porta' && meta.tipo !== 'gaveta' && meta.tipo !== 'basculante') {
         var rot = { temperos: 'porta-temperos', lixeira: 'lixeira', fruteira: 'fruteira' }[meta.tipo] || '';
@@ -515,6 +529,16 @@
         var lisa = p.forma && p.forma.plano === 'xy' && f.length === 4 && F.length > 6; // lado da curva: sem risco
         faces.push({ pts: f.map(function (k) { return P[k]; }), prof: dot(fc, dir), cor: shade(cor, l), linha: lisa ? shade(cor, l) : shade(cor, 0.55), conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
       });
+      // puxador usinado: recorte escuro na face da frente
+      if (p.recortes && !p.previa) {
+        var nR3 = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
+        if (dot(nR3, dir) < 0) p.recortes.forEach(function (rc) {
+          var ptsR = rc.pts.slice().reverse().map(function (q) { return aplicar(p.conj, v3(x0 + q[0], y0 - 0.4, z0 + q[1])); });
+          var fcR = ptsR.reduce(function (acc, q) { return [acc[0] + q[0] / ptsR.length, acc[1] + q[1] / ptsR.length, acc[2] + q[2] / ptsR.length]; }, [0, 0, 0]);
+          var corR = shade(cor, 0.32);
+          faces.push({ pts: ptsR, prof: dot(fcR, dir) - 0.5, cor: corR, linha: corR, conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
+        });
+      }
       // muxarabi furado: os furos aparecem como recortes escuros na face da frente
       if (p.furos && !p.previa && p.furos.nx * p.furos.nz <= 2500) {
         var nF = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
@@ -1014,7 +1038,17 @@
     M.pecas.forEach(function (p) {
       if (p.grupo !== 'frente' || p.nome === 'Painel') return;
       if (p.nome === 'Ripa') { ripas.push(p); return; }
+      if (p.nome === 'Usinagem canelada') {
+        var mt = p.canelado || {}, pt = Math.max(4, mt.passo || 12), dT = '';
+        if (mt.horiz) for (var zt = p.z + pt; zt < p.z + p.dz - 1; zt += pt) dT += 'M' + X(p.x) + ' ' + Y(zt) + ' H' + X(p.x + p.dx) + ' ';
+        else for (var xt = p.x + pt; xt < p.x + p.dx - 1; xt += pt) dT += 'M' + X(xt) + ' ' + Y(p.z) + ' V' + Y(p.z + p.dz) + ' ';
+        s.push('<path d="' + dT + '" stroke="' + fina + '" stroke-width="' + n1(lw * 0.4) + '" fill="none"/>');
+        return;
+      }
       s.push(ret(p.x, p.z, p.dx, p.dz, lwF, { fill: p.nome === 'Vidro canelado' ? (col ? '#cfdde2' : '#eef3f5') : (p.mat === 'frente' ? cFr : (col ? corMat(spec, p.mat) : '#fff')) }));
+      (p.recortes || []).forEach(function (rc) {
+        s.push('<polygon points="' + rc.pts.map(function (q) { return X(p.x + q[0]) + ',' + Y(p.z + q[1]); }).join(' ') + '" fill="' + (col ? shade(cFr, 0.4) : '#fff') + '" stroke="' + fina + '" stroke-width="' + n1(lw * 0.8) + '"/>');
+      });
       if (p.furos) {
         var gF = p.furos, corFu = col ? shade(cFr, 0.4) : 'none';
         for (var ixF = 0; ixF < gF.nx; ixF++) for (var izF = 0; izF < gF.nz; izF++) {
@@ -1028,6 +1062,8 @@
       if (m.tipo === 'porta') {
         var hx = m.dobradica === 'esq' ? p.x : p.x + p.dx, ox2 = m.dobradica === 'esq' ? p.x + p.dx : p.x;
         s.push('<path d="M' + X(hx) + ' ' + Y(p.z + p.dz) + ' L' + X(ox2) + ' ' + Y(p.z + p.dz / 2) + ' L' + X(hx) + ' ' + Y(p.z) + '" ' + tr + '/>');
+      } else if (m.tipo === 'tulha') {
+        s.push('<path d="M' + X(p.x) + ' ' + Y(p.z) + ' L' + X(p.x + p.dx / 2) + ' ' + Y(p.z + p.dz) + ' L' + X(p.x + p.dx) + ' ' + Y(p.z) + '" ' + tr + '/>');
       } else if (m.tipo === 'basculante') {
         s.push('<path d="M' + X(p.x) + ' ' + Y(p.z + p.dz) + ' L' + X(p.x + p.dx / 2) + ' ' + Y(p.z) + ' L' + X(p.x + p.dx) + ' ' + Y(p.z + p.dz) + '" ' + tr + '/>');
       } else if (m.tipo === 'correr') {

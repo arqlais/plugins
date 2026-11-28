@@ -1,10 +1,15 @@
 {
-  "versao": "1.27.2",
+  "versao": "1.28.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "495ff7da025fe485f72ea064a14aa6e45047863f9aee0b8460f401e1bd8e2370",
+  "sha256": "98c85a5fb72ad3fef33d4297f06799936b745b9893ba0684552b2bf44076c5a0",
   "notas": [
-    "Muxarabi sobreposto: escolha qual camada fica na frente (horizontais ou verticais) e a espessura de cada camada (até 3 cm)",
-    "Ripas horizontais com largura e espaço próprios, diferentes das verticais",
-    "Chapa furada: espessura de 15, 18 ou 25 mm e aviso de que dentro dos furos fica o MDF cru"
+    "Puxador usinado na frente (CNC): cava de canto, meia-oval ou recorte quadrado na junção das portas, e rasgo",
+    "Cava em U, além da 45°, do rasgo reto e do perfil J",
+    "Painel canelado usinado com os perfis de catálogo (Roma, Grappa, Milano, Asolo, Venezia, Firenze), na vertical ou horizontal",
+    "Mais medidas prontas de ripado: 1,8 × 0,5, 1,8 × 1,8, 3,6 × 1,8 e lambri 15 × 1 cm",
+    "Gaveta pelo uso: acessórios, roupas íntimas, camisetas, moletons, talheres ou panelas ajustam a altura sozinhos",
+    "Tulha para roupa suja: a frente tomba para fora com o cesto junto",
+    "Calceiro deslizante no interior do guarda-roupa",
+    "Forno de embutir com respiro: grade de ventilação no rodapé, vão atrás e aviso dos 10 cm livres no fundo"
   ]
 }

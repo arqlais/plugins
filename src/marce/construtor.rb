@@ -141,6 +141,7 @@ module ArqLais
         furo = p['furo'] ? [p['furo']['eixo'], p['furo']['x'], p['furo']['y'], p['furo']['z'], p['furo']['d']].join(',') : ''
         # frente com veio: cada uma com o veio na posição real (contínuo entre portas e gavetas)
         furo += "|veio#{p['x'].to_f.round}:#{p['z'].to_f.round}" if veio_continuo?(p)
+        furo += '|rec' + p['recortes'].map { |rc| rc['pts'].flatten.map { |v| v.to_f.round(1) }.join(',') }.join(';').hash.to_s if p['recortes'].is_a?(Array)
         furo += '|furos' + p['furos'].values_at('formato', 'tam', 'passo', 'x0', 'z0', 'nx', 'nz').join(',') if p['furos'].is_a?(Hash)
         [p['nome'], p['dx'].to_f.round(1), p['dy'].to_f.round(1), p['dz'].to_f.round(1), p['mat'], forma.hash, furo].join('|')
       end
@@ -178,6 +179,7 @@ module ArqLais
             desenhar(defi.entities, p, dx, dy, dz)
             furar(defi.entities, p) if p['furo']
             furar_grade(defi.entities, p) if p['furos'].is_a?(Hash)
+            recortar(defi.entities, p) if p['recortes'].is_a?(Array)
           rescue StandardError
             model.definitions.remove(defi) if model.definitions.respond_to?(:remove)
             raise
@@ -297,6 +299,23 @@ module ArqLais
         end
       rescue StandardError => e
         puts "planê.mob: furos do muxarabi não desenhados em #{p['nome']}: #{e.message}"
+      end
+
+      # puxador usinado: recorte (polígono no plano da frente) atravessando a chapa em pé (eixo y)
+      def recortar(ents, p)
+        esp = Util.mm(p['dy'].to_f)
+        p['recortes'].each do |rc|
+          pts = rc['pts'].map { |q| Geom::Point3d.new(Util.mm(q[0].to_f), 0, Util.mm(q[1].to_f)) }
+          pts = pts.each_with_object([]) { |q, acc| acc << q unless acc.last && acc.last.distance(q) < 0.01.mm }
+          pts.pop if pts.length > 2 && pts.first.distance(pts.last) < 0.01.mm
+          next if pts.length < 3
+          face = ents.add_face(pts)
+          next unless face
+          face.reverse! if face.normal.y < 0
+          face.pushpull(esp)
+        end
+      rescue StandardError => e
+        puts "planê.mob: recorte do puxador não desenhado em #{p['nome']}: #{e.message}"
       end
 
       def extrudar(ents, pts, eixo, distancia)

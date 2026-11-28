@@ -1,5 +1,15 @@
 # Novidades da planê.mob
 
+## 1.28.0
+- Puxador usinado na frente (CNC): cava de canto, meia-oval ou recorte quadrado na junção das portas, e rasgo
+- Cava em U, além da 45°, do rasgo reto e do perfil J
+- Painel canelado usinado com os perfis de catálogo (Roma, Grappa, Milano, Asolo, Venezia, Firenze), na vertical ou horizontal
+- Mais medidas prontas de ripado: 1,8 × 0,5, 1,8 × 1,8, 3,6 × 1,8 e lambri 15 × 1 cm
+- Gaveta pelo uso: acessórios, roupas íntimas, camisetas, moletons, talheres ou panelas ajustam a altura sozinhos
+- Tulha para roupa suja: a frente tomba para fora com o cesto junto
+- Calceiro deslizante no interior do guarda-roupa
+- Forno de embutir com respiro: grade de ventilação no rodapé, vão atrás e aviso dos 10 cm livres no fundo
+
 ## 1.27.2
 - Muxarabi sobreposto: escolha qual camada fica na frente (horizontais ou verticais) e a espessura de cada camada (até 3 cm)
 - Ripas horizontais com largura e espaço próprios, diferentes das verticais
