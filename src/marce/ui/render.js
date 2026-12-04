@@ -52,7 +52,7 @@
     if (m.tex) {
       // textura real do fabricante: a imagem no tamanho real da chapa (cor por baixo, se a imagem faltar)
       var idT = 'tex-' + k + (horizontal ? '-h' : ''), tl = +m.texturaLargura || 1850;
-      if (!defs[idT]) defs[idT] = '<pattern id="' + idT + '" patternUnits="userSpaceOnUse" width="' + tl + '" height="' + tl + '"' + (horizontal ? ' patternTransform="rotate(90)"' : '') + '><rect width="' + tl + '" height="' + tl + '" fill="' + m.cor + '"/><image href="../texturas/catalogo/' + m.tex + '" width="' + tl + '" height="' + tl + '" preserveAspectRatio="none"/></pattern>';
+      if (!defs[idT]) defs[idT] = '<pattern id="' + idT + '" patternUnits="userSpaceOnUse" width="' + tl + '" height="' + tl + '"' + (horizontal ? ' patternTransform="rotate(90)"' : '') + '><rect width="' + tl + '" height="' + tl + '" fill="' + m.cor + '"/><image href="' + ((typeof window !== 'undefined' && window.MARCE_TEX_BASE) || '../texturas/catalogo/') + m.tex + '" width="' + tl + '" height="' + tl + '" preserveAspectRatio="none"/></pattern>';
       return 'url(#' + idT + ')';
     }
     if (!m.veio) return m.cor;

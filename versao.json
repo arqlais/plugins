@@ -1,12 +1,10 @@
 {
-  "versao": "1.33.0",
+  "versao": "1.34.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "5ae5bd8ca22ff00a9bbf5b40fb3160e89cc10cce3ac74c76fe69659f192f7c35",
+  "sha256": "4fd5c2c90329936ac0c4a91df533a7de68faa272a4c7b99fd578450b03bb576e",
   "notas": [
-    "Marmoraria no tampo: 16 pedras, borda (reta, meia-esquadria com saia, boleada, chanfrada), saia e rodabancada",
-    "Catálogo de cubas (embutir, sobrepor, dupla, gourmet, esculpida, louça, semiencaixe e de apoio) e de cooktops, com recorte na pedra",
-    "Furo de torneira na bancada (ou torneira de parede), lixeira de bancada, tomada retrátil, passa-fio e dispenser",
-    "Conferência acusa quando a cuba, o cooktop ou um acessório bate na marcenaria embaixo",
-    "Planta com os recortes numerados e a legenda de cada um"
+    "Caderno do ambiente direto no plugin: planta-chave com M01, M02…, legenda de mobiliário, elevação do conjunto com os acabamentos e as pranchas de cada módulo, numeradas em sequência",
+    "No caderno: clique em qualquer texto para editar, \"+ nota\" para escrever onde quiser, escolha a folha e quais módulos entram, e imprima ou salve em PDF",
+    "Editar fora do SketchUp: \"Salvar projeto para o site\" leva todos os móveis para o editor no navegador; \"Trazer projeto do site\" atualiza cada móvel no lugar"
   ]
 }

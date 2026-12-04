@@ -493,6 +493,15 @@
 
     var sel = est.paginas || {};
     paginas = paginas.filter(function (p) { return sel[p.s] !== false; });
+    if (est.soPaginas) {
+      // caderno do ambiente: devolve as páginas e quem desenha a folha (numeração do caderno inteiro)
+      var coresC = neutro ? '' : ';--t:' + (est.corPrincipal || '#3e4b57') + ';--ink:' + (est.corDestaque || '#a88a80') + ';--rose:' + (est.corDestaque2 || est.corDestaque || '#d6b3ab') + ';--tint:' + clarear(est.corDestaque || '#a88a80', 0.86);
+      return { paginas: paginas, k: k, areaW: areaW, areaH: areaH, folha: function (p, num, tot, nomeCarimbo) {
+        var nomeOrig = spec.nome; if (nomeCarimbo) spec.nome = nomeCarimbo;
+        var h = '<section class="folha" style="width:' + Wf + 'mm;height:' + Hf + 'mm;--k:' + k + coresC + '"><div class="moldura" style="left:' + n1(mE) + 'mm;top:' + n1(mO) + 'mm;right:' + n1(mO) + 'mm;bottom:' + n1(mO) + 'mm"><div class="area">' + p.c + '</div>' + carimbo(num, tot, p.e) + '</div></section>';
+        spec.nome = nomeOrig; return h;
+      } };
+    }
     var total = paginas.length;
     var cores = neutro ? '' : ';--t:' + (est.corPrincipal || '#3e4b57') + ';--ink:' + (est.corDestaque || '#a88a80') + ';--rose:' + (est.corDestaque2 || est.corDestaque || '#d6b3ab') + ';--tint:' + clarear(est.corDestaque || '#a88a80', 0.86);
     return paginas.map(function (p, i) {
@@ -730,5 +739,5 @@
       '<script>window.__MARCE__=' + json + ';MarceRelatorio.montar(window.__MARCE__);</script></body></html>';
   }
 
-  return { afastarTextos: afastarTextos, vigiar: vigiar, receberDados: receberDados, gerar: gerar, montar: montar, montarPranchas: montarPranchas, detalhe: detalhe, FOLHAS: FOLHAS };
+  return { afastarTextos: afastarTextos, vigiar: vigiar, receberDados: receberDados, gerar: gerar, montar: montar, montarPranchas: montarPranchas, detalhe: detalhe, FOLHAS: FOLHAS, CSS: CSS, dimFolha: dimFolha, mapaHtml: mapaHtml };
 });

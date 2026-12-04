@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.33.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.34.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -1167,6 +1167,13 @@
   }
 
   function abaRelatorio() {
+    var hc = '<div class="grupo"><h4>Caderno do ambiente</h4><p class="ajuda">Todos os móveis do ' + (emSketchUp ? 'arquivo' : 'projeto') + ' num caderno só: planta-chave com M01, M02…, legenda de mobiliário, elevação do conjunto e as pranchas de cada módulo. Clique em qualquer texto para editar.</p>' +
+      '<div class="linha-botoes"><button class="botao primario" data-act="caderno">Abrir caderno</button></div></div>' +
+      '<div class="grupo"><h4>Editar fora do SketchUp</h4><p class="ajuda">' + (emSketchUp ? 'Salve o projeto, abra no site da planê (useplane.com.br/mob/editor) e edite móveis e caderno de qualquer computador. Depois traga de volta: os móveis se atualizam no lugar.' : 'Você está no site: abra o projeto salvo pelo plugin, edite e salve. No SketchUp, use "Trazer projeto do site".') + '</p>' +
+      '<div class="linha-botoes">' + (emSketchUp ? '<button class="botao" data-act="projExportar">Salvar projeto para o site</button><button class="botao" data-act="projImportar">Trazer projeto do site</button>' : '<button class="botao" data-act="webAbrir">Abrir projeto</button><button class="botao" data-act="webSalvar">Salvar projeto</button>' + (st.web ? '<button class="botao" data-act="webMoveis">Móveis do projeto (' + st.web.moveis.length + ')</button>' : '')) + '</div></div>';
+    return hc + abaRelatorioBase();
+  }
+  function abaRelatorioBase() {
     var h = '<div class="grupo"><h4>Relatório executivo' + aj('relatorio') + '</h4><p class="ajuda amb">O relatório abre no navegador como um <b>editor de pranchas</b>: lá você escolhe folha, cores, cota, logotipo, dados do escritório e do projeto e quais pranchas entram. Fica salvo no navegador e não pesa no SketchUp.</p><p class="ajuda">A prancha aberta acompanha o móvel: ao atualizar o móvel, ela se redesenha sozinha (ou use <b>Atualizar prancha</b>).</p>';
     h += '<div class="linha-botoes"><button class="botao" data-act="relatorio">Abrir editor de pranchas</button><button class="botao" data-act="atualizarPrancha">Atualizar prancha</button>' + (st.prancha ? '<button class="botao" data-act="abrirPrancha">Abrir prancha salva</button>' : '') + '<button class="botao" data-act="csv">Exportar lista de peças (CSV)</button></div></div>';
     h += '<div class="grupo"><h4>Código do móvel</h4><div class="campo"><label>Código na planta de marcenaria</label><input type="text" data-path="codigo" value="' + esc(st.spec.codigo || 'M01') + '" placeholder="M01" maxlength="8" style="max-width:90px"></div><p class="ajuda">Cada móvel novo recebe o próximo código livre (M01, M02...). Ele aparece no selo da isométrica, no topo das pranchas e na planta de marcenaria.</p></div>';
@@ -1351,6 +1358,12 @@
         s.colunas.forEach(function (cc) { cc.largura = null; }); // redistribui a largura
         break;
       }
+      case 'caderno': abrirCaderno(); return;
+      case 'projExportar': enviar('exportarProjeto', { id: st.idMovel || null, spec: st.spec }); return;
+      case 'projImportar': enviar('importarProjeto', {}); return;
+      case 'webAbrir': webAbrir(); return;
+      case 'webSalvar': webSalvar(); return;
+      case 'webMoveis': webGuardar(); abrirInicio(null, webListaMoveis()); return;
       case 'acAdd': s.pedra.acessorios = (s.pedra.acessorios || []).concat([{ tipo: p[1], x: Math.round(s.L / 2) }]); break;
       case 'acDel': s.pedra.acessorios.splice(+p[1], 1); break;
       case 'rtRecuado': s.rodaTeto = Object.assign(s.rodaTeto || {}, { ativo: true, altura: 150, recuo: 100 }); break;
@@ -1619,6 +1632,7 @@
       modelo: { pecas: M.pecas, conjuntos: M.conjuntos, dims: M.dims, resumo: M.resumo },
       lista: E.listaDePecas(M.pecas, M.spec.materiais)
     };
+    if (!emSketchUp && st.web) { webGuardar(); toast('Móvel guardado no projeto · lembre de "Salvar projeto"'); return; }
     if (!enviar('gerar', dados)) {
       toast('Prévia no navegador: no SketchUp este botão cria o móvel no modelo');
       if (st.relatorioJunto) abrirRelatorio(null);
@@ -1760,6 +1774,64 @@
     });
   }
 
+  // ---------------------------------------------------------------- caderno do ambiente (tela cheia dentro do plugin)
+  function abrirCaderno(dadosRuby) {
+    if (emSketchUp && !dadosRuby) { toast('Montando o caderno com todos os móveis do arquivo…'); enviar('pedirCaderno', {}); return; }
+    var moveis = dadosRuby ? (dadosRuby.moveis || []) : (st.web ? st.web.moveis : []);
+    moveis = moveis.slice();
+    // o móvel aberto entra com o que está na tela (mesmo antes de gerar)
+    var achou = false;
+    moveis = moveis.map(function (m) { if (st.idMovel && m.id === st.idMovel) { achou = true; return Object.assign({}, m, { spec: st.spec }); } return m; });
+    if (!achou && !(st.web && st.web.atual >= 0)) moveis.push({ id: 'atual', spec: st.spec });
+    if (st.web && st.web.atual >= 0) moveis[st.web.atual] = Object.assign({}, moveis[st.web.atual], { spec: st.spec });
+    var cad = (dadosRuby && dadosRuby.caderno) || (st.web && st.web.caderno) || {};
+    var tela = document.getElementById('caderno-tela');
+    if (!tela) { tela = document.createElement('div'); tela.id = 'caderno-tela'; document.body.appendChild(tela); }
+    document.body.classList.add('com-caderno');
+    MarceCaderno.montar({ moveis: moveis, projeto: st.projeto || {}, escritorio: (st.padroes && st.padroes.escritorio) || {}, mapa: dadosRuby && dadosRuby.mapa, edicoes: cad.edicoes, notas: cad.notas, prancha: cad.prancha, arquivo: st.arquivo },
+      { alvo: tela, fechar: function () { document.body.classList.remove('com-caderno', 'editando', 'notando'); tela.innerHTML = ''; },
+        aoSalvar: function (c) { if (st.web) st.web.caderno = c; else enviar('salvarCaderno', c); } });
+  }
+
+  // ---------------------------------------------------------------- site: projeto salvo pelo plugin, editado sem o SketchUp
+  function webListaMoveis() {
+    return (st.web ? st.web.moveis : []).map(function (m, k) { var s = m.spec || {}; return { id: 'w' + k, codigo: s.codigo || '', nome: s.nome || 'Móvel', tipo: s.tipo, L: s.L, D: s.D, H: s.H }; });
+  }
+  function webGuardar() { if (st.web && st.web.atual >= 0 && st.web.moveis[st.web.atual]) st.web.moveis[st.web.atual].spec = JSON.parse(JSON.stringify(st.spec)); }
+  function webAbrir() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var pac = JSON.parse(rd.result);
+          if (pac.marce !== 'projeto' || !Array.isArray(pac.moveis)) throw new Error('formato');
+          st.web = { moveis: pac.moveis, caderno: pac.caderno || {}, arquivo: pac.arquivo || f.name, versao: pac.versao, atual: -1 };
+          st.projeto = pac.projeto || {}; st.arquivo = pac.arquivo || f.name;
+          toast('Projeto com ' + pac.moveis.length + ' móvel(is)');
+          abrirInicio(null, webListaMoveis());
+        } catch (e) { toast('Esse arquivo não é um projeto da planê.mob'); }
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  function webSalvar() {
+    if (!st.web) st.web = { moveis: [{ id: null, spec: st.spec }], caderno: {}, atual: 0, arquivo: 'projeto' };
+    webGuardar();
+    var pac = { marce: 'projeto', versao: st.versao, arquivo: st.web.arquivo, projeto: st.projeto || {}, moveis: st.web.moveis, caderno: st.web.caderno || {} };
+    baixar(String(st.web.arquivo || 'projeto').replace(/\.skp$|\.planemob\.json$|\.json$/i, '') + '.planemob.json', JSON.stringify(pac, null, 2), 'application/json');
+    toast('Projeto salvo · no SketchUp use "Trazer projeto do site"');
+  }
+  function webEditar(k) {
+    webGuardar();
+    var m = st.web.moveis[k]; if (!m) return;
+    st.web.atual = k;
+    window.App.receber({ tipo: 'init', modo: 'editar', versao: st.versao, spec: m.spec, projeto: st.projeto, web: true });
+    toast('Editando ' + ((m.spec || {}).codigo || '') + ' ' + ((m.spec || {}).nome || ''));
+  }
+
   // Tela de início: 1) qual ambiente  2) qual móvel. Fecha e abre o móvel escolhido já do ambiente certo.
   function abrirInicio(sugerido, moveis) {
     var velho = document.querySelector('.modal-fundo.inicio'); if (velho) velho.remove();
@@ -1796,6 +1868,7 @@
         });
         h += '</div>';
         if (moveis.length) h += '<div class="botoes-m"><button class="botao" data-inicio-moveis>voltar aos meus móveis</button></div>';
+        else if (!emSketchUp) h += '<div class="botoes-m"><button class="botao primario" data-inicio-web>abrir projeto salvo pelo plugin</button></div>';
       } else {
         var cm = E.COMODOS[comodo];
         h += '<h2>qual <em>móvel</em> na ' + esc(cm.label.toLowerCase()) + '?</h2><p class="sub-m">Depois dá para mudar tudo: medidas, colunas, portas, gavetas e cores.</p><div class="inicio-grade">';
@@ -1823,8 +1896,10 @@
         else toast('O relatório de vários móveis funciona dentro do SketchUp');
         return;
       }
+      if (ev.target.closest('[data-inicio-web]')) { fundo.remove(); webAbrir(); return; }
       if (ev.target.closest('[data-movel-novo]')) { passo = 1; desenhar(); return; }
       if (ev.target.closest('[data-inicio-moveis]')) { passo = 0; desenhar(); return; }
+      if (ed && st.web && /^w\d+$/.test(ed.getAttribute('data-movel-ed'))) { webEditar(+ed.getAttribute('data-movel-ed').slice(1)); fundo.remove(); return; }
       if (ed) {
         if (enviar('editarMovel', { id: +ed.getAttribute('data-movel-ed') })) { toast('Abrindo o móvel…'); fundo.remove(); }
         else toast('Abrir um móvel do arquivo funciona dentro do SketchUp');
@@ -1869,6 +1944,7 @@
       switch (msg.tipo) {
         case 'init': {
           st.modo = msg.modo || 'novo';
+          st.idMovel = msg.id || null;
           st.padroes = msg.padroes || null;
           st.projeto = msg.projeto || st.projeto || {};
           st.arquivo = msg.arquivo || st.arquivo || '';
@@ -1945,8 +2021,24 @@
         case 'fotos':
           abrirRelatorio(msg.imagens || null);
           break;
+        case 'caderno': abrirCaderno(msg); break;
+        case 'importarProjeto': {
+          // o site editou os specs: calcula cada móvel aqui e manda regerar todos de uma vez
+          var itens = [], ruins = [];
+          (msg.moveis || []).forEach(function (m) {
+            try {
+              var spN = E.normalizar(m.spec), MN = E.calcular(spN);
+              if (!MN.ok) { ruins.push(spN.codigo || spN.nome); return; }
+              itens.push({ id: m.id, spec: spN, modelo: { pecas: MN.pecas, conjuntos: MN.conjuntos, dims: MN.dims, resumo: MN.resumo }, lista: E.listaDePecas(MN.pecas, MN.spec.materiais) });
+            } catch (e) { ruins.push((m.spec || {}).nome || '?'); }
+          });
+          if (ruins.length) toast('Com erro, não atualizados: ' + ruins.join(', '));
+          if (itens.length) { toast('Atualizando ' + itens.length + ' móvel(is)…'); enviar('gerarLote', { itens: itens, caderno: msg.caderno, projeto: msg.projeto }); }
+          break;
+        }
         case 'gerado':
           st.gerando = false;
+          if (msg.id) st.idMovel = msg.id;
           if (msg.ok) {
             st.modo = 'editar';
             atualizar();
@@ -1978,6 +2070,8 @@
     spec.cuba.ativa = true; spec.cuba.centro = 900; spec.cuba.largura = 500; spec.cuba.origem = 'modelo';
     spec.colunas = E.autoColunas(spec);
     window.App.receber({ tipo: 'init', modo: 'novo', spec: aplicarPadroes(spec, padroes), padroes: padroes });
+    // no site: começa pela tela de início (abrir o projeto do plugin ou criar um móvel)
+    if (window.MARCE_SITE && !window.__semInicio) abrirInicio(null, []);
   }
 
   if (emSketchUp) window.sketchup.pronto('{}');

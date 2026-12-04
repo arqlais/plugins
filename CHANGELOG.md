@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.34.0
+- Caderno do ambiente direto no plugin: planta-chave com M01, M02…, legenda de mobiliário, elevação do conjunto com os acabamentos e as pranchas de cada módulo, numeradas em sequência
+- No caderno: clique em qualquer texto para editar, "+ nota" para escrever onde quiser, escolha a folha e quais módulos entram, e imprima ou salve em PDF
+- Editar fora do SketchUp: "Salvar projeto para o site" leva todos os móveis para o editor no navegador; "Trazer projeto do site" atualiza cada móvel no lugar
+
 ## 1.33.0
 - Marmoraria no tampo: 16 pedras, borda (reta, meia-esquadria com saia, boleada, chanfrada), saia e rodabancada
 - Catálogo de cubas (embutir, sobrepor, dupla, gourmet, esculpida, louça, semiencaixe e de apoio) e de cooktops, com recorte na pedra

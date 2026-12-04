@@ -750,3 +750,15 @@ test('marmoraria: recortes na pedra, legenda e conflito com a marcenaria', () =>
   const g = E.specPadrao('balcao'); g.pedra.ativa = true; g.cuba.ativa = true; g.cuba.centro = 900; g.cuba.modelo = 'gourmet70'; g.colunas = E.autoColunas(g);
   assert.ok(E.calcular(E.normalizar(g)).avisos.some((a) => a.nivel === 'erro' && /Marmoraria/.test(a.msg)), 'cuba grande bate na marcenaria');
 });
+
+test('caderno do ambiente: posições, planta-chave e elevação de todos os móveis', () => {
+  const C = require('../src/marce/ui/caderno.js');
+  const ms = [['balcao', 'M01'], ['aereo', 'M02'], ['torre', 'M03']].map(([t, c]) => { const s = E.specPadrao(t); s.codigo = c; return { id: c, spec: s }; });
+  const lista = C.montarModelos({ moveis: ms });
+  assert.strictEqual(lista.length, 3);
+  assert.ok(lista.every((it) => it.pos && isFinite(it.pos.x) && it.M.pecas.length));
+  assert.ok(lista.find((it) => it.spec.tipo === 'aereo').pos.z >= 1400, 'aéreo no alto');
+  assert.ok(lista.find((it) => it.spec.tipo === 'torre').pos.x >= 2400, 'torre depois do balcão');
+  const pl = C.plantaChave(lista, 200, 120, '#a88a80'), el = C.elevacao(lista, 300, 150, '#a88a80', '#c0392b');
+  ['M01', 'M02', 'M03'].forEach((c) => { assert.ok(pl.includes('>' + c + '<'), 'planta com ' + c); assert.ok(el.includes('>' + c + '<'), 'elevação com ' + c); });
+});

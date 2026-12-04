@@ -38,6 +38,36 @@ module ArqLais
         []
       end
 
+      def moveis_para_caderno(model)
+        Util.moveis_do_modelo(model).map do |g|
+          spec = Util.ler_json(g.get_attribute(DICT, 'spec') || '{}') || {}
+          b = g.bounds
+          { 'id' => g.persistent_id, 'spec' => spec,
+            'pos' => { 'x' => b.min.x.to_mm.round, 'y' => b.min.y.to_mm.round, 'z' => b.min.z.to_mm.round,
+                       'dx' => b.width.to_mm.round, 'dy' => b.height.to_mm.round, 'dz' => b.depth.to_mm.round } }
+        end
+      rescue StandardError => e
+        puts "planê.mob: caderno: #{e.message}"
+        []
+      end
+
+      # planta vista de cima com as posições (a câmera volta para onde estava)
+      def mapa_seguro(model)
+        view = model.active_view
+        cam = view.camera
+        salva = [cam.eye, cam.target, cam.up, cam.perspective?, (cam.perspective? ? cam.fov : nil), (cam.perspective? ? nil : cam.height)]
+        Exportar.capturar_mapa(model, view, nil)
+      rescue StandardError
+        nil
+      ensure
+        if view && salva
+          novo = Sketchup::Camera.new(salva[0], salva[1], salva[2], salva[3])
+          novo.fov = salva[4] if salva[4]
+          novo.height = salva[5] if salva[5]
+          view.camera = novo
+        end
+      end
+
       def movel_por_id(model, id)
         Util.moveis_do_modelo(model).find { |g| g.persistent_id == id.to_i }
       end
@@ -59,7 +89,7 @@ module ArqLais
 
       def abrir_edicao(grupo, relatorio: false, lote: nil)
         spec = Util.ler_json(grupo.get_attribute(DICT, 'spec'))
-        msg = { 'tipo' => 'init', 'modo' => 'editar', 'versao' => VERSAO, 'spec' => spec, 'padroes' => Exportar.ler_padroes }
+        msg = { 'tipo' => 'init', 'modo' => 'editar', 'versao' => VERSAO, 'spec' => spec, 'padroes' => Exportar.ler_padroes, 'id' => grupo.persistent_id }
         rel = grupo.get_attribute(DICT, 'relatorio').to_s
         msg['prancha'] = rel if !rel.empty? && File.exist?(rel)
         if relatorio
@@ -131,7 +161,7 @@ module ArqLais
             # móvel com relatório já salvo: a prancha aberta no navegador se atualiza sozinha
             prancha = !dados['relatorio'] && Exportar.atualizar_prancha(model, grupo)
             txt += ' · prancha atualizada' if prancha
-            enviar('tipo' => 'gerado', 'ok' => true, 'msg' => txt, 'relatorio' => dados['relatorio'] ? true : false, 'imagens' => imagens)
+            enviar('tipo' => 'gerado', 'ok' => true, 'msg' => txt, 'relatorio' => dados['relatorio'] ? true : false, 'imagens' => imagens, 'id' => grupo.persistent_id)
           rescue StandardError => e
             puts "planê.mob: #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
             enviar('tipo' => 'gerado', 'ok' => false, 'msg' => "Não foi possível gerar: #{e.message}")
@@ -173,6 +203,73 @@ module ArqLais
             @lote = nil
             enviar('tipo' => 'aviso', 'msg' => "Não foi possível salvar o relatório: #{e.message}")
           end
+        end
+
+        # ---------------- caderno do ambiente (todos os móveis do arquivo) e projeto para editar fora do SketchUp
+        d.add_action_callback('pedirCaderno') do |_c, _j|
+          model = Sketchup.active_model
+          enviar('tipo' => 'caderno', 'moveis' => moveis_para_caderno(model), 'mapa' => mapa_seguro(model), 'caderno' => Util.ler_json(model.get_attribute(DICT, 'caderno') || '{}'))
+        end
+
+        d.add_action_callback('salvarCaderno') do |_c, j|
+          model = Sketchup.active_model
+          model.set_attribute(DICT, 'caderno', j.to_s) if j.to_s.length < 2_000_000
+        end
+
+        d.add_action_callback('exportarProjeto') do |_c, j|
+          dados = Util.ler_json(j) || {}
+          model = Sketchup.active_model
+          nome = File.basename(model.path.to_s, '.skp')
+          nome = 'projeto' if nome.empty?
+          caminho = UI.savepanel('Salvar projeto para editar no site', '', "#{nome}.planemob.json")
+          if caminho
+            caminho += '.json' unless caminho =~ /\.json\z/i
+            pacote = { 'marce' => 'projeto', 'versao' => VERSAO, 'arquivo' => File.basename(model.path.to_s), 'projeto' => ler_projeto(model),
+                       'moveis' => moveis_para_caderno(model).map { |m| m.reject { |k, _| k == 'pos' }.merge('pos' => m['pos']) },
+                       'caderno' => Util.ler_json(model.get_attribute(DICT, 'caderno') || '{}') }
+            pacote['moveis'].each { |m| m['spec'] = dados['spec'] if dados['id'] && m['id'] == dados['id'] && dados['spec'] }
+            File.open(caminho, 'wb') { |f| f.write(JSON.pretty_generate(pacote)) }
+            enviar('tipo' => 'aviso', 'msg' => "Projeto salvo com #{pacote['moveis'].length} móvel(is). Abra no site para editar sem o SketchUp.")
+          end
+        end
+
+        d.add_action_callback('importarProjeto') do |_c, _j|
+          caminho = UI.openpanel('Abrir projeto editado no site', '', 'Projeto planê.mob|*.json||')
+          if caminho
+            pacote = Util.ler_json(File.read(caminho, encoding: 'UTF-8')) || {}
+            if pacote['marce'] == 'projeto' && pacote['moveis'].is_a?(Array)
+              enviar('tipo' => 'importarProjeto', 'moveis' => pacote['moveis'], 'caderno' => pacote['caderno'], 'projeto' => pacote['projeto'])
+            else
+              enviar('tipo' => 'aviso', 'msg' => 'Esse arquivo não é um projeto da planê.mob.')
+            end
+          end
+        end
+
+        # regera vários móveis de uma vez (vindos do site), cada um no seu lugar
+        d.add_action_callback('gerarLote') do |_c, j|
+          dados = Util.ler_json(j) || {}
+          model = Sketchup.active_model
+          feitos = 0
+          faltam = []
+          model.start_operation('planê.mob: atualizar móveis do site', true)
+          begin
+            (dados['itens'] || []).each do |it|
+              g = movel_por_id(model, it['id'])
+              unless g
+                faltam << (it.dig('spec', 'nome') || 'móvel').to_s
+                next
+              end
+              Construtor.gerar(model, it, { grupo: g }, operacao: false)
+              feitos += 1
+            end
+            model.set_attribute(DICT, 'caderno', dados['caderno'].to_json) if dados['caderno'].is_a?(Hash)
+            model.set_attribute(DICT, 'projeto', dados['projeto'].to_json) if dados['projeto'].is_a?(Hash)
+            model.commit_operation
+          rescue StandardError => e
+            model.abort_operation
+            puts "planê.mob: atualizar do site: #{e.message}"
+          end
+          enviar('tipo' => 'aviso', 'msg' => "#{feitos} móvel(is) atualizado(s) com o que foi editado no site" + (faltam.empty? ? '' : " · não encontrados neste arquivo: #{faltam.join(', ')}"))
         end
 
         # ---------------- móveis do arquivo (tela de início)
