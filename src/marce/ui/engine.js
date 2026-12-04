@@ -235,6 +235,40 @@
     });
   }
 
+  // ---------------- marmoraria: pedras, cubas, cooktops (medidas usuais de mercado; confira o manual do modelo)
+  var PEDRAS = {
+    'branco-prime': { nome: 'Quartzo Branco Prime', cor: '#efeeea' }, 'branco-paraná': { nome: 'Granito Branco Paraná', cor: '#d9d4cb' },
+    'branco-itaunas': { nome: 'Granito Branco Itaúnas', cor: '#e4e1da' }, 'cinza-andorinha': { nome: 'Granito Cinza Andorinha', cor: '#a7a6a2' },
+    'cinza-corumba': { nome: 'Granito Cinza Corumbá', cor: '#8e8d89' }, 'preto-sao-gabriel': { nome: 'Granito Preto São Gabriel', cor: '#2a2a2b' },
+    'preto-absoluto': { nome: 'Granito Preto Absoluto', cor: '#1d1d1e' }, 'verde-ubatuba': { nome: 'Granito Verde Ubatuba', cor: '#2f3a33' },
+    'marrom-cafe': { nome: 'Granito Marrom Café Imperial', cor: '#4a3426' }, 'carrara': { nome: 'Mármore Carrara', cor: '#ecebe8' },
+    'travertino': { nome: 'Mármore Travertino', cor: '#d8c7aa' }, 'quartzo-cinza': { nome: 'Quartzo Cinza Concreto', cor: '#9a9894' },
+    'quartzo-preto': { nome: 'Quartzo Preto Stellar', cor: '#26262a' }, 'nanoglass': { nome: 'Nanoglass Branco', cor: '#f6f6f4' },
+    'porcelanato': { nome: 'Porcelanato (lâmina)', cor: '#e2dfd8' }, 'silestone': { nome: 'Quartzo Calacatta', cor: '#f1efea' }
+  };
+  var BORDAS_PEDRA = { reta: 'Reta simples', meia: 'Meia-esquadria com saia', boleada: 'Boleada', chanfro: 'Chanfrada' };
+  var CUBAS = {
+    inox40: { nome: 'Cuba inox de embutir 40 × 34', tipo: 'embutir', largura: 400, profundidade: 340, altura: 170 },
+    inox50: { nome: 'Cuba inox de embutir 50 × 40', tipo: 'embutir', largura: 500, profundidade: 400, altura: 200 },
+    inox56: { nome: 'Cuba inox de embutir 56 × 34', tipo: 'embutir', largura: 560, profundidade: 340, altura: 170 },
+    gourmet70: { nome: 'Cuba gourmet inox 70 × 45', tipo: 'embutir', largura: 700, profundidade: 450, altura: 220 },
+    dupla80: { nome: 'Cuba dupla inox 80 × 43', tipo: 'embutir', largura: 800, profundidade: 430, altura: 180 },
+    sobrepor80: { nome: 'Cuba de sobrepor inox 80 × 50 (com escorredor)', tipo: 'sobrepor', largura: 800, profundidade: 500, altura: 140 },
+    esculpida: { nome: 'Cuba esculpida na pedra 60 × 40', tipo: 'esculpida', largura: 600, profundidade: 400, altura: 120 },
+    loucaEmbutir: { nome: 'Cuba de louça de embutir oval 48 × 36', tipo: 'embutir', largura: 480, profundidade: 360, altura: 180 },
+    loucaSemi: { nome: 'Cuba de louça semiencaixe 55 × 45', tipo: 'semiencaixe', largura: 550, profundidade: 450, altura: 180 },
+    apoioRedonda: { nome: 'Cuba de apoio redonda Ø 40', tipo: 'apoio', largura: 400, profundidade: 400, altura: 140 },
+    apoioRet: { nome: 'Cuba de apoio retangular 50 × 37', tipo: 'apoio', largura: 500, profundidade: 370, altura: 130 }
+  };
+  var COOKTOPS = {
+    c2: { nome: 'Cooktop 2 bocas (recorte 27 × 47)', larguraRec: 270, profRec: 470, altura: 60 },
+    c4: { nome: 'Cooktop 4 bocas (recorte 56 × 49)', larguraRec: 560, profRec: 490, altura: 70 },
+    c5: { nome: 'Cooktop 5 bocas (recorte 72 × 49)', larguraRec: 720, profRec: 490, altura: 70 },
+    ind4: { nome: 'Cooktop de indução 4 zonas (recorte 56 × 49)', larguraRec: 560, profRec: 490, altura: 60 }
+  };
+  var ACESSORIOS_BANCADA = { lixeira: { nome: 'Lixeira embutida na bancada Ø 25', d: 250, prof: 350 }, tomada: { nome: 'Tomada de bancada (torre retrátil) Ø 60', d: 60, prof: 230 }, passafio: { nome: 'Passa-fio Ø 60', d: 60, prof: 40 }, dispenser: { nome: 'Dispenser de detergente Ø 35', d: 35, prof: 150 } };
+  function circulo(cx, cy, r, n) { var pts = []; for (var q = 0; q < (n || 24); q++) { var a = 2 * Math.PI * q / (n || 24); pts.push([Math.round((cx + Math.cos(a) * r) * 10) / 10, Math.round((cy + Math.sin(a) * r) * 10) / 10]); } return pts; }
+
   var COMPOSICOES = {
     estante_balcao: 'Estante + balcão',
     portas_nichos: 'Portas + nichos',
@@ -403,9 +437,9 @@
       divisorias: 'par',      // cada | par | nenhuma (padrão: portas em par, divisória a cada par)
       gavetas: { corredica: 'telescopica' },
       prateleiras: { recuo: 20, folga: 1 },
-      pedra: { ativa: false, espessura: 20, avancoFrente: 20, avancoLados: 0, cantos: false, raio: 50 },
+      pedra: { ativa: false, espessura: 20, avancoFrente: 20, avancoLados: 0, cantos: false, raio: 50, material: 'branco-prime', borda: 'reta', saia: 40, rodabancada: 100, torneira: 'bancada', cooktop: { ativo: false, modelo: 'c4', centro: 0 }, acessorios: [] },
       cantos: { ativo: false, raio: 50 },
-      cuba: { ativa: false, centro: Math.round(t.L / 2), largura: 500, profundidade: 400, origem: 'manual', fundo: 'sem', furo: 100, alturaFuro: 500 },
+      cuba: { ativa: false, centro: Math.round(t.L / 2), largura: 500, profundidade: 400, origem: 'manual', fundo: 'sem', furo: 100, alturaFuro: 500, modelo: 'inox50', altura: 200, tipo: 'embutir' },
       chapa: { comprimento: 2750, largura: 1850, refilo: 10, serra: 4 },
       emendaAuto: true,
       caixaInternaBranca: true,   // interior (divisórias, prateleiras, base, travessas) em Branco TX; só as laterais aparentes no padrão
@@ -841,6 +875,7 @@
     var nC = spec.colunas.length;
 
     // cuba
+    if (spec.cuba && CUBAS[spec.cuba.modelo]) { spec.cuba.largura = CUBAS[spec.cuba.modelo].largura; spec.cuba.profundidade = CUBAS[spec.cuba.modelo].profundidade; }
     var cubaAtiva = spec.cuba.ativa && (tipo === 'balcao' || tipo === 'gabinete' || tipo === 'personalizado');
     var cuba0 = spec.cuba.centro - spec.cuba.largura / 2, cuba1 = spec.cuba.centro + spec.cuba.largura / 2;
     var cubaCols = [];
@@ -2477,9 +2512,78 @@
       var p = spec.pedra;
       var yp0 = frenteY0 - p.avancoFrente;
       var rP = p.cantos ? clamp(+p.raio || 50, 5, 300) : (cantosArred ? raioC + (p.avancoFrente || 0) : 0);
-      fab.objeto({ nome: 'Pedra / bancada', grupo: 'pedra', mat: 'pedra', x: -p.avancoLados, y: yp0, z: H, dx: L + 2 * p.avancoLados, dy: D - yp0, dz: p.espessura,
-        forma: rP ? { plano: 'xy', pts: retanguloArredondado(L + 2 * p.avancoLados, D - yp0, rP) } : null,
-        obs: (cubaAtiva ? 'Com recorte para cuba' : '') + (rP ? (cubaAtiva ? ' · ' : '') + 'cantos frontais arredondados R' + Math.round(rP / 10) + ' cm' : '') });
+      var pedraInfo = PEDRAS[p.material] || PEDRAS['branco-prime'];
+      spec.materiais.pedraSel = { nome: pedraInfo.nome, cor: pedraInfo.cor, veio: false };
+      var xP0 = -p.avancoLados, wP = L + 2 * p.avancoLados, dP = D - yp0, eP = p.espessura;
+      // recortes (cuba, cooktop, torneira e acessórios), em coordenadas da pedra (x, y a partir do canto)
+      var recP = [], legP = [], nLeg = 0;
+      function leg(txt) { nLeg++; legP.push(nLeg + ' · ' + txt); return nLeg; }
+      function bateEmbaixo(nome, x0b, x1b, y0b, y1b, prof) {
+        // o que está sob a bancada no volume ocupado pelo aparelho (gavetas, travessas, divisórias...)
+        var zb = H - prof;
+        return fab.lista.filter(function (q) {
+          if (/^Cuba|^Torneira|^Cooktop/.test(q.nome)) return false;
+          if (q.grupo === 'pedra' || q.grupo === 'frente' || q.grupo === 'fundo' || q.grupo === 'rodape' || q.grupo === 'led') return false;
+          return q.x < x1b - 1 && q.x + q.dx > x0b + 1 && q.y < y1b - 1 && q.y + q.dy > y0b + 1 && q.z + q.dz > zb + 1 && q.z < H - 1;
+        });
+      }
+      function avisarBate(nome, lista, prof) {
+        // travessas sempre se recortam; divisória e lateral aceitam recorte raso (até 8 cm); o resto é conflito de verdade
+        lista = lista.filter(function (q) {
+          var recorta = /^Travessa/.test(q.nome) || (/^Divis|^Lateral (esq|dir)/.test(q.nome) && (prof || 999) <= 80) || /cuba/i.test(q.obs || '') && /^Divis/.test(q.nome) && (prof || 999) <= 250;
+          if (recorta && (q.obs || '').indexOf('recorte p/ ' + nome.split(' ')[1]) < 0) q.obs = (q.obs ? q.obs + ' · ' : '') + 'recorte p/ ' + nome.split(' (')[0].replace(/^(a|o) /, '');
+          return !recorta;
+        });
+        if (!lista.length) return;
+        var nomes = []; lista.forEach(function (q) { var n0 = q.nome.replace(/ \d+$/, ''); if (nomes.indexOf(n0) < 0) nomes.push(n0); });
+        erro('Marmoraria: ' + nome + ' bate em ' + nomes.slice(0, 4).join(', ').toLowerCase() + ' embaixo. Por quê: o aparelho desce sob a pedra e ocupa esse espaço; mude a posição, troque o modelo ou ajuste a marcenaria (ex.: sem gaveta embaixo).');
+      }
+      var cubaM = null;
+      if (cubaAtiva) {
+        var cb = CUBAS[spec.cuba.modelo] || null;
+        var cw3 = cb ? cb.largura : spec.cuba.largura, cd3 = cb ? cb.profundidade : spec.cuba.profundidade, ch3 = cb ? cb.altura : (+spec.cuba.altura || 200), tipoCb = cb ? cb.tipo : (spec.cuba.tipo || 'embutir');
+        var ycb = yp0 + Math.max(60, (dP - cd3) / 2 - 20), xcb = spec.cuba.centro - cw3 / 2;
+        cubaM = { x0: xcb, x1: xcb + cw3, y0: ycb, y1: ycb + cd3 };
+        if (tipoCb === 'apoio') recP.push({ tipo: 'valvula', pts: circulo(spec.cuba.centro - xP0, ycb + cd3 / 2 - yp0, 25) });
+        else recP.push({ tipo: 'cuba', pts: tipoCb === 'semiencaixe' ? [[xcb - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 - yp0], [xcb - xP0, ycb + cd3 - yp0]] : retanguloArredondado(cw3, cd3, 30).map(function (q) { return [Math.round((xcb - xP0 + q[0]) * 10) / 10, Math.round((ycb - yp0 + q[1]) * 10) / 10]; }) });
+        var nC1 = leg((cb ? cb.nome : 'Cuba ' + Math.round(cw3 / 10) + ' × ' + Math.round(cd3 / 10)) + (tipoCb === 'apoio' ? ' (sobre a pedra; furo da válvula Ø 50)' : ' · recorte ' + cw3 + ' × ' + cd3 + ' mm'));
+        if (tipoCb === 'apoio') fab.objeto({ nome: 'Cuba de apoio', grupo: 'ferragem', mat: 'louca', x: xcb, y: ycb, z: H + eP, dx: cw3, dy: cd3, dz: ch3, obs: cb ? cb.nome : '' });
+        else if (tipoCb !== 'esculpida') fab.objeto({ nome: 'Cuba', grupo: 'ferragem', mat: tipoCb === 'embutir' && /louça/i.test(cb ? cb.nome : '') ? 'louca' : 'metal', x: xcb + 5, y: ycb + 5, z: H - ch3, dx: cw3 - 10, dy: cd3 - 10, dz: ch3, obs: (cb ? cb.nome : 'Cuba') + ' · item ' + nC1 });
+        else fab.objeto({ nome: 'Cuba esculpida (pedra)', grupo: 'pedra', mat: 'pedraSel', x: xcb, y: ycb, z: H - ch3, dx: cw3, dy: cd3, dz: ch3 - 1, obs: 'esculpida com caimento para a válvula oculta' });
+        if (tipoCb !== 'apoio') avisarBate('a cuba (' + Math.round(ch3 / 10) + ' cm de fundo)', bateEmbaixo('cuba', xcb, xcb + cw3, ycb, ycb + cd3, ch3 + 20), ch3 + 20);
+        // torneira: na bancada (furo atrás da cuba) ou na parede
+        var yTor = Math.min(yp0 + dP - 50, ycb + cd3 + 45);
+        if (p.torneira !== 'parede') { recP.push({ tipo: 'torneira', pts: circulo(spec.cuba.centro - xP0, yTor - yp0, 17.5, 16) }); leg('Furo de torneira Ø 35'); fab.objeto({ nome: 'Torneira (bica alta)', grupo: 'ferragem', mat: 'metal', x: spec.cuba.centro - 20, y: yTor - 20, z: H + eP, dx: 40, dy: 40, dz: 300 }); }
+        else leg('Torneira de parede (ponto de água a ~' + Math.round((H + eP + 300) / 10) + ' cm do piso)');
+      }
+      var ck = p.cooktop && p.cooktop.ativo ? (COOKTOPS[p.cooktop.modelo] || COOKTOPS.c4) : null;
+      if (ck) {
+        var ccx = +p.cooktop.centro > 0 ? +p.cooktop.centro : (cubaM ? (spec.cuba.centro < L / 2 ? L - 450 : 450) : L / 2);
+        var ycR = yp0 + Math.max(60, (dP - ck.profRec) / 2);
+        recP.push({ tipo: 'cooktop', pts: [[ccx - ck.larguraRec / 2 - xP0, ycR - yp0], [ccx + ck.larguraRec / 2 - xP0, ycR - yp0], [ccx + ck.larguraRec / 2 - xP0, ycR + ck.profRec - yp0], [ccx - ck.larguraRec / 2 - xP0, ycR + ck.profRec - yp0]] });
+        leg(ck.nome);
+        fab.objeto({ nome: 'Cooktop', grupo: 'ferragem', mat: 'vidro', x: ccx - ck.larguraRec / 2 - 30, y: ycR - 30, z: H + eP, dx: ck.larguraRec + 60, dy: ck.profRec + 60, dz: 6, obs: ck.nome });
+        if (cubaM && ccx + ck.larguraRec / 2 > cubaM.x0 - 300 && ccx - ck.larguraRec / 2 < cubaM.x1 + 300) aviso('Marmoraria: cooktop a menos de 30 cm da cuba. Por quê: respingo de água no fogo e falta de área de apoio; afaste os dois.');
+        avisarBate('o cooktop (' + Math.round(ck.altura / 10) + ' cm sob o tampo)', bateEmbaixo('cooktop', ccx - ck.larguraRec / 2, ccx + ck.larguraRec / 2, ycR, ycR + ck.profRec, ck.altura + 10), ck.altura + 10);
+      }
+      (Array.isArray(p.acessorios) ? p.acessorios : []).forEach(function (ac) {
+        var A = ACESSORIOS_BANCADA[ac && ac.tipo]; if (!A) return;
+        var axc = isNum(+ac.x) && +ac.x > 0 ? +ac.x : L / 2, ayc = yp0 + Math.min(dP - A.d / 2 - 40, Math.max(A.d / 2 + 40, ac.tipo === 'lixeira' ? dP * 0.45 : dP - 90));
+        recP.push({ tipo: ac.tipo, pts: circulo(axc - xP0, ayc - yp0, A.d / 2, 20) });
+        leg(A.nome);
+        avisarBate(A.nome.toLowerCase(), bateEmbaixo(ac.tipo, axc - A.d / 2, axc + A.d / 2, ayc - A.d / 2, ayc + A.d / 2, A.prof), A.prof);
+      });
+      var obsP = pedraInfo.nome + ' ' + eP + ' mm · borda ' + BORDAS_PEDRA[p.borda || 'reta'].toLowerCase() + (rP ? ' · cantos R' + Math.round(rP / 10) + ' cm' : '');
+      var pedraPeca = fab.objeto({ nome: 'Pedra / bancada', grupo: 'pedra', mat: 'pedraSel', x: xP0, y: yp0, z: H, dx: wP, dy: dP, dz: eP,
+        forma: rP ? { plano: 'xy', pts: retanguloArredondado(wP, dP, rP) } : null, obs: obsP });
+      if (pedraPeca) { pedraPeca.recortesTampo = recP.map(function (r0) { return { tipo: r0.tipo, pts: r0.pts.map(function (q) { return [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]; }) }; }); pedraPeca.legenda = legP; pedraPeca.pedraCor = pedraInfo.cor; }
+      // saia (meia-esquadria) e rodabancada
+      if (p.borda === 'meia' && +p.saia > eP) {
+        fab.objeto({ nome: 'Saia da bancada', grupo: 'pedra', mat: 'pedraSel', x: xP0, y: yp0, z: H + eP - p.saia, dx: wP, dy: eP, dz: p.saia - eP, obs: 'saia de ' + p.saia + ' mm, junta em meia-esquadria 45°' });
+        if (yp0 + eP > frenteY0 - 2) aviso('Marmoraria: a saia de ' + p.saia + ' mm encosta nas frentes. Por quê: o avanço frontal precisa ser maior que a espessura da pedra para as portas e gavetas abrirem.');
+      }
+      if (+p.rodabancada > 0) fab.objeto({ nome: 'Rodabancada', grupo: 'pedra', mat: 'pedraSel', x: xP0, y: D - eP, z: H + eP, dx: wP, dy: eP, dz: +p.rodabancada, obs: 'rodabancada de ' + p.rodabancada + ' mm' });
+      R.marmoraria = { pedra: pedraInfo.nome, cor: pedraInfo.cor, espessura: eP, borda: BORDAS_PEDRA[p.borda || 'reta'], legenda: legP, recortes: recP.length, saia: p.borda === 'meia' ? p.saia : 0, rodabancada: +p.rodabancada || 0 };
     }
     var tampo = spec.pedra.ativa ? spec.pedra.espessura : 0;
     var bancada = H + tampo + (spec.base.tipo === 'suspenso' ? spec.elevacao : 0);
@@ -2531,6 +2635,11 @@
     // Ferragens (quantidades)
     // ================================================================
     var fer = [];
+    if (R.marmoraria) {
+      if (spec.cuba.ativa && CUBAS[spec.cuba.modelo]) fer.push({ item: CUBAS[spec.cuba.modelo].nome, qtd: 1, un: 'un' });
+      if (spec.pedra.cooktop && spec.pedra.cooktop.ativo) fer.push({ item: (COOKTOPS[spec.pedra.cooktop.modelo] || COOKTOPS.c4).nome, qtd: 1, un: 'un' });
+      (spec.pedra.acessorios || []).forEach(function (ac) { if (ACESSORIOS_BANCADA[ac.tipo]) fer.push({ item: ACESSORIOS_BANCADA[ac.tipo].nome, qtd: 1, un: 'un' }); });
+    }
     if (spec.passaFio && spec.passaFio.ativo) {
       // passa-fio Ø60 no topo (ou na prateleira de cima), perto do fundo, em cada vão
       var dPf = clamp(+spec.passaFio.diametro || 60, 35, 80), nPf = 0;
@@ -2759,7 +2868,7 @@
 
   return {
     TIPOS: TIPOS, AMBIENTES: AMBIENTES, TIPOS_SECAO: TIPOS_SECAO, TIPOS_ITEM_GAVETA: TIPOS_ITEM_GAVETA,
-    PUXADORES: PUXADORES, RECORTES: RECORTES, GRADES_ALMOFADA: GRADES_ALMOFADA, USOS_GAVETA: USOS_GAVETA, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, CANELADOS: CANELADOS, perfilCanelado: perfilCanelado, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
+    PUXADORES: PUXADORES, RECORTES: RECORTES, PEDRAS: PEDRAS, CUBAS: CUBAS, COOKTOPS: COOKTOPS, BORDAS_PEDRA: BORDAS_PEDRA, ACESSORIOS_BANCADA: ACESSORIOS_BANCADA, GRADES_ALMOFADA: GRADES_ALMOFADA, USOS_GAVETA: USOS_GAVETA, COMPOSICOES: COMPOSICOES, COMODOS: COMODOS, comodoDoTipo: comodoDoTipo, ESTILOS_FRENTE: ESTILOS_FRENTE, RIPA_PRONTAS: RIPA_PRONTAS, CANELADOS: CANELADOS, perfilCanelado: perfilCanelado, RIPA_PERFIS: RIPA_PERFIS, SECOES_POR_TIPO: SECOES_POR_TIPO, ELETROS_VAO: ELETROS_VAO, MODULOS_INTERNOS: MODULOS_INTERNOS, USOS_CABIDEIRO: USOS_CABIDEIRO, REC_INTERNO: REC_INTERNO, INTERNOS_PRONTOS: INTERNOS_PRONTOS, VIDROS: VIDROS, TELAS: TELAS, TEMP_LED: TEMP_LED, CORREDICAS: CORREDICAS,
     MATERIAIS_PADRAO: MATERIAIS_PADRAO, MATERIAIS_FIXOS: MATERIAIS_FIXOS,
     VERIFICACOES: VERIFICACOES, CHECKLIST: CHECKLIST,
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,

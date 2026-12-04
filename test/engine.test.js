@@ -739,3 +739,14 @@ test('gaveta larga com fundo de 9 mm; criado-mudo com nicho em cima', () => {
   const c = E.specPadrao('criado');
   assert.deepStrictEqual(c.colunas[0].secoes.map((s) => s.tipo), ['gavetas', 'nicho']);
 });
+
+test('marmoraria: recortes na pedra, legenda e conflito com a marcenaria', () => {
+  const s = E.specPadrao('balcao'); s.pedra.ativa = true; s.cuba.ativa = true; s.cuba.centro = 900; s.cuba.modelo = 'inox50'; s.colunas = E.autoColunas(s);
+  s.pedra.cooktop = { ativo: true, modelo: 'c4' }; s.pedra.acessorios = [{ tipo: 'tomada', x: 2200 }]; s.pedra.borda = 'meia'; s.pedra.saia = 40; s.pedra.avancoFrente = 30;
+  const m = E.calcular(E.normalizar(s));
+  const p = m.pecas.find((x) => x.nome === 'Pedra / bancada');
+  assert.ok(p.recortesTampo.length >= 4 && p.legenda.length >= 4, 'cuba, torneira, cooktop e tomada');
+  assert.ok(m.pecas.some((x) => x.nome === 'Saia da bancada') && m.pecas.some((x) => x.nome === 'Rodabancada'));
+  const g = E.specPadrao('balcao'); g.pedra.ativa = true; g.cuba.ativa = true; g.cuba.centro = 900; g.cuba.modelo = 'gourmet70'; g.colunas = E.autoColunas(g);
+  assert.ok(E.calcular(E.normalizar(g)).avisos.some((a) => a.nivel === 'erro' && /Marmoraria/.test(a.msg)), 'cuba grande bate na marcenaria');
+});

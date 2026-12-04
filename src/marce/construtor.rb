@@ -141,6 +141,7 @@ module ArqLais
         furo = p['furo'] ? [p['furo']['eixo'], p['furo']['x'], p['furo']['y'], p['furo']['z'], p['furo']['d']].join(',') : ''
         # frente com veio: cada uma com o veio na posição real (contínuo entre portas e gavetas)
         furo += "|veio#{p['x'].to_f.round}:#{p['z'].to_f.round}" if veio_continuo?(p)
+        furo += '|tampo' + p['recortesTampo'].map { |rc| rc['pts'].flatten.join(',') }.join(';').hash.to_s if p['recortesTampo'].is_a?(Array)
         furo += '|reb' + p['rebaixos'].map { |rc| rc['pts'].flatten.join(',') }.join(';').hash.to_s if p['rebaixos'].is_a?(Array)
         furo += '|rec' + p['recortes'].map { |rc| rc['pts'].flatten.map { |v| v.to_f.round(1) }.join(',') }.join(';').hash.to_s if p['recortes'].is_a?(Array)
         furo += '|furos' + p['furos'].values_at('formato', 'tam', 'passo', 'x0', 'z0', 'nx', 'nz').join(',') if p['furos'].is_a?(Hash)
@@ -182,6 +183,7 @@ module ArqLais
             furar_grade(defi.entities, p) if p['furos'].is_a?(Hash)
             recortar(defi.entities, p) if p['recortes'].is_a?(Array)
             rebaixar(defi.entities, p) if p['rebaixos'].is_a?(Array)
+            recortar_tampo(defi.entities, p) if p['recortesTampo'].is_a?(Array)
           rescue StandardError
             model.definitions.remove(defi) if model.definitions.respond_to?(:remove)
             raise
@@ -326,6 +328,22 @@ module ArqLais
         end
       rescue StandardError => e
         puts "planê.mob: recorte do puxador não desenhado em #{p['nome']}: #{e.message}"
+      end
+
+      # marmoraria: recortes da cuba, cooktop, torneira e acessórios atravessando a pedra (de cima para baixo)
+      def recortar_tampo(ents, p)
+        alt = Util.mm(p['dz'].to_f)
+        p['recortesTampo'].each do |rc|
+          pts = rc['pts'].map { |q| Geom::Point3d.new(Util.mm(q[0].to_f), Util.mm(q[1].to_f), alt) }
+          pts = pts.each_with_object([]) { |q, acc| acc << q unless acc.last && acc.last.distance(q) < 0.01.mm }
+          next if pts.length < 3
+          face = ents.add_face(pts)
+          next unless face
+          face.reverse! if face.normal.z > 0
+          face.pushpull(alt)
+        end
+      rescue StandardError => e
+        puts "planê.mob: recorte da pedra não desenhado: #{e.message}"
       end
 
       # folha almofadada: rebaixo (sem atravessar) na face da frente

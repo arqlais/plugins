@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.33.0",
+    "notas": [
+      "Marmoraria no tampo: 16 pedras, borda (reta, meia-esquadria com saia, boleada, chanfrada), saia e rodabancada",
+      "Catálogo de cubas (embutir, sobrepor, dupla, gourmet, esculpida, louça, semiencaixe e de apoio) e de cooktops, com recorte na pedra",
+      "Furo de torneira na bancada (ou torneira de parede), lixeira de bancada, tomada retrátil, passa-fio e dispenser",
+      "Conferência acusa quando a cuba, o cooktop ou um acessório bate na marcenaria embaixo",
+      "Planta com os recortes numerados e a legenda de cada um"
+    ]
+  },
+  {
     "versao": "1.32.0",
     "notas": [
       "Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca",

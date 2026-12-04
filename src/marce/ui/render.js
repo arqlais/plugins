@@ -100,7 +100,7 @@
     var spec = M.spec, d = M.dims;
     var L = d.L, H = d.H;
     var completo = opts.cotas === 'completo';
-    var pedra = M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0];
+    var pedra = (M.pecas.filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0]);
     var topoZ = pedra ? pedra.z + pedra.dz : H;
     var fs = Math.max(L, topoZ) / (completo ? 70 : 55);
     var mL = completo ? fs * 5.5 : fs * 2, mR = completo ? fs * 5.5 : fs * 2;
@@ -387,7 +387,7 @@
     var L = d.L, D = d.D;
     var completo = opts.cotas === 'completo';
     var fy = d.frenteY0;
-    var pedra = M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0];
+    var pedra = (M.pecas.filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0]);
     var maxPorta = 0;
     M.pecas.forEach(function (p) { if (p.meta && p.meta.tipo === 'porta') maxPorta = Math.max(maxPorta, p.dx); });
     var frenteExtra = Math.max(maxPorta * 0.75, 120);
@@ -435,6 +435,9 @@
       }
     });
     if (pedra) s.push('<rect class="pedra" x="' + X(pedra.x) + '" y="' + Y(pedra.y + pedra.dy) + '" width="' + n1(pedra.dx) + '" height="' + n1(pedra.dy) + '"/>');
+    if (pedra && pedra.recortesTampo) pedra.recortesTampo.forEach(function (rc) {
+      s.push('<polygon points="' + rc.pts.map(function (q) { return X(pedra.x + q[0]) + ',' + Y(pedra.y + q[1]) + ''; }).join(' ') + '" fill="#fff" fill-opacity=".85" stroke="#6d6d6d" stroke-width="0.9" vector-effect="non-scaling-stroke"/>');
+    });
     if (M.cuba) {
       var cp = Math.min(M.cuba.prof, D - 120);
       var cy0 = (D - cp) / 2 + 20;
@@ -543,6 +546,12 @@
         var l = 0.62 + 0.38 * Math.max(0, dot(n, luz));
         var lisa = p.forma && p.forma.plano === 'xy' && f.length === 4 && F.length > 6; // lado da curva: sem risco
         faces.push({ pts: f.map(function (k) { return P[k]; }), prof: dot(fc, dir), cor: shade(cor, l), linha: lisa ? shade(cor, l) : shade(cor, 0.55), conj: p.conj ? conjClique(p.conj) : '', col: p.col, secao: p.secao });
+      });
+      if (p.recortesTampo && !p.previa && dot([0, 0, 1], dir) < 0) p.recortesTampo.forEach(function (rc) {
+        var ptsT = rc.pts.map(function (q) { return aplicar(p.conj, v3(x0 + q[0], y0 + q[1], z1 + 0.4)); });
+        var fcT = ptsT.reduce(function (acc, q) { return [acc[0] + q[0] / ptsT.length, acc[1] + q[1] / ptsT.length, acc[2] + q[2] / ptsT.length]; }, [0, 0, 0]);
+        var corT = rc.tipo === 'cooktop' ? '#2b2f33' : shade(cor, 0.45);
+        faces.push({ pts: ptsT, prof: dot(fcT, dir) - 0.5, cor: corT, linha: shade(cor, 0.35), conj: '', col: p.col, secao: p.secao });
       });
       if (p.rebaixos && !p.previa) {
         var nRb = norm(sub(aplicar(p.conj, v3(x0, y0 - 1, z0)), aplicar(p.conj, v3(x0, y0, z0))));
@@ -845,7 +854,7 @@
   function frontalInterna(M, o) {
     o = o || {};
     var d = M.dims, L = d.L, un = o.unidade || 'mm', cor = o.corCota || '#c0392b', spec = M.spec;
-    var pedra = M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0];
+    var pedra = (M.pecas.filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0]);
     var topoZ = pedra ? pedra.z + pedra.dz : d.H;
     var chamadas = [];
     (M.vaos || []).forEach(function (vm) {
@@ -1000,7 +1009,7 @@
     o = o || {};
     var d = M.dims, L = d.L, H = d.H, un = o.unidade || 'mm';
     var cor = o.corCota || '#c0392b';
-    var pedra = M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0];
+    var pedra = (M.pecas.filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0]);
     var topoZ = pedra ? pedra.z + pedra.dz : H;
     var mPapel = 13.5; // mm de papel para cotas e textos em volta
     var E = o.escala || escolherEscala(L, topoZ + (M.cuba ? 5 * 25 : 0), o.areaW || 260, o.areaH || 150, mPapel);
@@ -1161,7 +1170,7 @@
     var maxPorta = 0;
     M.pecas.forEach(function (p) { if (p.meta && p.meta.tipo === 'porta') maxPorta = Math.max(maxPorta, p.dx); });
     var frente = Math.max(maxPorta, 150) + 20;
-    var pedra = M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0];
+    var pedra = (M.pecas.filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || M.pecas.filter(function (p) { return p.grupo === 'pedra'; })[0]);
     var yMin = Math.min(d.frenteY0, pedra ? pedra.y : 0) - frente;
     var mPapel = 13.5;
     var E = o.escala || escolherEscala(L, D - yMin, o.areaW || 260, o.areaH || 120, mPapel);
@@ -1189,6 +1198,12 @@
       }
     });
     if (pedra) s.push(ret(pedra.x, pedra.y, pedra.dx, pedra.dy, lw, { dash: n1(5 * E) + ' ' + n1(1.5 * E) }));
+    if (pedra && pedra.recortesTampo) pedra.recortesTampo.forEach(function (rc, k) {
+      s.push('<polygon points="' + rc.pts.map(function (q) { return X(pedra.x + q[0]) + ',' + Y(pedra.y + q[1]); }).join(' ') + '" fill="#fff" stroke="' + linha + '" stroke-width="' + n1(lw) + '"/>');
+      var cx = rc.pts.reduce(function (t, q) { return t + q[0]; }, 0) / rc.pts.length, cy = rc.pts.reduce(function (t, q) { return t + q[1]; }, 0) / rc.pts.length;
+      s.push('<circle cx="' + X(pedra.x + cx) + '" cy="' + Y(pedra.y + cy) + '" r="' + n1(fs * 0.55) + '" fill="#fff" stroke="' + linha + '" stroke-width="' + n1(lw * 0.8) + '"/><text x="' + X(pedra.x + cx) + '" y="' + n1(+Y(pedra.y + cy) + fs * 0.22) + '" font-size="' + n1(fs * 0.6) + '" text-anchor="middle">' + (k + 1) + '</text>');
+    });
+    if (pedra && pedra.legenda && pedra.legenda.length) pedra.legenda.forEach(function (t, k) { s.push('<text x="' + X(pedra.x) + '" y="' + n1(+Y(pedra.y) + fs * (1.6 + k * 1.1)) + '" font-size="' + n1(fs * 0.62) + '">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>'); });
     if (M.cuba) {
       var cp = Math.min(M.cuba.prof, D - 120), cy0 = (D - cp) / 2 + 20;
       s.push(ret(M.cuba.x0, cy0, M.cuba.x1 - M.cuba.x0, cp, lw, { cor: '#4d6f99', dash: tr }));

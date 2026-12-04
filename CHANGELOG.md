@@ -1,5 +1,12 @@
 # Novidades da planê.mob
 
+## 1.33.0
+- Marmoraria no tampo: 16 pedras, borda (reta, meia-esquadria com saia, boleada, chanfrada), saia e rodabancada
+- Catálogo de cubas (embutir, sobrepor, dupla, gourmet, esculpida, louça, semiencaixe e de apoio) e de cooktops, com recorte na pedra
+- Furo de torneira na bancada (ou torneira de parede), lixeira de bancada, tomada retrátil, passa-fio e dispenser
+- Conferência acusa quando a cuba, o cooktop ou um acessório bate na marcenaria embaixo
+- Planta com os recortes numerados e a legenda de cada um
+
 ## 1.32.0
 - Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca
 - A prévia e o SketchUp usam a imagem do fabricante no tamanho real da chapa

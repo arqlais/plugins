@@ -1,11 +1,12 @@
 {
-  "versao": "1.32.0",
+  "versao": "1.33.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "f718de8632204b5fa9d0f83a606e0d639b962e4b62ade188d67d8024a5eb7ee4",
+  "sha256": "5ae5bd8ca22ff00a9bbf5b40fb3160e89cc10cce3ac74c76fe69659f192f7c35",
   "notas": [
-    "Catálogo com as texturas reais de 293 padrões de Arauco, Berneck, Duratex e Guararapes, separados por marca",
-    "A prévia e o SketchUp usam a imagem do fabricante no tamanho real da chapa",
-    "Imagens otimizadas: o plugin continua leve",
-    "Cores rápidas da barra de cima e padrão inicial (Carvalho Hanover) com textura real"
+    "Marmoraria no tampo: 16 pedras, borda (reta, meia-esquadria com saia, boleada, chanfrada), saia e rodabancada",
+    "Catálogo de cubas (embutir, sobrepor, dupla, gourmet, esculpida, louça, semiencaixe e de apoio) e de cooktops, com recorte na pedra",
+    "Furo de torneira na bancada (ou torneira de parede), lixeira de bancada, tomada retrátil, passa-fio e dispenser",
+    "Conferência acusa quando a cuba, o cooktop ou um acessório bate na marcenaria embaixo",
+    "Planta com os recortes numerados e a legenda de cada um"
   ]
 }
