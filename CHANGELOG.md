@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.34.1
+- Biblioteca pronta para os blocos dos fabricantes: cubas, torneiras, cooktops e eletros ganham categoria própria
+- Na marmoraria, escolha a cuba, a torneira e o cooktop do fabricante (.skp): o bloco entra no tampo no tamanho real, e o recorte da pedra desconta a aba
+- A legenda da prancha sai com o nome, a marca e o código do modelo
+
 ## 1.34.0
 - Caderno do ambiente direto no plugin: planta-chave com M01, M02…, legenda de mobiliário, elevação do conjunto com os acabamentos e as pranchas de cada módulo, numeradas em sequência
 - No caderno: clique em qualquer texto para editar, "+ nota" para escrever onde quiser, escolha a folha e quais módulos entram, e imprima ou salve em PDF

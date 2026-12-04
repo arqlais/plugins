@@ -762,3 +762,18 @@ test('caderno do ambiente: posições, planta-chave e elevação de todos os mó
   const pl = C.plantaChave(lista, 200, 120, '#a88a80'), el = C.elevacao(lista, 300, 150, '#a88a80', '#c0392b');
   ['M01', 'M02', 'M03'].forEach((c) => { assert.ok(pl.includes('>' + c + '<'), 'planta com ' + c); assert.ok(el.includes('>' + c + '<'), 'elevação com ' + c); });
 });
+
+test('marmoraria com blocos do fabricante: cuba, torneira e cooktop da biblioteca', () => {
+  const s = E.specPadrao('balcao'); s.pedra.ativa = true; s.cuba.ativa = true; s.cuba.centro = 900; s.colunas = E.autoColunas(s);
+  s.cuba.bib = { id: 'b1', nome: 'Cuba Slim L.33050', marca: 'Deca', medidas: [500, 400, 180] };
+  s.pedra.torneiraBib = { id: 'b2', nome: 'Torneira 1195.C', marca: 'Deca', medidas: [320, 60, 200] };
+  s.pedra.cooktop = { ativo: true, modelo: 'c4', centro: 2000, bib: { id: 'b3', nome: 'Cooktop Indução 94734', marca: 'Tramontina', medidas: [590, 520, 60] } };
+  const m = E.calcular(E.normalizar(s));
+  const pec = (n) => m.pecas.find((p) => p.biblio && p.biblio.id === n);
+  assert.ok(pec('b1') && pec('b2') && pec('b3'), 'os três blocos entram no móvel');
+  const p = m.pecas.find((x) => x.nome === 'Pedra / bancada');
+  const cuba = p.recortesTampo.find((r) => r.tipo === 'cuba');
+  const xs = cuba.pts.map((q) => q[0]);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 470) < 1, 'recorte da cuba desconta a aba de 15 mm');
+  assert.ok(p.legenda.some((t) => /Deca/.test(t)), 'legenda com a marca');
+});

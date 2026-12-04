@@ -1,10 +1,10 @@
 {
-  "versao": "1.34.0",
+  "versao": "1.34.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "4fd5c2c90329936ac0c4a91df533a7de68faa272a4c7b99fd578450b03bb576e",
+  "sha256": "477f2067b0ccadd52933fe20eea9e271ea1a068d055b9e912dc6c2c57dbc8b45",
   "notas": [
-    "Caderno do ambiente direto no plugin: planta-chave com M01, M02…, legenda de mobiliário, elevação do conjunto com os acabamentos e as pranchas de cada módulo, numeradas em sequência",
-    "No caderno: clique em qualquer texto para editar, \"+ nota\" para escrever onde quiser, escolha a folha e quais módulos entram, e imprima ou salve em PDF",
-    "Editar fora do SketchUp: \"Salvar projeto para o site\" leva todos os móveis para o editor no navegador; \"Trazer projeto do site\" atualiza cada móvel no lugar"
+    "Biblioteca pronta para os blocos dos fabricantes: cubas, torneiras, cooktops e eletros ganham categoria própria",
+    "Na marmoraria, escolha a cuba, a torneira e o cooktop do fabricante (.skp): o bloco entra no tampo no tamanho real, e o recorte da pedra desconta a aba",
+    "A legenda da prancha sai com o nome, a marca e o código do modelo"
   ]
 }

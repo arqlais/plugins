@@ -13,7 +13,7 @@ require 'digest'
 module ArqLais
   module Marce
     module Biblioteca
-      CATEGORIAS = %w[puxador corredica dobradica aramado correr outro].freeze
+      CATEGORIAS = %w[puxador corredica dobradica aramado correr cuba torneira cooktop eletro outro].freeze
       @cache = {} unless instance_variable_defined?(:@cache)
 
       module_function
@@ -65,6 +65,11 @@ module ArqLais
 
       def adivinhar_categoria(nome)
         n = nome.to_s.downcase
+        # marmoraria e eletros (catálogos Deca, Tramontina, Franke, Docol...)
+        return 'cuba' if n =~ /\bcuba|\bpia\b|lavat[óo]rio|tanque/
+        return 'torneira' if n =~ /torneira|misturador|monocomando|bica\b|ducha/
+        return 'cooktop' if n =~ /cooktop|cook top|fog[ãa]o|indu[çc][ãa]o/
+        return 'eletro' if n =~ /forno|micro.?ondas|lava.?lou[çc]as|geladeira|refrigerador|coifa|depurador|adega/
         return 'corredica' if n =~ /corredi|trilho|tandem|telesc/
         return 'dobradica' if n =~ /dobradi|caneco|articulador/
         return 'correr' if n =~ /correr|deslizante/
@@ -302,7 +307,7 @@ module ArqLais
           next if ja.include?(m['arquivo']) || !File.exist?(arq)
           begin
             defi, existia = carregar(model, arq)
-            extra = { 'origem' => 'fabrica', 'fabrica_arquivo' => m['arquivo'], 'marca' => m['marca'], 'encaixe' => m['encaixe'], 'tipo' => m['tipo'], 'folga' => m['folga'] }
+            extra = { 'origem' => 'fabrica', 'fabrica_arquivo' => m['arquivo'], 'marca' => m['marca'], 'codigo' => m['codigo'], 'encaixe' => m['encaixe'], 'tipo' => m['tipo'], 'folga' => m['folga'] }
             if m['partes'].is_a?(Array)
               # só as peças pedidas, procuradas pelo nome do componente (em qualquer nível do arquivo)
               m['partes'].each do |pt|

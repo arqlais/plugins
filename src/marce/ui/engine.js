@@ -782,6 +782,15 @@
     var pux = deepMerge({ tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 }, spec.puxador || {});
     // ferragem da minha biblioteca (.skp): precisa de id e das 3 medidas (mm, da maior para a menor)
     function bibOk(b) { return b && b.id && b.medidas && b.medidas.length === 3 && b.medidas.every(function (v) { return +v > 0; }) ? b : null; }
+    // cuba / cooktop do fabricante (.skp da biblioteca): medidas reais do bloco; o recorte desconta a aba
+    function itemDaBib(b, cat) {
+      var md = b.medidas.map(Number), nm = (b.nome || '') + (b.marca ? ' · ' + b.marca : '');
+      if (cat === 'cooktop') { var aba2 = +b.folga > 0 ? +b.folga : 30; return { nome: nm + ' (recorte ' + Math.round(md[0] - 2 * aba2) + ' × ' + Math.round(md[1] - 2 * aba2) + ')', largura: md[0], profundidade: md[1], altura: md[2], larguraRec: md[0] - 2 * aba2, profRec: md[1] - 2 * aba2 }; }
+      var t = /apoio/i.test(b.nome) ? 'apoio' : (/sobrepor/i.test(b.nome) ? 'sobrepor' : (/semi/i.test(b.nome) ? 'semiencaixe' : (/esculp/i.test(b.nome) ? 'esculpida' : 'embutir')));
+      var aba = t === 'apoio' || t === 'esculpida' ? 0 : (+b.folga > 0 ? +b.folga : (t === 'sobrepor' ? 20 : 15));
+      // cuba: as duas maiores medidas são a boca; a menor é a altura (cuba de apoio alta: a menor segue sendo a altura)
+      return { nome: nm, tipo: t, largura: md[0], profundidade: md[1], altura: md[2], aba: aba };
+    }
     function bibDe(b, extra) { var o = { id: b.id, encaixe: b.encaixe === 'esticar' ? 'esticar' : 'real', virar: !!b.virar }; for (var k in extra) o[k] = extra[k]; return o; }
     if (pux.tipo === 'meu' && !bibOk(pux.bib)) { info('Puxador da biblioteca: escolha um modelo (aba Detalhes). Enquanto isso, o desenho usa alça.'); pux.tipo = 'alca'; }
     var bibCorr = spec.leve ? null : bibOk((spec.gavetas || {})[spec.gavetas && spec.gavetas.corredica === 'oculta' ? 'bibOculta' : 'bibTelescopica']);
@@ -875,7 +884,8 @@
     var nC = spec.colunas.length;
 
     // cuba
-    if (spec.cuba && CUBAS[spec.cuba.modelo]) { spec.cuba.largura = CUBAS[spec.cuba.modelo].largura; spec.cuba.profundidade = CUBAS[spec.cuba.modelo].profundidade; }
+    if (spec.cuba && spec.cuba.bib && spec.cuba.bib.medidas && spec.cuba.bib.medidas.length === 3) { spec.cuba.largura = +spec.cuba.bib.medidas[0]; spec.cuba.profundidade = +spec.cuba.bib.medidas[1]; }
+    else if (spec.cuba && CUBAS[spec.cuba.modelo]) { spec.cuba.largura = CUBAS[spec.cuba.modelo].largura; spec.cuba.profundidade = CUBAS[spec.cuba.modelo].profundidade; }
     var cubaAtiva = spec.cuba.ativa && (tipo === 'balcao' || tipo === 'gabinete' || tipo === 'personalizado');
     var cuba0 = spec.cuba.centro - spec.cuba.largura / 2, cuba1 = spec.cuba.centro + spec.cuba.largura / 2;
     var cubaCols = [];
@@ -2540,29 +2550,40 @@
       }
       var cubaM = null;
       if (cubaAtiva) {
-        var cb = CUBAS[spec.cuba.modelo] || null;
+        var cbBib = spec.leve ? null : bibOk(spec.cuba.bib);
+        var cb = cbBib ? itemDaBib(cbBib, 'cuba') : (CUBAS[spec.cuba.modelo] || null);
         var cw3 = cb ? cb.largura : spec.cuba.largura, cd3 = cb ? cb.profundidade : spec.cuba.profundidade, ch3 = cb ? cb.altura : (+spec.cuba.altura || 200), tipoCb = cb ? cb.tipo : (spec.cuba.tipo || 'embutir');
         var ycb = yp0 + Math.max(60, (dP - cd3) / 2 - 20), xcb = spec.cuba.centro - cw3 / 2;
         cubaM = { x0: xcb, x1: xcb + cw3, y0: ycb, y1: ycb + cd3 };
         if (tipoCb === 'apoio') recP.push({ tipo: 'valvula', pts: circulo(spec.cuba.centro - xP0, ycb + cd3 / 2 - yp0, 25) });
-        else recP.push({ tipo: 'cuba', pts: tipoCb === 'semiencaixe' ? [[xcb - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 - yp0], [xcb - xP0, ycb + cd3 - yp0]] : retanguloArredondado(cw3, cd3, 30).map(function (q) { return [Math.round((xcb - xP0 + q[0]) * 10) / 10, Math.round((ycb - yp0 + q[1]) * 10) / 10]; }) });
+        var abaC = cb && cb.aba ? cb.aba : 0;
+        if (abaC && tipoCb !== 'apoio') recP.push({ tipo: 'cuba', pts: retanguloArredondado(cw3 - 2 * abaC, cd3 - 2 * abaC, 25).map(function (q) { return [Math.round((xcb + abaC - xP0 + q[0]) * 10) / 10, Math.round((ycb + abaC - yp0 + q[1]) * 10) / 10]; }) });
+        else if (tipoCb !== 'apoio') recP.push({ tipo: 'cuba', pts: tipoCb === 'semiencaixe' ? [[xcb - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 * 0.4 - yp0], [xcb + cw3 - xP0, ycb + cd3 - yp0], [xcb - xP0, ycb + cd3 - yp0]] : retanguloArredondado(cw3, cd3, 30).map(function (q) { return [Math.round((xcb - xP0 + q[0]) * 10) / 10, Math.round((ycb - yp0 + q[1]) * 10) / 10]; }) });
         var nC1 = leg((cb ? cb.nome : 'Cuba ' + Math.round(cw3 / 10) + ' × ' + Math.round(cd3 / 10)) + (tipoCb === 'apoio' ? ' (sobre a pedra; furo da válvula Ø 50)' : ' · recorte ' + cw3 + ' × ' + cd3 + ' mm'));
-        if (tipoCb === 'apoio') fab.objeto({ nome: 'Cuba de apoio', grupo: 'ferragem', mat: 'louca', x: xcb, y: ycb, z: H + eP, dx: cw3, dy: cd3, dz: ch3, obs: cb ? cb.nome : '' });
+        if (cbBib) fab.objeto({ nome: 'Cuba ' + cbBib.nome, grupo: 'ferragem', mat: 'metal', x: xcb, y: ycb, z: tipoCb === 'apoio' ? H + eP : H + eP + 2 - ch3, dx: cw3, dy: cd3, dz: ch3, obs: cb.nome + (cbBib.marca ? ' (' + cbBib.marca + ')' : '') + ' · item ' + nC1, biblio: bibDe(cbBib, { apoiar: 'z' }) });
+        else if (tipoCb === 'apoio') fab.objeto({ nome: 'Cuba de apoio', grupo: 'ferragem', mat: 'louca', x: xcb, y: ycb, z: H + eP, dx: cw3, dy: cd3, dz: ch3, obs: cb ? cb.nome : '' });
         else if (tipoCb !== 'esculpida') fab.objeto({ nome: 'Cuba', grupo: 'ferragem', mat: tipoCb === 'embutir' && /louça/i.test(cb ? cb.nome : '') ? 'louca' : 'metal', x: xcb + 5, y: ycb + 5, z: H - ch3, dx: cw3 - 10, dy: cd3 - 10, dz: ch3, obs: (cb ? cb.nome : 'Cuba') + ' · item ' + nC1 });
         else fab.objeto({ nome: 'Cuba esculpida (pedra)', grupo: 'pedra', mat: 'pedraSel', x: xcb, y: ycb, z: H - ch3, dx: cw3, dy: cd3, dz: ch3 - 1, obs: 'esculpida com caimento para a válvula oculta' });
         if (tipoCb !== 'apoio') avisarBate('a cuba (' + Math.round(ch3 / 10) + ' cm de fundo)', bateEmbaixo('cuba', xcb, xcb + cw3, ycb, ycb + cd3, ch3 + 20), ch3 + 20);
         // torneira: na bancada (furo atrás da cuba) ou na parede
         var yTor = Math.min(yp0 + dP - 50, ycb + cd3 + 45);
-        if (p.torneira !== 'parede') { recP.push({ tipo: 'torneira', pts: circulo(spec.cuba.centro - xP0, yTor - yp0, 17.5, 16) }); leg('Furo de torneira Ø 35'); fab.objeto({ nome: 'Torneira (bica alta)', grupo: 'ferragem', mat: 'metal', x: spec.cuba.centro - 20, y: yTor - 20, z: H + eP, dx: 40, dy: 40, dz: 300 }); }
+        var torBib = spec.leve ? null : bibOk(p.torneiraBib);
+        if (p.torneira !== 'parede') {
+          recP.push({ tipo: 'torneira', pts: circulo(spec.cuba.centro - xP0, yTor - yp0, 17.5, 16) }); leg('Furo de torneira Ø 35' + (torBib ? ' · ' + torBib.nome : ''));
+          if (torBib) { var mT = torBib.medidas.map(Number); fab.objeto({ nome: 'Torneira ' + torBib.nome, grupo: 'ferragem', mat: 'metal', x: spec.cuba.centro - mT[1] / 2, y: yTor - mT[2] / 2, z: H + eP, dx: mT[1], dy: mT[2], dz: mT[0], obs: torBib.nome + (torBib.marca ? ' (' + torBib.marca + ')' : ''), biblio: bibDe(torBib, { apoiar: 'z' }) }); }
+          else fab.objeto({ nome: 'Torneira (bica alta)', grupo: 'ferragem', mat: 'metal', x: spec.cuba.centro - 20, y: yTor - 20, z: H + eP, dx: 40, dy: 40, dz: 300 });
+        }
         else leg('Torneira de parede (ponto de água a ~' + Math.round((H + eP + 300) / 10) + ' cm do piso)');
       }
-      var ck = p.cooktop && p.cooktop.ativo ? (COOKTOPS[p.cooktop.modelo] || COOKTOPS.c4) : null;
+      var ckBib = p.cooktop && p.cooktop.ativo && !spec.leve ? bibOk(p.cooktop.bib) : null;
+      var ck = p.cooktop && p.cooktop.ativo ? (ckBib ? itemDaBib(ckBib, 'cooktop') : (COOKTOPS[p.cooktop.modelo] || COOKTOPS.c4)) : null;
       if (ck) {
         var ccx = +p.cooktop.centro > 0 ? +p.cooktop.centro : (cubaM ? (spec.cuba.centro < L / 2 ? L - 450 : 450) : L / 2);
         var ycR = yp0 + Math.max(60, (dP - ck.profRec) / 2);
         recP.push({ tipo: 'cooktop', pts: [[ccx - ck.larguraRec / 2 - xP0, ycR - yp0], [ccx + ck.larguraRec / 2 - xP0, ycR - yp0], [ccx + ck.larguraRec / 2 - xP0, ycR + ck.profRec - yp0], [ccx - ck.larguraRec / 2 - xP0, ycR + ck.profRec - yp0]] });
         leg(ck.nome);
-        fab.objeto({ nome: 'Cooktop', grupo: 'ferragem', mat: 'vidro', x: ccx - ck.larguraRec / 2 - 30, y: ycR - 30, z: H + eP, dx: ck.larguraRec + 60, dy: ck.profRec + 60, dz: 6, obs: ck.nome });
+        if (ckBib) fab.objeto({ nome: 'Cooktop ' + ckBib.nome, grupo: 'ferragem', mat: 'vidro', x: ccx - ck.largura / 2, y: ycR + ck.profRec / 2 - ck.profundidade / 2, z: H + eP + 6 - ck.altura, dx: ck.largura, dy: ck.profundidade, dz: ck.altura, obs: ck.nome, biblio: bibDe(ckBib, { apoiar: 'z' }) });
+        else fab.objeto({ nome: 'Cooktop', grupo: 'ferragem', mat: 'vidro', x: ccx - ck.larguraRec / 2 - 30, y: ycR - 30, z: H + eP, dx: ck.larguraRec + 60, dy: ck.profRec + 60, dz: 6, obs: ck.nome });
         if (cubaM && ccx + ck.larguraRec / 2 > cubaM.x0 - 300 && ccx - ck.larguraRec / 2 < cubaM.x1 + 300) aviso('Marmoraria: cooktop a menos de 30 cm da cuba. Por quê: respingo de água no fogo e falta de área de apoio; afaste os dois.');
         avisarBate('o cooktop (' + Math.round(ck.altura / 10) + ' cm sob o tampo)', bateEmbaixo('cooktop', ccx - ck.larguraRec / 2, ccx + ck.larguraRec / 2, ycR, ycR + ck.profRec, ck.altura + 10), ck.altura + 10);
       }
