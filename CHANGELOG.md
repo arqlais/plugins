@@ -1,5 +1,13 @@
 # Novidades da planê.mob
 
+## 1.35.0
+- Modo simples, o novo padrão: 4 passos (móvel, montar, acabamento e entregar), com o essencial na tela e o resto em "mais opções"; o modo completo continua no menu
+- 12 projetos prontos para começar: cozinha, aéreo, torres, guarda-roupas, banheiro, rack, home office, lavanderia, criado-mudo e estante
+- Montar a cozinha inteira: paredes em reta, L ou U, pia, cooktop, geladeira e torre quente; cria todos os módulos de uma vez e confere o triângulo de trabalho
+- Orçamento automático (chapas, fita, ferragens, mão de obra e margem, com preços seus), com página para o cliente
+- Lista de corte para Corte Certo e planilha completa para a marcenaria ou a CNC
+- Novos detalhes construtivos nas pranchas: pedra com saia em meia-esquadria, cuba de embutir e fixação do aéreo
+
 ## 1.34.1
 - Biblioteca pronta para os blocos dos fabricantes: cubas, torneiras, cooktops e eletros ganham categoria própria
 - Na marmoraria, escolha a cuba, a torneira e o cooktop do fabricante (.skp): o bloco entra no tampo no tamanho real, e o recorte da pedra desconta a aba

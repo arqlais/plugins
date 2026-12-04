@@ -245,6 +245,34 @@ module ArqLais
           end
         end
 
+        # cozinha inteira: cria vários móveis, cada um na parede certa (posição em mm e giro em graus)
+        d.add_action_callback('gerarAmbiente') do |_c, j|
+          dados = Util.ler_json(j) || {}
+          model = Sketchup.active_model
+          feitos = 0
+          model.start_operation('planê.mob: montar ambiente', true)
+          begin
+            (dados['itens'] || []).each do |it|
+              g, = Construtor.gerar(model, it, {}, operacao: false)
+              next unless g
+              pos = it['pos'] || {}
+              rot = Geom::Transformation.rotation(ORIGIN, Z_AXIS, pos['rot'].to_f.degrees)
+              # o canto (x, y) da caixa girada vai para a posição pedida
+              b0 = g.bounds
+              g.transform!(rot)
+              b1 = g.bounds
+              alvo = Geom::Point3d.new(Util.mm(pos['x'].to_f), Util.mm(pos['y'].to_f), b0.min.z)
+              g.transform!(Geom::Transformation.translation(alvo - Geom::Point3d.new(b1.min.x, b1.min.y, b1.min.z)))
+              feitos += 1
+            end
+            model.commit_operation
+          rescue StandardError => e
+            model.abort_operation
+            puts "planê.mob: montar ambiente: #{e.message}"
+          end
+          enviar('tipo' => 'aviso', 'msg' => "#{feitos} móvel(is) criado(s) no modelo. Selecione um e clique na planê.mob para ajustar.")
+        end
+
         # regera vários móveis de uma vez (vindos do site), cada um no seu lugar
         d.add_action_callback('gerarLote') do |_c, j|
           dados = Util.ler_json(j) || {}

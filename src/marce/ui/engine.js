@@ -2828,6 +2828,53 @@
     });
   }
 
+  // ---------------- orçamento (preços editáveis; valores de partida aproximados, em R$)
+  var PRECOS_PADRAO = {
+    chapa: { 18: 420, 15: 360, 25: 560, 6: 150, 9: 190, 3: 90 }, // por chapa 2,75 × 1,85
+    fitaM: 2.8, maoChapa: 260, margem: 30,
+    itens: [['dobradi', 14], ['corrediça|corredica', 70], ['puxador|perfil', 28], ['pistão|pistao|articulador', 45], ['porta-temperos|lixeira|fruteira|tulha|calceiro|giratório|cabideiro basculante|tábua', 280],
+      ['cuba', 450], ['cooktop', 1200], ['fita de led|perfil de led|led', 55], ['vidro|espelho', 260], ['pé|pes ', 9], ['trilho|kit', 220], ['fechadura', 35], ['passa-fio', 18]]
+  };
+  function precoItem(nome, precos) {
+    var n = String(nome).toLowerCase(), lista = (precos && precos.itens) || PRECOS_PADRAO.itens;
+    for (var i = 0; i < lista.length; i++) if (new RegExp(lista[i][0]).test(n)) return +lista[i][1] || 0;
+    return 0;
+  }
+  function orcamento(M, precos) {
+    precos = deepMerge(clone(PRECOS_PADRAO), precos || {});
+    var linhas = [], chapas = 0;
+    estimativaChapas(M.pecas, M.spec.chapa).forEach(function (c) {
+      var pu = +(precos.chapa[c.esp] || precos.chapa[18]);
+      chapas += c.chapas;
+      linhas.push({ grupo: 'chapas', item: 'Chapa ' + c.esp + ' mm (' + String(Math.round(c.area * 10) / 10).replace('.', ',') + ' m²)', qtd: c.chapas, un: 'chapa', pu: pu, total: pu * c.chapas });
+    });
+    var fita = totaisMateriais(M.pecas, M.spec.materiais).reduce(function (t, x) { return t + x.fitaMm; }, 0) / 1000;
+    if (fita > 0) linhas.push({ grupo: 'chapas', item: 'Fita de borda', qtd: Math.ceil(fita * 1.1), un: 'm', pu: +precos.fitaM, total: Math.ceil(fita * 1.1) * precos.fitaM });
+    (M.ferragens || []).forEach(function (f) {
+      var pu = precoItem(f.item, precos), q = +f.qtd || 0;
+      if (f.un === 'm' || f.un === 'mm') q = f.un === 'mm' ? Math.ceil(q / 1000) : q;
+      linhas.push({ grupo: 'ferragens', item: f.item, qtd: q, un: f.un === 'mm' ? 'm' : f.un, pu: pu, total: pu * q });
+    });
+    var mat = linhas.reduce(function (t, l) { return t + l.total; }, 0);
+    var mao = chapas * precos.maoChapa;
+    var sub = mat + mao, margem = sub * (+precos.margem || 0) / 100;
+    return { linhas: linhas, materiais: mat, maoDeObra: mao, chapas: chapas, margem: margem, total: sub + margem, precos: precos };
+  }
+  // lista de corte para plano de corte / CNC (Corte Certo, Promob, planilha): uma linha por peça igual
+  function csvCorte(M, formato) {
+    var L = listaDePecas(M.pecas, M.spec.materiais), sep = ';';
+    function q(v) { var s = String(v === null || v === undefined ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    var out;
+    if (formato === 'cortecerto') {
+      out = [['Quantidade', 'Comprimento', 'Largura', 'Descrição', 'Material', 'Espessura', 'Veio', 'Fita C1', 'Fita C2', 'Fita L1', 'Fita L2'].join(sep)];
+      L.forEach(function (l) { out.push([l.qtd, Math.round(l.c), Math.round(l.l), l.nome, l.material, l.e, l.veio ? 1 : 0, l.fitaC >= 1 ? 1 : 0, l.fitaC >= 2 ? 1 : 0, l.fitaL >= 1 ? 1 : 0, l.fitaL >= 2 ? 1 : 0].map(q).join(sep)); });
+    } else {
+      out = [['Peça', 'Qtd', 'Comprimento (mm)', 'Largura (mm)', 'Espessura (mm)', 'Material', 'Veio', 'Fita comp. (lados)', 'Fita larg. (lados)', 'Usinagem / observações', 'Módulo'].join(sep)];
+      L.forEach(function (l) { out.push([l.nome, l.qtd, Math.round(l.c * 10) / 10, Math.round(l.l * 10) / 10, l.e, l.material, l.veio ? 'sim' : 'não', l.fitaC, l.fitaL, l.obs, M.spec.codigo || ''].map(q).join(sep)); });
+    }
+    return '\ufeff' + out.join('\r\n');
+  }
+
   function totaisMateriais(pecas, materiais) {
     var t = {};
     pecas.forEach(function (p) {
@@ -2895,7 +2942,7 @@
     specPadrao: specPadrao, aplicarTipo: aplicarTipo, normalizar: normalizar,
     autoColunas: autoColunas, composicao: composicao, novaColuna: novaColuna, novaSecao: novaSecao, itensGaveta: itensGaveta,
     calcular: calcular, listaDePecas: listaDePecas, estimativaChapas: estimativaChapas,
-    totaisMateriais: totaisMateriais, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
+    totaisMateriais: totaisMateriais, orcamento: orcamento, csvCorte: csvCorte, PRECOS_PADRAO: PRECOS_PADRAO, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
     fmt: { num: fmtNum, m: fmtM, cm: fmtCm, mm: fmtMm },
     util: { clone: clone, deepMerge: deepMerge }
   };

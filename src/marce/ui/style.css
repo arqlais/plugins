@@ -652,3 +652,18 @@ body.dicas .cab-etapa > p { display: block; }
 body.com-caderno #caderno-tela { display: block; position: fixed; inset: 0; z-index: 60; overflow: auto; background: #f5f1ee; }
 body.com-caderno #app, body.com-caderno #toast + * { }
 @media print { body.com-caderno #app, body.com-caderno .modal-fundo { display: none !important; } body.com-caderno #caderno-tela { position: static; overflow: visible; } }
+
+/* modo simples: projetos prontos, ambiente, orçamento */
+.prontos-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pronto-card { border: 1px solid var(--linha); background: #fff; border-radius: 12px; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.pronto-card:hover { border-color: var(--rose); }
+.pronto-card svg { width: 100%; height: 54px; }
+.pronto-card b { font-size: 10.5px; font-weight: 600; line-height: 1.2; text-align: center; }
+.amb-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; align-items: start; }
+.amb-prev { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 8px; }
+.amb-prev svg { width: 100%; height: auto; }
+.amb-lista { font-size: 12px; padding-left: 16px; margin: 8px 0; }
+.orc-total { background: var(--acento-claro); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.orc-total b { font-size: 20px; display: block; }
+.orc-total small { color: var(--texto-3); font-size: 11px; }
+.mais-opcoes { margin-top: 10px; }

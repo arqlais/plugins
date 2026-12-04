@@ -5,7 +5,7 @@ const assert = require('assert');
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1300, height: 820 } }); await p.addInitScript(() => { window.__semInicio = true; });
+  const p = await b.newPage({ viewport: { width: 1300, height: 820 } }); await p.addInitScript(() => { window.__semInicio = true; try { localStorage.setItem('marce-completo', '1'); } catch (e) {} });
   const erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
   await p.addInitScript(() => {

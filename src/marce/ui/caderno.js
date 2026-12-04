@@ -71,6 +71,9 @@
   // elevação do conjunto: as frentes coloridas de todos os módulos, na posição real, com cotas
   function elevacao(lista, W, H, cor, corCota) {
     var R = dep('MarceRender');
+    // só a parede principal (móveis sem giro); as outras paredes ficam na planta-chave
+    var naParede = lista.filter(function (it) { return !it.pos.rot; });
+    if (naParede.length) lista = naParede;
     var x0 = Infinity, x1 = -Infinity, zMax = 0;
     lista.forEach(function (it) { x0 = Math.min(x0, it.pos.x); x1 = Math.max(x1, it.pos.x + it.spec.L); zMax = Math.max(zMax, it.pos.z + it.spec.H + 60); });
     var mg = 450, wM = x1 - x0 + 2 * mg, hM = zMax + 2 * mg, fs = Math.max(55, wM / 70);

@@ -211,6 +211,34 @@
     d.rotulo(18, 89, 'móvel suspenso');
     return d;
   };
+  // tampo de pedra com saia em meia-esquadria (corte)
+  D.meiaEsquadria = function (d, o) {
+    d.poli([[14, 22], [108, 22], [108, 29], [21, 29], [21, 46], [14, 46]], 'corte');
+    d.linha('M14 22L21 29', TX, 0.5);
+    d.vista(26, 29, 70, 4).vista(26, 33, 6, 50).frente(20, 52, 4, 30);
+    d.cotaV(22, 46, 10, String((o && o.saia) || 40)).cotaH(14, 21, 17, String((o && o.esp) || 20));
+    d.nota(17, 38, 60, 46, ['junta em 45°', 'colada e lixada'], 'd');
+    d.rotulo(40, 92, 'saia da pedra');
+    return d;
+  };
+  // cuba de embutir no tampo (corte)
+  D.cuba = function (d, o) {
+    d.poli([[8, 22], [38, 22], [38, 28], [8, 28]], 'corte').poli([[84, 22], [112, 22], [112, 28], [84, 28]], 'corte');
+    d.poli([[33, 20], [89, 20], [89, 22], [86, 22], [82, 58], [40, 58], [36, 22], [33, 22]], 'metal');
+    d.metal(57, 58, 8, 10);
+    d.cotaH(38, 84, 14, 'recorte');
+    d.nota(36, 21, 6, 40, ['aba de', ((o && o.aba) || 15) + ' mm', 'com silicone'], 'e');
+    d.rotulo(44, 86, 'cuba de embutir');
+    return d;
+  };
+  // fixação do aéreo na parede: trilho de fixação (cremalheira) + regulagem
+  D.fixacao = function (d) {
+    d.parede(104, 4, 12, 86).corte(30, 10, 9.6, 70).corte(39.6, 10, 50, 8).corte(39.6, 72, 50, 8);
+    d.metal(94, 14, 10, 6).metal(89.6, 16, 5, 3);
+    d.nota(96, 17, 50, 44, ['trilho de fixação', 'parafusado na parede', '(bucha 8 mm)'], 'e');
+    d.rotulo(36, 92, 'aéreo · vista lateral');
+    return d;
+  };
   // fundo encaixado em rasgo (planta)
   D.fundo = function (d) {
     d.poli([[20, 8], [30.8, 8], [30.8, 70], [28.2, 70], [28.2, 82], [20, 82]], 'corte');
@@ -285,7 +313,8 @@
     botao: 'puxador botão', testeira: 'perfil 45° (testeira)', toque: 'abertura por toque', led: 'iluminação em LED',
     rodape: 'rodapé recuado', pes: 'pés reguláveis', suspenso: 'fixação suspensa', fundo: 'fundo encaixado',
     prateleira: 'prateleira regulável', temperos: 'porta-temperos', fruteira: 'fruteira', lixeira: 'lixeira embutida',
-    ripada: 'frente ripada', moldura: 'frente com moldura', vidro: 'porta de vidro', palhinha: 'porta com tela', correr: 'porta de correr'
+    ripada: 'frente ripada', moldura: 'frente com moldura', vidro: 'porta de vidro', palhinha: 'porta com tela', correr: 'porta de correr',
+    meiaEsquadria: 'pedra com saia em meia-esquadria', cuba: 'cuba de embutir no tampo', fixacao: 'fixação do aéreo na parede'
   };
 
   function desenhar(chave, M, o, corCota, corTexto) {
@@ -309,6 +338,9 @@
     if (est !== 'lisa') add(est, { ripa: sp.frentes.ripa });
     if (sp.led && sp.led.ativo && M.pecas.some(function (p) { return p.grupo === 'led'; })) add('led', { montagem: sp.led.tipo, temperatura: sp.led.temperatura, posicao: sp.led.posicao });
     (M.elementos || []).forEach(function (el) { if (el.tipo === 'temperos' || el.tipo === 'fruteira' || el.tipo === 'lixeira') add(el.tipo, { cestos: el.cestos }); });
+    if (sp.pedra && sp.pedra.ativa && sp.pedra.borda === 'meia') add('meiaEsquadria', { saia: sp.pedra.saia, esp: sp.pedra.espessura });
+    if (sp.pedra && sp.pedra.ativa && sp.cuba && sp.cuba.ativa) add('cuba', { aba: 15 });
+    if (sp.tipo === 'aereo') add('fixacao');
     if (sp.base) add(sp.base.tipo, { recuo: sp.base.recuo, altura: sp.base.altura });
     if (tem(/^Fundo$/)) add('fundo');
     if (tem(/^Prateleira$/)) add('prateleira', { recuo: sp.prateleiras && sp.prateleiras.recuo });

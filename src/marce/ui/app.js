@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.34.1', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.35.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -332,19 +332,34 @@
     ['acabamento', 'Acabamento', IC.abaAcab, 'MDF, cores, chapa'],
     ['relatorio', 'Relatório', IC.abaRel, 'pranchas e lista']
   ];
-  var TITULO_ABA = { movel: ['o', 'móvel'], montagem: ['a', 'montagem'], frentes: ['as', 'frentes'], ferragens: ['as', 'ferragens'], acabamento: ['o', 'acabamento'], relatorio: ['o', 'relatório'] };
+  // modo simples (padrão): 4 passos; cada passo mostra o essencial e guarda o resto em "mais opções"
+  var ABAS_S = [
+    ['s_movel', 'Móvel', IC.abaMovel, 'projeto pronto, tipo e medidas'],
+    ['s_montar', 'Montar', IC.abaMontagem, 'clique no desenho e escolha'],
+    ['s_acab', 'Acabamento', IC.abaAcab, 'cores, frente e puxador'],
+    ['s_entregar', 'Entregar', IC.abaRel, 'caderno, orçamento e corte']
+  ];
+  var PASSOS_S = {
+    s_movel: { de: ['movel'], fica: ['ambiente', 'móvel ·', 'medidas principais'], antes: function () { return prontosHtml(); } },
+    s_montar: { de: ['montagem', 'movel'], fica: ['montagem das colunas'], antes: function () { return '<p class="ajuda amb">Clique numa coluna do desenho para escolher porta, gaveta ou nicho. Arraste a divisão entre as colunas para mudar a largura. Na barra de cima: divisórias e + módulo.</p>'; }, so: { movel: ['cuba e tampo', 'base'] } },
+    s_acab: { de: ['acabamento', 'frentes', 'ferragens'], fica: ['materiais', 'tipo de frente', 'puxador'] },
+    s_entregar: { de: ['relatorio'], fica: ['caderno do ambiente', 'editar fora'], antes: function () { return orcamentoHtml() + corteHtml(); } }
+  };
+  try { st.simples = localStorage.getItem('marce-completo') !== '1'; } catch (e) { st.simples = true; }
+  try { st.maisAberto = localStorage.getItem('marce-mais') === '1'; } catch (e) { st.maisAberto = false; }
+  var TITULO_ABA = { s_movel: ['o', 'móvel'], s_montar: ['a', 'montagem'], s_acab: ['o', 'acabamento'], s_entregar: ['a', 'entrega'], movel: ['o', 'móvel'], montagem: ['a', 'montagem'], frentes: ['as', 'frentes'], ferragens: ['as', 'ferragens'], acabamento: ['o', 'acabamento'], relatorio: ['o', 'relatório'] };
 
   function renderMenu() {
     st.visitadas = st.visitadas || {};
     st.visitadas[st.aba] = true;
     var r = (st.modelo && st.modelo.resumo) || {};
     var h = '<div class="trilho-logo" title="planê.mob"><svg viewBox="0 0 100 100"><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="#f5f1ee" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>planê<i>.mob</i></span></div>';
-    h += '<div class="trilho-etapas">' + ABAS.map(function (a, k) {
+    h += '<div class="trilho-etapas">' + abasAtivas().map(function (a, k) {
       var alerta = a[0] === 'montagem' && r.erros ? '<i class="trilho-alerta" title="' + r.erros + ' erro(s) na conferência"></i>' : '';
       return '<button data-act="aba:' + a[0] + '" class="etapa' + (st.aba === a[0] ? ' ativo' : '') + (st.visitadas[a[0]] ? ' visitada' : '') + '" title="' + esc(a[1] + ' · ' + a[3]) + '">' +
         '<span class="bolinha">' + a[2] + alerta + '</span><span class="num">' + (k + 1) + '</span><span class="rot">' + a[1] + '</span></button>';
     }).join('') + '</div>';
-    h += '<div class="trilho-pe"><button class="etapa extra" data-act="bibGerenciar" title="Minha biblioteca de ferragens (.skp)"><span class="bolinha">' + IC.abaBib + '</span><span class="rot">biblioteca</span></button>' +
+    h += '<div class="trilho-pe"><button class="etapa extra" data-act="modoSimples" title="' + (st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 4 passos') + '"><span class="bolinha">' + IC.ajustes + '</span><span class="rot">' + (st.simples ? 'completo' : 'simples') + '</span></button><button class="etapa extra" data-act="bibGerenciar" title="Minha biblioteca de ferragens (.skp)"><span class="bolinha">' + IC.abaBib + '</span><span class="rot">biblioteca</span></button>' +
       '<button class="etapa extra" data-guia="1" title="Como usar a planê.mob"><span class="bolinha">' + IC.abaGuia + '</span><span class="rot">guia</span></button></div>';
     $('#abas').innerHTML = h;
   }
@@ -380,17 +395,48 @@
     grupos.forEach(function (g) { corpo.appendChild(g); });
   }
 
+  function abasAtivas() { return st.simples ? ABAS_S : ABAS; }
+  var FUNCOES_ABA = null;
+  function htmlDoPasso(id) {
+    var P = PASSOS_S[id], fx = FUNCOES_ABA;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = P.de.map(function (k) { return '<div data-de="' + k + '">' + fx[k]() + '</div>'; }).join('');
+    var fica = [], resto = [];
+    Array.prototype.forEach.call(tmp.querySelectorAll('[data-de] > .grupo'), function (g) {
+      var t = ((g.querySelector('h4') || {}).textContent || '').replace('?', '').toLowerCase().trim();
+      var de = g.parentNode.getAttribute('data-de');
+      if (P.so && P.so[de]) { if (P.so[de].some(function (n) { return t.indexOf(n) === 0; })) resto.push(g); return; }
+      if (P.fica.some(function (n) { return t.indexOf(n) === 0; })) fica.push(g); else resto.push(g);
+    });
+    // na ordem do "fica"
+    fica.sort(function (x, y) { function i(g) { var t = ((g.querySelector('h4') || {}).textContent || '').toLowerCase(); for (var k = 0; k < P.fica.length; k++) if (t.indexOf(P.fica[k]) === 0) return k; return 99; } return i(x) - i(y); });
+    var out = document.createElement('div');
+    if (P.antes) out.insertAdjacentHTML('beforeend', P.antes());
+    fica.forEach(function (g) { out.appendChild(g); });
+    if (resto.length) {
+      var box = document.createElement('div');
+      box.className = 'avancadas mais-opcoes' + (st.maisAberto ? ' aberto' : '');
+      box.innerHTML = '<button class="botao-avancadas" data-act="maisOpcoes">' + IC.ajustes + '<span><b>mais opções</b><small>' + esc(resto.map(function (g) { return ((g.querySelector('h4') || {}).textContent || '').replace('?', '').trim().toLowerCase(); }).join(' · ')) + '</small></span>' + IC.seta + '</button><div class="corpo-avancadas"></div>';
+      resto.forEach(function (g) { box.querySelector('.corpo-avancadas').appendChild(g); });
+      out.appendChild(box);
+    }
+    return out.innerHTML;
+  }
   function renderPainel() {
     renderMenu();
-    var aba = ABAS.filter(function (a) { return a[0] === st.aba; })[0] || ABAS[0];
-    var k = ABAS.indexOf(aba), tt = TITULO_ABA[aba[0]];
-    var prox = ABAS[k + 1];
+    FUNCOES_ABA = { movel: abaMovel, montagem: abaMontagem, frentes: abaFrentes, ferragens: abaFerragens, acabamento: abaAcabamento, relatorio: abaRelatorio };
+    var LISTA = abasAtivas();
+    if (!LISTA.some(function (x) { return x[0] === st.aba; })) st.aba = st.simples ? ({ movel: 's_movel', montagem: 's_montar', frentes: 's_acab', ferragens: 's_acab', acabamento: 's_acab', relatorio: 's_entregar' }[st.aba] || 's_movel') : ({ s_movel: 'movel', s_montar: 'montagem', s_acab: 'acabamento', s_entregar: 'relatorio' }[st.aba] || 'movel');
+    var aba = LISTA.filter(function (a) { return a[0] === st.aba; })[0] || LISTA[0];
+    var k = LISTA.indexOf(aba), tt = TITULO_ABA[aba[0]];
+    var prox = LISTA[k + 1];
+    var ABAS = LISTA;
     var cont = $('#conteudo');
     var top = cont.scrollTop;
-    var f = { movel: abaMovel, montagem: abaMontagem, frentes: abaFrentes, ferragens: abaFerragens, acabamento: abaAcabamento, relatorio: abaRelatorio }[aba[0]];
+    var f = PASSOS_S[aba[0]] ? function () { return htmlDoPasso(aba[0]); } : FUNCOES_ABA[aba[0]];
     cont.innerHTML = '<div class="cab-etapa"><span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
       (prox ? '<button class="proxima-etapa" data-act="aba:' + prox[0] + '"><span>próxima etapa</span><b>' + prox[1] + '</b>' + IC.seta + '</button>' : '');
-    organizarAvancadas(cont, aba[0]);
+    if (!PASSOS_S[aba[0]]) organizarAvancadas(cont, aba[0]);
     cont.scrollTop = top;
   }
 
@@ -1195,6 +1241,13 @@
       case 'avancadas': st.avancadas = !st.avancadas; try { localStorage.setItem('marce-avancadas', st.avancadas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'confAbrir': st.confAberta = true; renderConferencia(); var ce = $('#conferencia'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return;
       case 'aba': st.aba = p[1]; renderPainel(); return;
+      case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 4 passos' : 'Modo completo: todas as etapas e opções'); return;
+      case 'maisOpcoes': st.maisAberto = !st.maisAberto; try { localStorage.setItem('marce-mais', st.maisAberto ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
+      case 'pronto': aplicarPronto(+p[1]); break;
+      case 'ambiente': abrirAmbiente(); return;
+      case 'orcAbrir': abrirOrcamento(); return;
+      case 'orcPreco': return;
+      case 'corteCsv': exportarCorte(p[1]); return;
       case 'conf': st.confAberta = !st.confAberta; renderConferencia(); return;
       case 'comodo': {
         var cm = E.COMODOS[p[1]];
@@ -1557,6 +1610,13 @@
     if (el.id === 'logo-arquivo' && el.files && el.files[0]) { carregarLogo(el.files[0]); return; }
     if (el.id === 'nome') { st.spec.nome = el.value.trim() || 'Móvel'; renderCabecalho(); return; }
     if (el.hasAttribute('data-act-chk')) { st.relatorioJunto = el.checked; renderRodape(); return; }
+    if (el.hasAttribute('data-preco')) {
+      st.padroes = st.padroes || {}; st.padroes.precos = st.padroes.precos || {};
+      var kp = el.getAttribute('data-preco').split('.');
+      if (kp.length === 2) { st.padroes.precos[kp[0]] = st.padroes.precos[kp[0]] || {}; st.padroes.precos[kp[0]][kp[1]] = +el.value || 0; } else st.padroes.precos[kp[0]] = +el.value || 0;
+      enviar('salvarPadroes', { padroes: st.padroes }); try { localStorage.setItem('marce-padroes', JSON.stringify(st.padroes)); } catch (e) { /* */ }
+      renderPainel(); return;
+    }
     if (el.hasAttribute('data-act-sel')) {
       var ps = el.getAttribute('data-act-sel').split(':');
       if (ps[0] === 'gavUso') {
@@ -1773,6 +1833,145 @@
       if (ev.target.hasAttribute('data-abrir-prancha')) { enviar('abrirPrancha', {}); fundo.remove(); return; }
       if (ev.target === fundo || ev.target.hasAttribute('data-fechar-modal')) fundo.remove();
     });
+  }
+
+  // ---------------------------------------------------------------- projetos prontos
+  var PRONTOS = [
+    ['Balcão de cozinha com cuba', 'cozinha', function () { var s = E.specPadrao('balcao'); s.pedra.ativa = true; s.cuba.ativa = true; s.cuba.modelo = 'inox50'; s.cuba.centro = 900; s.colunas = E.autoColunas(s); return s; }],
+    ['Aéreo com basculantes', 'cozinha', function () { var s = E.specPadrao('aereo'); s.colunas = E.autoColunas(s); s.colunas.forEach(function (c) { c.secoes = [E.novaSecao('basculante', { prateleiras: 1 })]; }); return s; }],
+    ['Torre quente (forno e micro)', 'cozinha', function () { return E.specPadrao('torre'); }],
+    ['Torre de geladeira', 'cozinha', function () { return E.specPadrao('geladeira'); }],
+    ['Guarda-roupa casal de correr', 'quarto', function () { var s = E.specPadrao('roupeiro'); s.colunas = E.autoColunas(s); s.colunas.forEach(function (c, k) { c.secoes = [E.novaSecao('correr', { interno: k % 2 ? [{ tipo: 'gavetas', qtd: 3 }, { tipo: 'cabideiro', uso: 'medio' }, { tipo: 'prateleiras' }] : [{ tipo: 'cabideiro', uso: 'baixo' }, { tipo: 'cabideiro', uso: 'medio' }] })]; }); return s; }],
+    ['Guarda-roupa solteiro', 'quarto', function () { var s = E.specPadrao('roupeiro'); s.L = 1600; s.colunas = E.autoColunas(s); return s; }],
+    ['Gabinete de banheiro', 'banheiro', function () { var s = E.specPadrao('gabinete'); s.pedra.ativa = true; s.cuba.ativa = true; s.cuba.modelo = 'loucaEmbutir'; s.cuba.centro = Math.round(s.L / 2); s.colunas = E.autoColunas(s); return s; }],
+    ['Rack de TV suspenso', 'sala', function () { return E.specPadrao('rack'); }],
+    ['Escrivaninha home office', 'escritorio', function () { return E.specPadrao('escrivaninha'); }],
+    ['Lavanderia com tulha', 'lavanderia', function () { var s = E.specPadrao('balcao'); s.L = 1500; s.colunas = [E.novaColuna(500, [E.novaSecao('tulha')]), E.novaColuna(null, [E.novaSecao('portas', { prateleiras: 1 })])]; return s; }],
+    ['Criado-mudo com nicho', 'quarto', function () { return E.specPadrao('criado'); }],
+    ['Estante de livros', 'sala', function () { return E.specPadrao('estante'); }]
+  ];
+  function prontosHtml() {
+    var h = '<div class="grupo prontos"><h4>Começar de um projeto pronto</h4><div class="prontos-grade">';
+    PRONTOS.forEach(function (pr, k) {
+      var svg = '';
+      try { var sp = pr[2](); svg = R.frontal(E.calcular(sp), { mini: true }); } catch (e) { svg = ''; }
+      h += '<button class="pronto-card" data-act="pronto:' + k + '" title="' + esc(pr[0]) + '">' + svg + '<b>' + esc(pr[0]) + '</b></button>';
+    });
+    h += '</div><div class="linha-botoes"><button class="botao" data-act="ambiente">Montar a cozinha inteira</button></div></div>';
+    return h;
+  }
+  function aplicarPronto(k) {
+    var pr = PRONTOS[k]; if (!pr) return;
+    var cod = st.spec.codigo, sp = aplicarPadroes(pr[2](), st.padroes);
+    sp.codigo = cod; sp.nome = pr[0];
+    var cm = E.COMODOS[pr[1]]; if (cm) { sp.comodo = pr[1]; sp.ambiente = cm.ambiente; }
+    st.spec = E.normalizar(sp); st.sel = { col: 0, secao: 0 };
+    toast('"' + pr[0] + '" · agora ajuste as medidas');
+  }
+
+  // ---------------------------------------------------------------- cozinha inteira: paredes, pia, fogão e geladeira
+  function abrirAmbiente() {
+    var f = { formato: 'L', A: 3200, B: 2000, C: 1800, gel: 'esq', torre: true, pia: 1300, fogao: 2400, aereo: true };
+    var fundo = document.createElement('div'); fundo.className = 'modal-fundo';
+    function campoA(rot, k, un) { return '<div class="campo"><label>' + rot + '</label><input type="number" data-amb="' + k + '" value="' + f[k] + '"><span class="un">' + (un || 'mm') + '</span></div>'; }
+    function pil2(k, ops) { return '<div class="pilulas">' + ops.map(function (o) { return '<button class="pilula pequena' + (String(f[k]) === String(o[0]) ? ' ativo' : '') + '" data-ambp="' + k + ':' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+    function desenhar() {
+      var pl = gerarAmbiente(f), lista = pl.itens.map(function (it) { return { id: it.spec.codigo, spec: it.spec, pos: it.pos }; });
+      var prev = MarceCaderno.plantaChave(MarceCaderno.montarModelos({ moveis: lista }).map(function (x, i) { x.pos = lista.filter(function (l) { return l.spec.codigo === x.spec.codigo; })[0].pos; return x; }), 150, 90, '#a88a80');
+      fundo.innerHTML = '<div class="modal largo" role="dialog" aria-modal="true"><p class="eyebrow-m">cozinha inteira</p><h2>monte o <em>ambiente</em></h2><p class="sub-m">Medidas das paredes e onde ficam pia, fogão e geladeira. A planê.mob distribui balcões, aéreos e torres; depois dá para ajustar cada módulo.</p>' +
+        '<div class="amb-grid"><div>' + '<div class="campo"><label>Formato</label></div>' + pil2('formato', [['reta', 'Reta'], ['L', 'Em L'], ['U', 'Em U']]) +
+        campoA('Parede principal (A)', 'A') + (f.formato !== 'reta' ? campoA('Parede da direita (B)', 'B') : '') + (f.formato === 'U' ? campoA('Parede da esquerda (C)', 'C') : '') +
+        campoA('Centro da pia na parede A (da esquerda)', 'pia') + campoA('Centro do cooktop na parede A', 'fogao') +
+        '<div class="campo"><label>Geladeira</label></div>' + pil2('gel', [['esq', 'À esquerda'], ['dir', 'À direita'], ['nao', 'Sem torre']]) +
+        '<div class="campo"><label>Torre quente (forno e micro)</label></div>' + pil2('torre', [[true, 'Sim'], [false, 'Não']]) +
+        '<div class="campo"><label>Aéreos</label></div>' + pil2('aereo', [[true, 'Sim'], [false, 'Não']]) + '</div>' +
+        '<div><div class="amb-prev">' + prev + '</div><ul class="amb-lista">' + pl.itens.map(function (it) { return '<li><b>' + esc(it.spec.codigo) + '</b> ' + esc(it.spec.nome) + ' · ' + (it.spec.L / 10) + ' cm</li>'; }).join('') + '</ul>' +
+        (pl.avisos.length ? '<p class="ajuda" style="color:var(--rose-ink)">' + pl.avisos.map(esc).join('<br>') + '</p>' : '<p class="ajuda">Triângulo de trabalho (pia, fogão e geladeira) dentro do recomendado.</p>') + '</div></div>' +
+        '<div class="botoes-m"><button class="botao" data-amb-fechar>cancelar</button><button class="botao primario" data-amb-gerar>' + (emSketchUp ? 'gerar ' + pl.itens.length + ' móveis no modelo' : 'criar o projeto com ' + pl.itens.length + ' móveis') + '</button></div></div>';
+    }
+    desenhar(); document.body.appendChild(fundo);
+    fundo.addEventListener('change', function (ev) { var k = ev.target.getAttribute('data-amb'); if (k) { f[k] = +ev.target.value || 0; desenhar(); } });
+    fundo.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ambp]');
+      if (b) { var kv = b.getAttribute('data-ambp').split(':'); f[kv[0]] = kv[1] === 'true' ? true : (kv[1] === 'false' ? false : kv[1]); desenhar(); return; }
+      if (ev.target.closest('[data-amb-fechar]')) { fundo.remove(); return; }
+      if (ev.target.closest('[data-amb-gerar]')) {
+        var pl = gerarAmbiente(f);
+        if (emSketchUp) {
+          var itens = pl.itens.map(function (it) { var MN = E.calcular(it.spec); return { spec: it.spec, pos: it.pos, modelo: { pecas: MN.pecas, conjuntos: MN.conjuntos, dims: MN.dims, resumo: MN.resumo }, lista: E.listaDePecas(MN.pecas, MN.spec.materiais) }; });
+          enviar('gerarAmbiente', { itens: itens }); toast('Gerando ' + itens.length + ' móveis…');
+        } else {
+          st.web = { moveis: pl.itens.map(function (it, k) { return { id: 'amb' + k, spec: it.spec, pos: it.pos }; }), caderno: {}, atual: 0, arquivo: 'cozinha' };
+          window.App.receber({ tipo: 'init', modo: 'editar', versao: st.versao, spec: st.web.moveis[0].spec, projeto: st.projeto });
+          toast('Projeto com ' + pl.itens.length + ' móveis · "Salvar projeto" para guardar');
+        }
+        fundo.remove();
+      }
+    });
+  }
+  // distribui os módulos nas paredes (mm); pos = canto do móvel no modelo + giro (0 na parede A)
+  function gerarAmbiente(f) {
+    var itens = [], avisos = [], n = 0, DB = 580, DA = 350, GEL = 800, TOR = 640;
+    function cod() { n++; return 'M' + ('0' + n).slice(-2); }
+    function novo(tipo, nome, L, mod) { var s = aplicarPadroes(E.specPadrao(tipo), st.padroes); s.nome = nome; s.L = Math.round(L); s.codigo = cod(); s.comodo = 'cozinha'; s.ambiente = 'cozinha'; if (mod) mod(s); s.colunas = E.autoColunas(s); return E.normalizar(s); }
+    var A = +f.A, x0 = 0, x1 = A;
+    if (f.gel === 'esq') { itens.push({ spec: novo('geladeira', 'Torre de geladeira', GEL), pos: { x: 0, y: -600, z: 0, dx: GEL, dy: 600, rot: 0 } }); x0 += GEL; }
+    if (f.gel === 'dir' && f.formato === 'reta') { x1 -= GEL; }
+    if (f.torre) { if (f.gel === 'esq' || f.formato !== 'reta') { if (f.formato === 'reta' || f.gel === 'esq') { itens.push({ spec: novo('torre', 'Torre quente', TOR), pos: { x: f.formato === 'reta' && f.gel !== 'dir' ? x1 - TOR : x0, y: -600, z: 0, dx: TOR, dy: 600, rot: 0 } }); if (f.formato === 'reta' && f.gel !== 'dir') x1 -= TOR; else x0 += TOR; } } else { itens.push({ spec: novo('torre', 'Torre quente', TOR), pos: { x: x0, y: -600, z: 0, dx: TOR, dy: 600, rot: 0 } }); x0 += TOR; } }
+    var LB = x1 - x0, pia = clampN(+f.pia - x0, 300, LB - 300), fog = clampN(+f.fogao - x0, 350, LB - 350);
+    if (LB > 400) {
+      var bal = novo('balcao', 'Balcão da pia', LB, function (s) { s.pedra.ativa = true; s.cuba.ativa = true; s.cuba.modelo = 'inox50'; s.cuba.centro = Math.round(pia); s.pedra.cooktop = { ativo: true, modelo: 'c4', centro: Math.round(fog) }; });
+      itens.push({ spec: bal, pos: { x: x0, y: -DB, z: 0, dx: LB, dy: DB, rot: 0 } });
+      if (f.aereo) itens.push({ spec: novo('aereo', 'Aéreo', LB), pos: { x: x0, y: -DA, z: 1500, dx: LB, dy: DA, rot: 0 } });
+    }
+    if (f.formato !== 'reta') {
+      var LBb = +f.B - DB - (f.gel === 'dir' ? GEL : 0);
+      if (LBb > 400) itens.push({ spec: novo('balcao', 'Balcão lateral', LBb), pos: { x: A - DB, y: -DB - LBb, z: 0, dx: DB, dy: LBb, rot: -90 } });
+      if (f.gel === 'dir') itens.push({ spec: novo('geladeira', 'Torre de geladeira', GEL), pos: { x: A - 600, y: -DB - LBb - GEL, z: 0, dx: 600, dy: GEL, rot: -90 } });
+    }
+    if (f.formato === 'U') {
+      var LBc = +f.C - DB;
+      if (LBc > 400) itens.push({ spec: novo('balcao', 'Balcão da esquerda', LBc), pos: { x: 0, y: -DB - LBc, z: 0, dx: DB, dy: LBc, rot: 90 } });
+    }
+    // triângulo de trabalho: pia, fogão e geladeira (soma recomendada entre 3,6 e 7,9 m; cada lado entre 1,2 e 2,7 m)
+    var gx = f.gel === 'esq' ? GEL / 2 : (f.gel === 'dir' ? (f.formato === 'reta' ? A - GEL / 2 : A - 300) : null), gy = f.gel === 'dir' && f.formato !== 'reta' ? -(+f.B) + GEL / 2 : -300;
+    if (gx !== null) {
+      var P0 = [x0 + pia, -300], F0 = [x0 + fog, -300], G0 = [gx, gy];
+      function dist(p, q) { return Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2)); }
+      var lados = [dist(P0, F0), dist(F0, G0), dist(G0, P0)], soma = lados[0] + lados[1] + lados[2];
+      if (soma < 3600 || soma > 7900) avisos.push('Triângulo de trabalho com ' + (soma / 1000).toFixed(1).replace('.', ',') + ' m (o recomendado é de 3,6 a 7,9 m).');
+      if (lados[0] < 600) avisos.push('Pia e cooktop muito perto (menos de 60 cm): falta bancada de apoio entre eles.');
+    }
+    return { itens: itens, avisos: avisos };
+  }
+  function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  // ---------------------------------------------------------------- orçamento e lista de corte
+  function precosAtuais() { return (st.padroes && st.padroes.precos) || {}; }
+  function brl(v) { return 'R$ ' + (Math.round(v * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function orcamentoHtml() {
+    var o = E.orcamento(st.modelo, precosAtuais()), pr = o.precos;
+    var h = '<div class="grupo"><h4>Orçamento deste móvel</h4><div class="orc-total"><b>' + brl(o.total) + '</b><small>' + o.chapas + ' chapa(s) · materiais ' + brl(o.materiais) + ' · mão de obra ' + brl(o.maoDeObra) + ' · margem ' + brl(o.margem) + '</small></div>';
+    h += '<details class="ajuste-peca"><summary>preços (salvos para os próximos)</summary><div class="tres-campos">' +
+      '<div><label>chapa 18 mm</label><input type="number" data-preco="chapa.18" value="' + pr.chapa[18] + '"></div><div><label>chapa 15 mm</label><input type="number" data-preco="chapa.15" value="' + pr.chapa[15] + '"></div><div><label>chapa 6 mm</label><input type="number" data-preco="chapa.6" value="' + pr.chapa[6] + '"></div>' +
+      '<div><label>fita (R$/m)</label><input type="number" step="0.1" data-preco="fitaM" value="' + pr.fitaM + '"></div><div><label>mão de obra / chapa</label><input type="number" data-preco="maoChapa" value="' + pr.maoChapa + '"></div><div><label>margem (%)</label><input type="number" data-preco="margem" value="' + pr.margem + '"></div></div></details>';
+    h += '<div class="linha-botoes"><button class="botao" data-act="orcAbrir">Abrir orçamento para o cliente</button></div></div>';
+    return h;
+  }
+  function corteHtml() {
+    return '<div class="grupo"><h4>Lista de corte e CNC</h4><p class="ajuda">Planilha para a marcenaria ou a fábrica de corte: medidas, fita por lado, veio e usinagem.</p><div class="linha-botoes"><button class="botao" data-act="corteCsv:cortecerto">Corte Certo (.csv)</button><button class="botao" data-act="corteCsv:completo">Planilha completa (.csv)</button></div></div>';
+  }
+  function exportarCorte(fmt) {
+    var csv = E.csvCorte(st.modelo, fmt), nome = 'Corte ' + (fmt === 'cortecerto' ? 'Corte Certo' : 'completo') + ' - ' + nomeArquivo(st.spec.nome) + '.csv';
+    if (!enviar('salvarCsv', { csv: csv, nome: nome })) baixar(nome, csv, 'text/csv;charset=utf-8');
+  }
+  function abrirOrcamento() {
+    var o = E.orcamento(st.modelo, precosAtuais()), es = (st.padroes && st.padroes.escritorio) || {}, pj = st.projeto || {};
+    var linhas = o.linhas.filter(function (l) { return l.total > 0; }).map(function (l) { return '<tr><td>' + esc(l.item) + '</td><td>' + l.qtd + ' ' + esc(l.un || '') + '</td><td>' + brl(l.pu) + '</td><td>' + brl(l.total) + '</td></tr>'; }).join('');
+    var html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento · ' + esc(st.spec.nome) + '</title><style>body{font-family:Poppins,"Segoe UI",sans-serif;color:#3e4b57;max-width:780px;margin:30px auto;padding:0 20px}h1{font-weight:500;margin:0}h1 em{font-family:Georgia,serif;color:#a88a80}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{padding:7px 6px;border-bottom:1px solid #e3d9d4;text-align:left;font-size:13px}td:nth-child(n+2),th:nth-child(n+2){text-align:right}.tot{font-size:22px;font-weight:600;text-align:right}.mut{color:#8b939a;font-size:12px}@media print{button{display:none}}</style></head><body>' +
+      (es.logo ? '<img src="' + esc(es.logo) + '" style="max-height:60px">' : '') + '<p class="mut">' + esc(es.nome || '') + '</p><h1>orçamento · <em>' + esc(st.spec.nome) + '</em></h1><p class="mut">' + esc([pj.cliente, pj.obra].filter(Boolean).join(' · ')) + ' · ' + new Date().toLocaleDateString('pt-BR') + ' · ' + (st.spec.L / 10) + ' × ' + (st.spec.D / 10) + ' × ' + (st.spec.H / 10) + ' cm</p>' +
+      '<table><thead><tr><th>item</th><th>qtd</th><th>unitário</th><th>total</th></tr></thead><tbody>' + linhas + '<tr><td>Mão de obra (' + o.chapas + ' chapa(s))</td><td></td><td></td><td>' + brl(o.maoDeObra) + '</td></tr><tr><td>Margem</td><td></td><td></td><td>' + brl(o.margem) + '</td></tr></tbody></table><p class="tot">' + brl(o.total) + '</p><p class="mut">Valores estimados a partir da lista de peças; confira os preços dos fornecedores. Validade de 15 dias.</p><button onclick="print()">imprimir / salvar PDF</button></body></html>';
+    var w = window.open('', '_blank'); if (w) { w.document.open(); w.document.write(html); w.document.close(); } else baixar('Orcamento - ' + nomeArquivo(st.spec.nome) + '.html', html, 'text/html;charset=utf-8');
   }
 
   // ---------------------------------------------------------------- caderno do ambiente (tela cheia dentro do plugin)
