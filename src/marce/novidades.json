@@ -1,5 +1,11 @@
 [
   {
+    "versao": "1.35.3",
+    "notas": [
+      "Correção: o instalador baixado em cada atualização (cerca de 18 MB) era deixado na pasta temporária do Windows; agora é apagado depois de instalar, e as sobras das versões anteriores são limpas ao abrir o SketchUp"
+    ]
+  },
+  {
     "versao": "1.35.2",
     "notas": [
       "Encaixar cuba no tampo: selecione o tampo e a cuba (ou o cooktop) e a pedra é recortada sem interseccionar faces e sem sobrar arestas; vale para tampo modelado à mão",

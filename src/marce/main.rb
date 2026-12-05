@@ -22,6 +22,10 @@ module ArqLais
     require File.join(PASTA, 'rodape')
     require File.join(PASTA, 'recorte')
 
+    # sobras de versões anteriores (instaladores .rbz de 18 MB cada) saem da pasta temporária
+    UI.start_timer(5, false) { Atualizar.limpar_temporarios } unless @limpou_temp
+    @limpou_temp = true
+
     # ------------------------------------------------------------ comandos
     # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar;
     # sem seleção, a janela mostra os móveis do arquivo (editar ou gerar relatório) e o "móvel novo"

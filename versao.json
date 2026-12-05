@@ -1,9 +1,8 @@
 {
-  "versao": "1.35.2",
+  "versao": "1.35.3",
   "rbz": "dist/marce.rbz",
-  "sha256": "cf407ba8f04862f320a23e6780b6c9b08b6c99f83526bb3ceac28a5f473a8a3b",
+  "sha256": "a1c37fd50a58ffe2d71307753356480f2a941bde1d42beb354dfc92df6502523",
   "notas": [
-    "Encaixar cuba no tampo: selecione o tampo e a cuba (ou o cooktop) e a pedra é recortada sem interseccionar faces e sem sobrar arestas; vale para tampo modelado à mão",
-    "Escolha o tipo (embutir, sobrepor, sob a pedra, apoio ou cooktop), a aba, o raio dos cantos e o furo de torneira atrás"
+    "Correção: o instalador baixado em cada atualização (cerca de 18 MB) era deixado na pasta temporária do Windows; agora é apagado depois de instalar, e as sobras das versões anteriores são limpas ao abrir o SketchUp"
   ]
 }

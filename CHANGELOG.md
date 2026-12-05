@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.35.3
+- Correção: o instalador baixado em cada atualização (cerca de 18 MB) era deixado na pasta temporária do Windows; agora é apagado depois de instalar, e as sobras das versões anteriores são limpas ao abrir o SketchUp
+
 ## 1.35.2
 - Encaixar cuba no tampo: selecione o tampo e a cuba (ou o cooktop) e a pedra é recortada sem interseccionar faces e sem sobrar arestas; vale para tampo modelado à mão
 - Escolha o tipo (embutir, sobrepor, sob a pedra, apoio ou cooktop), a aba, o raio dos cantos e o furo de torneira atrás

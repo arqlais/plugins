@@ -18,6 +18,24 @@ module ArqLais
 
       module_function
 
+      # apaga sobras da planê.mob na pasta temporária (instaladores baixados e fotos de captura)
+      def limpar_temporarios
+        dir = Sketchup.temp_dir.to_s
+        return 0 if dir.empty? || !File.directory?(dir)
+        apagados = 0
+        Dir.glob(File.join(dir, 'marce-*.rbz')).concat(Dir.glob(File.join(dir, 'marce_*.jpg'))).each do |f|
+          begin
+            File.delete(f)
+            apagados += 1
+          rescue StandardError
+            nil # em uso: fica para a próxima
+          end
+        end
+        apagados
+      rescue StandardError
+        0
+      end
+
       def url(ramo, caminho)
         "https://raw.githubusercontent.com/#{REPO}/#{ramo}/#{caminho}?t=#{Time.now.to_i}"
       end
@@ -128,6 +146,7 @@ module ArqLais
           File.open(arq, 'wb') { |f| f.write(corpo) }
           begin
             instalou = Sketchup.install_from_archive(arq)
+            File.delete(arq) rescue nil # o instalador já foi usado: não deixa 18 MB parados no disco
             recarregar
             if instalou != false && VERSAO == info['versao'].to_s
               bloco.call(true, "planê.mob atualizada para a versão #{VERSAO}.")
