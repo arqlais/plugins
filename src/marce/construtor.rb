@@ -271,8 +271,8 @@ module ArqLais
       end
 
       # muxarabi em chapa furada: grade de furos quadrados ou redondos atravessando a chapa em pé (eixo y).
-      # Muitos furos pesam no modelo: acima de 1200 a chapa fica lisa e os furos seguem descritos na observação.
-      MAX_FUROS = 1200 unless const_defined?(:MAX_FUROS)
+      # Muitos furos pesam no modelo: acima de 300 por chapa ela fica lisa e os furos seguem descritos na observação.
+      MAX_FUROS = 300 unless const_defined?(:MAX_FUROS) # mais que isso trava o SketchUp ao gerar
       def furar_grade(ents, p)
         g = p['furos']
         nx = g['nx'].to_i

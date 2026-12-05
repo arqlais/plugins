@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rodapé</title>
+<style>
+@font-face{font-family:Poppins;font-weight:400;src:url(fonts/poppins-400.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;src:url(fonts/poppins-600.woff2) format("woff2")}
+@font-face{font-family:"The Seasons";font-style:italic;src:url(fonts/the-seasons-italic.woff2) format("woff2")}
+:root{--t:#3e4b57;--m:#8b939a;--b:#e3d9d4;--rose:#d6b3ab;--ink:#a88a80;--fundo:#f5f1ee}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--t);font:13px Poppins,"Segoe UI",sans-serif;padding:18px}
+.ey{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);margin:0 0 4px}
+h1{margin:0 0 4px;font-weight:600;font-size:20px}h1 em{font-family:"The Seasons",Georgia,serif;font-weight:400;color:var(--ink)}
+p.sub{margin:0 0 14px;color:var(--m);font-size:12px;line-height:1.45}
+label.r{display:block;margin:14px 0 6px;color:var(--m);font-size:11.5px}
+.perfis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.perfis button{border:1px solid var(--b);background:#fff;border-radius:12px;padding:6px 2px;cursor:pointer;font:600 10px Poppins,sans-serif;color:var(--t);display:flex;flex-direction:column;align-items:center;gap:3px}
+.perfis button.ativo,.pil button.ativo{border-color:var(--t);background:var(--t);color:#fff}
+.perfis button.ativo svg path.pf{fill:#fff}.perfis button.ativo svg path.pd{stroke:#8b939a}
+.perfis svg{width:40px;height:52px}
+.pil{display:flex;flex-wrap:wrap;gap:5px}
+.pil button{border:1px solid var(--b);background:#fff;border-radius:99px;padding:5px 11px;font:600 11.5px Poppins,sans-serif;color:var(--t);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.pil i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block}
+.prev{background:#fff;border:1px solid var(--b);border-radius:14px;margin-top:14px;padding:8px;display:flex;justify-content:center}
+.prev svg{width:100%;height:150px}
+.ok{margin-top:16px;width:100%;border:0;border-radius:99px;background:var(--t);color:#fff;font:600 13px Poppins,sans-serif;padding:11px;cursor:pointer}
+#msg{margin-top:10px;font-size:12px;min-height:18px}
+</style>
+</head>
+<body>
+<p class="ey">planê.mob · fora da marcenaria</p>
+<h1>rodapé de <em>parede</em></h1>
+<p class="sub">Selecione o piso para correr o rodapé em todo o contorno, ou só as arestas do piso onde ele vai (deixe de fora os vãos de porta). Ele fica do lado de dentro do ambiente.</p>
+<label class="r">perfil</label><div class="perfis" id="perfis"></div>
+<label class="r">altura</label><div class="pil" data-k="altura"></div>
+<label class="r">espessura</label><div class="pil" data-k="espessura"></div>
+<label class="r">acabamento</label><div class="pil" data-k="cor"></div>
+<div class="prev" id="prev"></div>
+<button class="ok" id="aplicar">fazer o rodapé na seleção</button>
+<div id="msg"></div>
+<script>
+(function () {
+  var st = { perfil: 'reto', altura: 100, espessura: 15, cor: 'branco' };
+  try { Object.assign(st, JSON.parse(localStorage.getItem('marce-rodape') || '{}')); } catch (e) { /* */ }
+  var PERFIS = [['reto', 'reto'], ['friso', 'friso'], ['chanfro', 'chanfro'], ['boleado', 'boleado'], ['duplo', '2 frisos']];
+  var OPS = { altura: [[50, '5 cm'], [70, '7 cm'], [100, '10 cm'], [150, '15 cm'], [200, '20 cm']], espessura: [[10, '1 cm'], [15, '1,5 cm'], [18, '1,8 cm'], [20, '2 cm']],
+    cor: [['branco', 'branco', '#f5f4f0'], ['offwhite', 'off-white', '#ece6da'], ['cinza', 'cinza', '#969694'], ['preto', 'preto', '#232323'], ['madeira', 'madeira', '#b08862']] };
+  // mesmo perfil do rodape.rb (u da parede para dentro, v altura)
+  function perfil(t, alt, esp) {
+    if (t === 'friso') { var f = Math.min(alt - 18, alt * 0.7); return [[0, 0], [esp, 0], [esp, f], [esp - 2, f], [esp - 2, f + 3], [esp, f + 3], [esp, alt], [0, alt]]; }
+    if (t === 'duplo') { var f1 = alt - 14, f2 = alt - 26; return [[0, 0], [esp, 0], [esp, f2], [esp - 2, f2], [esp - 2, f2 + 3], [esp, f2 + 3], [esp, f1], [esp - 2, f1], [esp - 2, f1 + 3], [esp, f1 + 3], [esp, alt], [0, alt]]; }
+    if (t === 'chanfro') { var c = Math.min(esp * 0.6, 8); return [[0, 0], [esp, 0], [esp, alt - c], [esp - c, alt], [0, alt]]; }
+    if (t === 'boleado') { var r = esp * 0.85, p = [[0, 0], [esp, 0], [esp, alt - r]]; for (var k = 1; k <= 9; k++) { var a = Math.PI / 2 * k / 9; p.push([esp - r + r * Math.cos(a), alt - r + r * Math.sin(a)]); } p.push([0, alt]); return p; }
+    return [[0, 0], [esp, 0], [esp, alt], [0, alt]];
+  }
+  function svgPerfil(t, alt, esp, w, h, cor) {
+    var pts = perfil(t, alt, esp), mg = 6, s = Math.min((w - 2 * mg) / (esp * 3), (h - 2 * mg) / alt);
+    var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + (mg + q[0] * s * 1.6).toFixed(1) + ' ' + (h - mg - q[1] * s).toFixed(1); }).join('') + 'Z';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '"><path class="pd" d="M' + mg + ' 0V' + (h - mg) + 'H' + w + '" fill="none" stroke="#c9beb8" stroke-width="1"/><path class="pf" d="' + d + '" fill="' + (cor || '#3e4b57') + '" stroke="#3e4b57" stroke-width=".8"/></svg>';
+  }
+  function desenhar() {
+    document.getElementById('perfis').innerHTML = PERFIS.map(function (p) { return '<button data-perfil="' + p[0] + '"' + (st.perfil === p[0] ? ' class="ativo"' : '') + '>' + svgPerfil(p[0], 100, 18, 40, 52) + p[1] + '</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.pil'), function (el) {
+      var k = el.getAttribute('data-k');
+      el.innerHTML = OPS[k].map(function (o) { return '<button data-k="' + k + '" data-v="' + o[0] + '"' + (String(st[k]) === String(o[0]) ? ' class="ativo"' : '') + '>' + (o[2] ? '<i style="background:' + o[2] + '"></i>' : '') + o[1] + '</button>'; }).join('');
+    });
+    var corP = (OPS.cor.filter(function (o) { return o[0] === st.cor; })[0] || OPS.cor[0])[2];
+    document.getElementById('prev').innerHTML = svgPerfil(st.perfil, st.altura, st.espessura, 300, 150, corP);
+    try { localStorage.setItem('marce-rodape', JSON.stringify(st)); } catch (e) { /* */ }
+  }
+  document.addEventListener('click', function (ev) {
+    var p = ev.target.closest('[data-perfil]'); if (p) { st.perfil = p.getAttribute('data-perfil'); desenhar(); return; }
+    var b = ev.target.closest('button[data-k]'); if (b) { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); st[k] = isNaN(+v) ? v : +v; desenhar(); return; }
+    if (ev.target.id === 'aplicar') {
+      document.getElementById('msg').textContent = 'fazendo…';
+      if (window.sketchup && window.sketchup.aplicar) window.sketchup.aplicar(JSON.stringify(st));
+      else document.getElementById('msg').textContent = 'No SketchUp, este botão faz o rodapé no piso selecionado.';
+    }
+  });
+  window.rodapeFeito = function (r) { var m = document.getElementById('msg'); m.textContent = r.msg; m.style.color = r.ok ? '#3e4b57' : '#a88a80'; };
+  desenhar();
+})();
+</script>
+</body>
+</html>

@@ -14,7 +14,7 @@ module ArqLais
     DICT = 'marce'.freeze
   end
 end
-%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
+%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste rodape].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
 
 def dados_do_motor(cenario)
   js = <<~JS
@@ -417,6 +417,15 @@ end
 # encaixe da dobradiça do fabricante pelo caneco (qualquer posição do bloco)
 class TesteDobradicaBloco < Minitest::Test
   include ArqLais::Marce
+  def test_perfis_do_rodape
+    r = ArqLais::Marce::Rodape
+    r::PERFIS.each_key do |k|
+      pts = r.perfil(k, 100, 15)
+      assert pts.length >= 4, k
+      assert pts.all? { |u, v| u >= -0.01 && u <= 15.01 && v >= -0.01 && v <= 100.01 }, "perfil #{k} dentro da caixa 15 × 100"
+    end
+  end
+
   def test_muxarabi_furado_fura_a_chapa
     ents = Sketchup::Entities.new
     p = { 'nome' => 'Porta', 'dx' => 400, 'dy' => 18, 'dz' => 600, 'furos' => { 'formato' => 'quadrado', 'tam' => 20, 'passo' => 30, 'x0' => 70, 'z0' => 70, 'nx' => 3, 'nz' => 4 } }

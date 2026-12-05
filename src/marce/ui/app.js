@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.35.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.35.1', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -359,7 +359,7 @@
       return '<button data-act="aba:' + a[0] + '" class="etapa' + (st.aba === a[0] ? ' ativo' : '') + (st.visitadas[a[0]] ? ' visitada' : '') + '" title="' + esc(a[1] + ' · ' + a[3]) + '">' +
         '<span class="bolinha">' + a[2] + alerta + '</span><span class="num">' + (k + 1) + '</span><span class="rot">' + a[1] + '</span></button>';
     }).join('') + '</div>';
-    h += '<div class="trilho-pe"><button class="etapa extra" data-act="modoSimples" title="' + (st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 4 passos') + '"><span class="bolinha">' + IC.ajustes + '</span><span class="rot">' + (st.simples ? 'completo' : 'simples') + '</span></button><button class="etapa extra" data-act="bibGerenciar" title="Minha biblioteca de ferragens (.skp)"><span class="bolinha">' + IC.abaBib + '</span><span class="rot">biblioteca</span></button>' +
+    h += '<div class="trilho-pe"><button class="etapa extra" data-act="modoSimples" title="' + (st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 4 passos') + '"><span class="bolinha">' + IC.ajustes + '</span><span class="rot">' + (st.simples ? 'completo' : 'simples') + '</span></button><button class="etapa extra" data-act="rodape" title="Rodapé de parede (fora da marcenaria): selecione o piso e escolha o perfil"><span class="bolinha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg></span><span class="rot">rodapé</span></button><button class="etapa extra" data-act="bibGerenciar" title="Minha biblioteca de ferragens (.skp)"><span class="bolinha">' + IC.abaBib + '</span><span class="rot">biblioteca</span></button>' +
       '<button class="etapa extra" data-guia="1" title="Como usar a planê.mob"><span class="bolinha">' + IC.abaGuia + '</span><span class="rot">guia</span></button></div>';
     $('#abas').innerHTML = h;
   }
@@ -1241,6 +1241,7 @@
       case 'avancadas': st.avancadas = !st.avancadas; try { localStorage.setItem('marce-avancadas', st.avancadas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'confAbrir': st.confAberta = true; renderConferencia(); var ce = $('#conferencia'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return;
       case 'aba': st.aba = p[1]; renderPainel(); return;
+      case 'rodape': if (!enviar('abrirRodape', {})) toast('O rodapé de parede funciona dentro do SketchUp: selecione o piso e use Extensões → planê.mob → Rodapé'); return;
       case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 4 passos' : 'Modo completo: todas as etapas e opções'); return;
       case 'maisOpcoes': st.maisAberto = !st.maisAberto; try { localStorage.setItem('marce-mais', st.maisAberto ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'pronto': aplicarPronto(+p[1]); break;
@@ -1741,12 +1742,17 @@
       if (!arr.moveu && Math.abs(dx) + Math.abs(dy) < 4) return;
       arr.moveu = true;
       st.cam = { az: arr.az - dx * 0.4, el: Math.max(-10, Math.min(80, arr.el + dy * 0.3)) };
-      if (!quadro) quadro = requestAnimationFrame(function () { quadro = 0; renderVisao(); });
+      // girando: redesenha só o canvas, em resolução reduzida (fica leve); ao soltar, desenha completo
+      if (!quadro) quadro = requestAnimationFrame(function () {
+        quadro = 0;
+        var cv = document.querySelector('.area-desenho.orbita canvas.cv3d');
+        if (cv) R.desenharCanvas(cv, st.modelo, { aberto: st.aberto3d ? true : (st.abertos || {}), camera: st.cam, clicavel: true, escala: 0.55 }); else renderVisao();
+      });
     });
     document.addEventListener('pointerup', function () {
       if (!arr) return;
       var a2 = arr; arr = null;
-      if (a2.moveu) return;
+      if (a2.moveu) { renderVisao(); return; }
       // clique: abre/fecha a porta ou gaveta
       var info = pegar3d(a2.cx, a2.cy, a2.alvo);
       // espera um instante: se vier o segundo clique (duplo clique = editar), não abre a porta
@@ -1850,7 +1856,9 @@
     ['Criado-mudo com nicho', 'quarto', function () { return E.specPadrao('criado'); }],
     ['Estante de livros', 'sala', function () { return E.specPadrao('estante'); }]
   ];
+  var cacheProntos = null;
   function prontosHtml() {
+    if (cacheProntos) return cacheProntos;
     var h = '<div class="grupo prontos"><h4>Começar de um projeto pronto</h4><div class="prontos-grade">';
     PRONTOS.forEach(function (pr, k) {
       var svg = '';
@@ -1858,6 +1866,7 @@
       h += '<button class="pronto-card" data-act="pronto:' + k + '" title="' + esc(pr[0]) + '">' + svg + '<b>' + esc(pr[0]) + '</b></button>';
     });
     h += '</div><div class="linha-botoes"><button class="botao" data-act="ambiente">Montar a cozinha inteira</button></div></div>';
+    cacheProntos = h;
     return h;
   }
   function aplicarPronto(k) {

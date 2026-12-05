@@ -19,6 +19,7 @@ module ArqLais
     require File.join(PASTA, 'aviso')
     require File.join(PASTA, 'dialogo')
     require File.join(PASTA, 'autoteste')
+    require File.join(PASTA, 'rodape')
 
     # ------------------------------------------------------------ comandos
     # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar;
@@ -114,6 +115,7 @@ module ArqLais
       c_abrir_tudo = comando('Abrir tudo', 'Abre todas as portas e gavetas do móvel selecionado', nil) { cmd_tudo(true) }
       c_fechar_tudo = comando('Fechar tudo', 'Fecha todas as portas e gavetas do móvel selecionado', nil) { cmd_tudo(false) }
       c_atualizar = comando('Atualizar planê.mob', 'Procura a versão nova no GitHub e instala sem reinstalar', 'atualizar') { Atualizar.botao }
+      c_rodape = comando('Rodapé de parede', 'Selecione o piso (ou as arestas do piso) e escolha o perfil: o rodapé corre do lado de dentro', 'rodape') { Rodape.abrir }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       menu = UI.menu('Extensions').add_submenu('planê.mob')
@@ -126,6 +128,7 @@ module ArqLais
       menu.add_separator
       menu.add_item(c_rel)
       menu.add_item('Atualizar prancha do móvel') { cmd_atualizar_prancha }
+      menu.add_item(c_rodape)
       menu.add_item(c_lista)
       menu.add_separator
       menu.add_item('Autoteste (confere o plugin neste SketchUp)') { Autoteste.abrir }
@@ -137,6 +140,7 @@ module ArqLais
       tb.add_item(c_editar)
       tb.add_item(c_abrir)
       tb.add_item(c_rel)
+      tb.add_item(c_rodape)
       tb.add_separator
       tb.add_item(c_atualizar)
       tb.restore

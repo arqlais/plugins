@@ -1338,6 +1338,7 @@
         if (cF) cF.obs += ' · dentro dos furos fica o MDF cru (não dá para revestir)' + (redondo ? '' : ' · cantos com o raio da fresa (3 mm)');
         if (!cont.avisoFuroCru) { cont.avisoFuroCru = true; info('Chapa furada: a usinagem é numa placa só (15, 18 ou 25 mm) e dentro dos furos fica o MDF cru, sem revestimento. Para não aparecer, use MDF tingido na massa ou pinte os vãos.'); }
         cont.furosMux = (cont.furosMux || 0) + nxF * nzF;
+        if (nxF * nzF > 300 && !cont.avisoFurosMuitos) { cont.avisoFurosMuitos = true; info('Muxarabi com ' + (nxF * nzF) + ' furos por porta: no SketchUp a porta sai lisa (desenhar tantos furos trava o programa); os furos seguem na prancha e na lista para a CNC. Aumente o furo ou o espaço para ver no modelo.'); }
         return cF;
       }
       if (estilo === 'ripada' && (ripa.modelo === 'vazado' || ripa.modelo === 'muxarabi' || ripa.modelo === 'veneziana') && o.vidroOk && o.w >= 200 && o.h >= 200) {

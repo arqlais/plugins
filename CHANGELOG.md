@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.35.1
+- Rodapé de parede, fora da marcenaria: selecione o piso (ou só as arestas) e escolha o perfil (reto, com friso, chanfrado, boleado ou dois frisos), a altura, a espessura e a cor; os cantos fecham e sai a metragem com as barras
+- Mais leve: o 3D da janela gira em resolução reduzida e desenha completo ao soltar; a galeria de projetos prontos é calculada uma vez
+- Muxarabi com mais de 300 furos por porta sai liso no SketchUp (os furos seguem na prancha e na lista), para não travar ao gerar
+
 ## 1.35.0
 - Modo simples, o novo padrão: 4 passos (móvel, montar, acabamento e entregar), com o essencial na tela e o resto em "mais opções"; o modo completo continua no menu
 - 12 projetos prontos para começar: cozinha, aéreo, torres, guarda-roupas, banheiro, rack, home office, lavanderia, criado-mudo e estante

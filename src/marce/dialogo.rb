@@ -136,6 +136,8 @@ module ArqLais
 
         d.add_action_callback('cancelar') { |_c, _j| d.close }
 
+        d.add_action_callback('abrirRodape') { |_c, _j| Rodape.abrir }
+
         d.add_action_callback('gerar') do |_c, j|
           dados = Util.ler_json(j)
           model = Sketchup.active_model

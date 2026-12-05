@@ -685,7 +685,8 @@
 
   function desenharCanvas(canvas, M, opts) {
     opts = opts || {};
-    var dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    // resolução limitada (no SketchUp o navegador é lento): 1,25× em tela de alta densidade; girando, metade
+    var dpr = Math.min(1.25, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) * (opts.escala || 1);
     var cw = canvas.clientWidth || 800, ch = canvas.clientHeight || 500;
     var W = Math.max(50, Math.round(cw * dpr)), H = Math.max(50, Math.round(ch * dpr));
     canvas.width = W; canvas.height = H;
