@@ -1,5 +1,14 @@
 # Novidades da planê.mob
 
+## 1.38.0
+- Mais leve: abrir a janela não espera mais a internet, gerar o móvel não tira mais 4 fotos na hora (a prancha se atualiza alguns segundos depois) e a leitura do modelo ficou bem mais rápida em projetos grandes
+- Mais seguro: se algo der errado ao gerar, o modelo volta como estava; a biblioteca não deixa mais componentes soltos no arquivo; abrir e fechar portas entra no desfazer de uma vez só
+- Motor revisado: dobradiças, prateleiras, gavetas internas, calceiro, lixeira, pés, cooktop e recortes da pedra conferidos peça a peça, com aviso claro quando algo não cabe
+- Chapas estimadas por material no orçamento (cada padrão conta as suas chapas)
+- Ferramentas e janela agora ficam no botão ferramentas, no alto; o menu lateral mostra só as cinco etapas
+- Desenho com cara de prancha: marcas de canto e selo com código, nome e medidas; faixa de etapas no painel
+- Cancelar pergunta antes de fechar quando há mudanças não geradas; no modo completo, o relatório também mostra o orçamento e o plano de corte
+
 ## 1.37.0
 - Marmoraria ganhou etapa própria (passo 3): pedra, borda, cuba, torneira, cooktop, acessórios e a lista de recortes, cada um no seu bloco, fora da etapa do móvel
 - Menu lateral organizado: etapas em cima; ferramentas (furo no tampo, rodapé, biblioteca) e janela (tela cheia, modo, guia) separadas embaixo
