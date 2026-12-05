@@ -681,3 +681,25 @@ body.com-caderno #app, body.com-caderno #toast + * { }
 .trilho-pe .etapa.extra .bolinha svg { width: 14px; height: 14px; }
 .trilho-pe + .trilho-pe { margin-top: 4px; }
 .lista-recortes { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; color: var(--texto-2); line-height: 1.6; }
+
+/* ================= assinatura planê.mob: prancha técnica ================= */
+/* marcas de registro nos cantos do palco, como numa prancha de desenho */
+.visao .registro { position: absolute; width: 14px; height: 14px; pointer-events: none; border-color: rgba(168, 138, 128, .55); border-style: solid; border-width: 0; }
+.visao .registro.r1 { top: 10px; left: 10px; border-top-width: 1px; border-left-width: 1px; }
+.visao .registro.r2 { top: 10px; right: 10px; border-top-width: 1px; border-right-width: 1px; }
+.visao .registro.r3 { bottom: 10px; left: 10px; border-bottom-width: 1px; border-left-width: 1px; }
+.visao .registro.r4 { bottom: 10px; right: 10px; border-bottom-width: 1px; border-right-width: 1px; }
+/* carimbo: código, nome, medidas e vista */
+.carimbo { position: relative; align-self: flex-end; margin-top: 6px; flex: none; display: flex; align-items: stretch; background: rgba(255, 253, 252, .92); border: 1px solid #e6d9d3; border-radius: 12px; overflow: hidden; pointer-events: none; box-shadow: 0 8px 22px -14px rgba(62, 75, 87, .35); }
+.carimbo-m { display: grid; place-items: center; width: 34px; background: #3e4b57; color: #f4e8e5; }
+.carimbo-m svg { width: 20px; height: 20px; }
+.carimbo-txt { display: flex; flex-direction: column; justify-content: center; padding: 5px 10px; font-size: 11px; color: var(--texto); line-height: 1.25; max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carimbo-txt b { color: var(--rose-ink); font-weight: 600; letter-spacing: .02em; }
+.carimbo-txt small { font-size: 10px; color: var(--texto-3); letter-spacing: .02em; }
+.carimbo-vista { display: grid; place-items: center; padding: 0 12px; border-left: 1px dashed #e6d9d3; font-family: var(--fonte-titulo); font-style: italic; font-size: 15px; color: var(--rose-ink); }
+@media (max-width: 1180px), (max-height: 760px) { .carimbo-txt { max-width: 150px; } .carimbo-vista { font-size: 13px; padding: 0 9px; } }
+/* fita das etapas: onde você está no caminho */
+.fita-etapas { display: flex; gap: 4px; margin: 0 76px 10px 0; }
+.fita-etapas i { flex: 1; height: 3px; border-radius: 3px; background: #efe5e1; transition: background .2s; }
+.fita-etapas i.feita { background: #d6b3ab; }
+.fita-etapas i.agora { background: #3e4b57; }

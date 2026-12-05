@@ -248,7 +248,14 @@
     } else {
       html = vistaPecas(M);
     }
-    el.innerHTML = html;
+    // carimbo de prancha: a assinatura da planê.mob no canto do desenho (código, nome, medidas e vista)
+    if (st.vista !== 'pecas' && M && M.dims) {
+      var nomeV = { frontal: st.interno ? 'vista interna' : 'vista frontal', planta: 'planta', '3d': 'perspectiva' }[st.vista] || '';
+      html += '<div class="carimbo" aria-hidden="true"><span class="carimbo-m"><svg viewBox="0 0 100 100"><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<span class="carimbo-txt"><b>' + esc(st.spec.codigo || 'M01') + '</b> ' + esc(st.spec.nome || '') + '<small>' + [st.spec.L, st.spec.D, st.spec.H].map(function (v) { return (v / 1000).toFixed(2).replace('.', ','); }).join(' × ') + ' m</small></span>' +
+        '<em class="carimbo-vista">' + nomeV + '</em></div>';
+    }
+    el.innerHTML = '<i class="registro r1"></i><i class="registro r2"></i><i class="registro r3"></i><i class="registro r4"></i>' + html;
     var cv = el.querySelector('canvas.cv3d');
     if (cv) R.desenharCanvas(cv, M, { aberto: st.aberto3d ? true : (st.abertos || {}), camera: st.cam, clicavel: true });
   }
@@ -456,7 +463,8 @@
     var cont = $('#conteudo');
     var top = cont.scrollTop;
     var f = PASSOS_S[aba[0]] ? function () { return htmlDoPasso(aba[0]); } : FUNCOES_ABA[aba[0]];
-    cont.innerHTML = '<div class="cab-etapa"><span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
+    var fita = '<div class="fita-etapas" aria-hidden="true">' + ABAS.map(function (a, i) { return '<i class="' + (i < k ? 'feita' : (i === k ? 'agora' : '')) + '"></i>'; }).join('') + '</div>';
+    cont.innerHTML = '<div class="cab-etapa">' + fita + '<span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
       (prox ? '<button class="proxima-etapa" data-act="aba:' + prox[0] + '"><span>próxima etapa</span><b>' + prox[1] + '</b>' + IC.seta + '</button>' : '');
     if (!PASSOS_S[aba[0]]) organizarAvancadas(cont, aba[0]);
     cont.scrollTop = top;
