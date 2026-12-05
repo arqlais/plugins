@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.36.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.37.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -36,6 +36,12 @@
   function enviar(acao, dados) {
     if (emSketchUp && window.sketchup[acao]) { window.sketchup[acao](JSON.stringify(dados || {})); return true; }
     return false;
+  }
+  // tamanho da janela: abre e reabre no tamanho normal (cabe na tela); tela cheia só se a pessoa escolher
+  try { st.telaCheia = localStorage.getItem('marce-tela-cheia') === '1'; } catch (e) { st.telaCheia = false; }
+  function janelaAjustar(forcar) {
+    var sc = window.screen || {};
+    enviar('janela', { acao: st.telaCheia ? 'cheia' : 'normal', forcar: !!forcar, sw: sc.availWidth || 0, sh: sc.availHeight || 0, sx: sc.availLeft || 0, sy: sc.availTop || 0, w: window.outerWidth || 0, h: window.outerHeight || 0 });
   }
   function baixar(nome, conteudo, tipo) {
     var blob = new Blob([conteudo], { type: tipo });
@@ -110,6 +116,10 @@
     abaFrentes: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M15 10v4"/></svg>',
     abaAcab: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.3"/><circle cx="14" cy="9" r="1.3"/><circle cx="15.5" cy="13.5" r="1.3"/></svg>',
     abaFer: '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><circle cx="8" cy="8" r="1"/><path d="M11 9.5l8 4M11 11l6.5 6"/><rect x="15" y="15" width="5" height="5" rx="1"/></svg>',
+    abaMarm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v3H3z"/><path d="M8 12v2a4 4 0 0 0 8 0v-2"/><path d="M15 9V6.5a2 2 0 0 0-4 0"/></svg>',
+    furo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    telaCheia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    janela: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
     abaBib: '<svg viewBox="0 0 24 24"><path d="M4 19V5M8 19V5M12 19l3-14 4 1-3 14z"/><path d="M3 19h18"/></svg>',
     abaGuia: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/></svg>',
     seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -327,27 +337,30 @@
   var ABAS = [
     ['movel', 'Móvel', IC.abaMovel, 'tipo, medidas e base'],
     ['montagem', 'Montagem', IC.abaMontagem, 'colunas, portas, gavetas'],
+    ['marmoraria', 'Marmoraria', IC.abaMarm, 'pedra, cuba, torneira, cooktop'],
     ['frentes', 'Frentes', IC.abaFrentes, 'estilo, folgas, LED'],
     ['ferragens', 'Ferragens', IC.abaFer, 'puxador, corrediça, dobradiça'],
     ['acabamento', 'Acabamento', IC.abaAcab, 'MDF, cores, chapa'],
     ['relatorio', 'Relatório', IC.abaRel, 'pranchas e lista']
   ];
-  // modo simples (padrão): 4 passos; cada passo mostra o essencial e guarda o resto em "mais opções"
+  // modo simples (padrão): 5 passos; cada passo mostra o essencial e guarda o resto em "mais opções"
   var ABAS_S = [
     ['s_movel', 'Móvel', IC.abaMovel, 'projeto pronto, tipo e medidas'],
     ['s_montar', 'Montar', IC.abaMontagem, 'clique no desenho e escolha'],
+    ['s_marm', 'Marmoraria', IC.abaMarm, 'pedra, cuba, torneira e furos'],
     ['s_acab', 'Acabamento', IC.abaAcab, 'cores, frente e puxador'],
     ['s_entregar', 'Entregar', IC.abaRel, 'caderno, orçamento e corte']
   ];
   var PASSOS_S = {
     s_movel: { de: ['movel'], fica: ['ambiente', 'móvel ·', 'medidas principais'], antes: function () { return prontosHtml(); } },
-    s_montar: { de: ['montagem', 'movel'], fica: ['montagem das colunas'], antes: function () { return '<p class="ajuda amb">Clique numa coluna do desenho para escolher porta, gaveta ou nicho. Arraste a divisão entre as colunas para mudar a largura. Na barra de cima: divisórias e + módulo.</p>'; }, so: { movel: ['cuba e tampo', 'base'] } },
+    s_montar: { de: ['montagem', 'movel'], fica: ['montagem das colunas'], antes: function () { return '<p class="ajuda amb">Clique numa coluna do desenho para escolher porta, gaveta ou nicho. Arraste a divisão entre as colunas para mudar a largura. Na barra de cima: divisórias e + módulo.</p>'; }, so: { movel: ['base'] } },
+    s_marm: { de: ['marmoraria'], fica: ['pedra', 'borda', 'cuba', 'embaixo da cuba', 'torneira', 'cooktop', 'na bancada', 'recortes', 'bloco seu'] },
     s_acab: { de: ['acabamento', 'frentes', 'ferragens'], fica: ['materiais', 'tipo de frente', 'puxador'] },
     s_entregar: { de: ['relatorio'], fica: ['caderno do ambiente', 'editar fora'], antes: function () { return orcamentoHtml() + corteHtml(); } }
   };
   try { st.simples = localStorage.getItem('marce-completo') !== '1'; } catch (e) { st.simples = true; }
   try { st.maisAberto = localStorage.getItem('marce-mais') === '1'; } catch (e) { st.maisAberto = false; }
-  var TITULO_ABA = { s_movel: ['o', 'móvel'], s_montar: ['a', 'montagem'], s_acab: ['o', 'acabamento'], s_entregar: ['a', 'entrega'], movel: ['o', 'móvel'], montagem: ['a', 'montagem'], frentes: ['as', 'frentes'], ferragens: ['as', 'ferragens'], acabamento: ['o', 'acabamento'], relatorio: ['o', 'relatório'] };
+  var TITULO_ABA = { s_movel: ['o', 'móvel'], s_montar: ['a', 'montagem'], s_marm: ['a', 'marmoraria'], marmoraria: ['a', 'marmoraria'], s_acab: ['o', 'acabamento'], s_entregar: ['a', 'entrega'], movel: ['o', 'móvel'], montagem: ['a', 'montagem'], frentes: ['as', 'frentes'], ferragens: ['as', 'ferragens'], acabamento: ['o', 'acabamento'], relatorio: ['o', 'relatório'] };
 
   function renderMenu() {
     st.visitadas = st.visitadas || {};
@@ -359,8 +372,17 @@
       return '<button data-act="aba:' + a[0] + '" class="etapa' + (st.aba === a[0] ? ' ativo' : '') + (st.visitadas[a[0]] ? ' visitada' : '') + '" title="' + esc(a[1] + ' · ' + a[3]) + '">' +
         '<span class="bolinha">' + a[2] + alerta + '</span><span class="num">' + (k + 1) + '</span><span class="rot">' + a[1] + '</span></button>';
     }).join('') + '</div>';
-    h += '<div class="trilho-pe"><button class="etapa extra" data-act="modoSimples" title="' + (st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 4 passos') + '"><span class="bolinha">' + IC.ajustes + '</span><span class="rot">' + (st.simples ? 'completo' : 'simples') + '</span></button><button class="etapa extra" data-act="rodape" title="Rodapé de parede (fora da marcenaria): selecione o piso e escolha o perfil"><span class="bolinha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg></span><span class="rot">rodapé</span></button><button class="etapa extra" data-act="bibGerenciar" title="Minha biblioteca de ferragens (.skp)"><span class="bolinha">' + IC.abaBib + '</span><span class="rot">biblioteca</span></button>' +
-      '<button class="etapa extra" data-guia="1" title="Como usar a planê.mob"><span class="bolinha">' + IC.abaGuia + '</span><span class="rot">guia</span></button></div>';
+    // ferramentas fora da marcenaria, separadas das etapas
+    var RODAPE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg>';
+    function extra(act, ic, rot, tit, attr) { return '<button class="etapa extra" ' + (attr || 'data-act="' + act + '"') + ' title="' + esc(tit) + '"><span class="bolinha">' + ic + '</span><span class="rot">' + rot + '</span></button>'; }
+    h += '<div class="trilho-pe"><span class="trilho-sec">ferramentas</span>' +
+      (emSketchUp ? extra('fazerFuro', IC.furo, 'furo no tampo', 'Fazer furo no tampo para o seu bloco de cuba, torneira ou cooktop já posicionado') : '') +
+      extra('rodape', RODAPE_IC, 'rodapé', 'Rodapé de parede (fora da marcenaria): selecione o piso e escolha o perfil') +
+      extra('bibGerenciar', IC.abaBib, 'biblioteca', 'Minha biblioteca de ferragens, cubas e eletros (.skp)') + '</div>';
+    h += '<div class="trilho-pe"><span class="trilho-sec">janela</span>' +
+      (emSketchUp ? extra('telaCheia', st.telaCheia ? IC.janela : IC.telaCheia, st.telaCheia ? 'reduzir' : 'tela cheia', st.telaCheia ? 'Voltar ao tamanho normal da janela' : 'Ocupar a tela toda (opcional)') : '') +
+      extra('modoSimples', IC.ajustes, st.simples ? 'completo' : 'simples', st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 5 passos') +
+      extra('', IC.abaGuia, 'guia', 'Como usar a planê.mob', 'data-guia="1"') + '</div>';
     $('#abas').innerHTML = h;
   }
 
@@ -424,9 +446,9 @@
   }
   function renderPainel() {
     renderMenu();
-    FUNCOES_ABA = { movel: abaMovel, montagem: abaMontagem, frentes: abaFrentes, ferragens: abaFerragens, acabamento: abaAcabamento, relatorio: abaRelatorio };
+    FUNCOES_ABA = { movel: abaMovel, montagem: abaMontagem, marmoraria: abaMarmoraria, frentes: abaFrentes, ferragens: abaFerragens, acabamento: abaAcabamento, relatorio: abaRelatorio };
     var LISTA = abasAtivas();
-    if (!LISTA.some(function (x) { return x[0] === st.aba; })) st.aba = st.simples ? ({ movel: 's_movel', montagem: 's_montar', frentes: 's_acab', ferragens: 's_acab', acabamento: 's_acab', relatorio: 's_entregar' }[st.aba] || 's_movel') : ({ s_movel: 'movel', s_montar: 'montagem', s_acab: 'acabamento', s_entregar: 'relatorio' }[st.aba] || 'movel');
+    if (!LISTA.some(function (x) { return x[0] === st.aba; })) st.aba = st.simples ? ({ movel: 's_movel', montagem: 's_montar', marmoraria: 's_marm', frentes: 's_acab', ferragens: 's_acab', acabamento: 's_acab', relatorio: 's_entregar' }[st.aba] || 's_movel') : ({ s_movel: 'movel', s_montar: 'montagem', s_marm: 'marmoraria', s_acab: 'acabamento', s_entregar: 'relatorio' }[st.aba] || 'movel');
     var aba = LISTA.filter(function (a) { return a[0] === st.aba; })[0] || LISTA[0];
     var k = LISTA.indexOf(aba), tt = TITULO_ABA[aba[0]];
     var prox = LISTA[k + 1];
@@ -730,47 +752,80 @@
     h += '<div class="tres-campos" style="margin-top:10px"><div><label>Caixaria</label><input type="number" data-path="esp.caixa" data-tipo="num" value="' + s.esp.caixa + '"></div><div><label>Frentes</label><input type="number" data-path="esp.frente" data-tipo="num" value="' + s.esp.frente + '"></div><div><label>Fundo</label><input type="number" data-path="esp.fundo" data-tipo="num" value="' + s.esp.fundo + '"></div></div>';
     h += '<p class="ajuda">Espessuras em mm. Gavetas: ' + s.esp.gaveta + ' mm (lateral) e ' + s.esp.fundoGaveta + ' mm (fundo).</p></div>';
 
-    var cubaPossivel = s.tipo === 'balcao' || s.tipo === 'gabinete' || s.tipo === 'personalizado';
-    if (cubaPossivel) {
-      h += '<div class="grupo"><h4>Cuba e tampo' + aj('cuba') + '</h4>' + interruptor('Tem cuba sobre este móvel', 'cuba.ativa');
-      if (s.pedra && s.pedra.ativa) h += interruptor('Tampo com cantos da frente arredondados', 'pedra.cantos') + (s.pedra.cantos ? deslizante('Raio do tampo', 'pedra.raio', 10, 150, 5, fmtMm) : '');
-      if (s.cuba.ativa) {
-        if (s.cuba.modelo === undefined) s.cuba.modelo = '';
-        h += '<div class="campo"><label>Modelo da cuba</label></div><select class="sel-largo" data-path="cuba.modelo"><option value=""' + (!s.cuba.modelo ? ' selected' : '') + '>medida livre</option>' + Object.keys(E.CUBAS).map(function (k) { return '<option value="' + k + '"' + (s.cuba.modelo === k ? ' selected' : '') + '>' + esc(E.CUBAS[k].nome) + '</option>'; }).join('') + '</select>';
-        h += '<details class="ajuste-peca"' + (s.cuba.bib ? ' open' : '') + '><summary>cuba do fabricante (.skp da biblioteca)</summary>' + bibEscolha('cuba', 'cuba.bib', 'usar o modelo da lista acima', null) + '</details>';
-        h += campoNum('Centro da cuba (a partir da esquerda)', 'cuba.centro', 'mm') + (s.cuba.modelo || s.cuba.bib ? '' : campoNum('Largura da cuba', 'cuba.largura', 'mm') + campoNum('Profundidade da cuba', 'cuba.profundidade', 'mm'));
-        if (s.cuba.origem === 'modelo') h += '<p class="ajuda ok-linha">' + ILU.st_ok + 'Posição detectada no modelo.</p>';
-        h += '<div class="campo"><label>Fundo do módulo da cuba</label></div>' + pilulas('cuba.fundo', [['sem', 'Sem fundo'], ['furo', 'Fundo com furo p/ sifão']], true);
-        if (s.cuba.fundo === 'furo') h += '<div class="tres-campos"><div><label>Ø do furo</label><input type="number" data-path="cuba.furo" data-tipo="num" value="' + (s.cuba.furo || 100) + '"></div><div><label>Altura do furo</label><input type="number" data-path="cuba.alturaFuro" data-tipo="num" value="' + (s.cuba.alturaFuro || 500) + '"></div><div></div></div><p class="ajuda">Altura medida do piso até o centro do furo (confira a saída de esgoto na obra). O fundo fica removível (parafusado) para a manutenção.</p>';
-      }
-      h += '<div class="linha-botoes">' + (emSketchUp ? '<button class="botao pequeno" data-act="detectarCuba">Detectar cuba no modelo</button>' : '') + '<button class="botao pequeno" data-act="redistribuir">Redistribuir colunas</button></div>';
-      h += interruptor('Desenhar tampo de pedra', 'pedra.ativa', 'Deixe desligado se o tampo já está modelado no projeto.');
-      if (s.pedra.ativa) {
-        var pd0 = s.pedra;
-        if (!pd0.material) pd0.material = 'branco-prime';
-        if (!pd0.borda) pd0.borda = 'reta';
-        if (!pd0.cooktop) pd0.cooktop = { ativo: false, modelo: 'c4', centro: 0 };
-        if (!Array.isArray(pd0.acessorios)) pd0.acessorios = [];
-        if (pd0.rodabancada === undefined) pd0.rodabancada = 100;
-        h += '<div class="campo"><label>Pedra</label></div><div class="pilulas">' + Object.keys(E.PEDRAS).map(function (k) { return '<button class="pilula pequena com-cor' + (pd0.material === k ? ' ativo' : '') + '" data-act="set" data-path="pedra.material" data-val="' + k + '"><i style="background:' + E.PEDRAS[k].cor + '"></i>' + esc(E.PEDRAS[k].nome.replace(/^(Granito|Mármore|Quartzo) /, '')) + '</button>'; }).join('') + '</div>';
-        h += campoNum('Espessura', 'pedra.espessura', 'mm') + campoNum('Avanço frontal', 'pedra.avancoFrente', 'mm') + campoNum('Avanço nas laterais', 'pedra.avancoLados', 'mm');
-        h += '<div class="campo"><label>Borda</label></div>' + pilulas('pedra.borda', Object.keys(E.BORDAS_PEDRA).map(function (k) { return [k, E.BORDAS_PEDRA[k]]; }), true);
-        if (pd0.borda === 'meia') h += deslizante('Altura da saia', 'pedra.saia', 30, 150, 5, fmtMm);
-        h += deslizante('Rodabancada', 'pedra.rodabancada', 0, 600, 10, function (v) { return v ? fmtMm(v) : 'sem'; });
-        if (s.cuba.ativa) h += '<div class="campo"><label>Torneira</label></div>' + pilulas('pedra.torneira', [['bancada', 'Na bancada (furo)'], ['parede', 'Na parede']], true) + (pd0.torneira !== 'parede' ? '<details class="ajuste-peca"' + (pd0.torneiraBib ? ' open' : '') + '><summary>torneira do fabricante (.skp)</summary>' + bibEscolha('torneira', 'pedra.torneiraBib', 'bica alta genérica', null) + '</details>' : '');
-        h += interruptor('Cooktop nesta bancada', 'pedra.cooktop.ativo');
-        if (pd0.cooktop.ativo) h += '<select class="sel-largo" data-path="pedra.cooktop.modelo">' + Object.keys(E.COOKTOPS).map(function (k) { return '<option value="' + k + '"' + (pd0.cooktop.modelo === k ? ' selected' : '') + '>' + esc(E.COOKTOPS[k].nome) + '</option>'; }).join('') + '</select>' + '<details class="ajuste-peca"' + (pd0.cooktop.bib ? ' open' : '') + '><summary>cooktop do fabricante (.skp)</summary>' + bibEscolha('cooktop', 'pedra.cooktop.bib', 'usar o modelo da lista', null) + '</details>' + campoNum('Centro do cooktop (0 = automático)', 'pedra.cooktop.centro', 'mm');
-        h += '<div class="campo"><label>Na bancada</label></div><div class="pilulas">' + Object.keys(E.ACESSORIOS_BANCADA).map(function (k) { return '<button class="pilula pequena" data-act="acAdd:' + k + '">+ ' + esc(E.ACESSORIOS_BANCADA[k].nome.split(' Ø')[0].replace(' na bancada', '').replace(' (torre retrátil)', '')) + '</button>'; }).join('') + '</div>';
-        pd0.acessorios.forEach(function (ac, k) { h += '<div class="campo"><label>' + esc((E.ACESSORIOS_BANCADA[ac.tipo] || {}).nome || ac.tipo) + ' · centro em</label><input type="number" data-path="pedra.acessorios.' + k + '.x" data-tipo="num" value="' + (ac.x || '') + '" placeholder="mm"><button class="link" data-act="acDel:' + k + '">tirar</button></div>'; });
-        var lgM = ((st.modelo.pecas || []).filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || {}).legenda || [];
-        if (lgM.length) h += '<p class="ajuda">Recortes: ' + lgM.map(esc).join(' · ') + '</p>';
-        h += '<p class="ajuda">O que fica vermelho na conferência bate na marcenaria embaixo (gaveta, divisória, dobradiça): mude a posição, o modelo ou a marcenaria.</p>';
-      }
-      h += '</div>';
-    }
     h += '<div class="grupo"><h4>Chapa' + aj('chapa') + '</h4>' + campoNum('Comprimento', 'chapa.comprimento', 'mm') + campoNum('Largura', 'chapa.largura', 'mm') + campoNum('Refilo (cada lado)', 'chapa.refilo', 'mm') + campoNum('Espessura da serra', 'chapa.serra', 'mm') +
       interruptor('Emendar peças longas sobre divisórias', 'emendaAuto', 'Desligado: a conferência avisa para o marceneiro decidir a emenda.', 'emenda') + '</div>';
     return h;
+  }
+
+  // ---------- etapa Marmoraria: pedra, cuba, torneira, cooktop e recortes, separados da marcenaria
+  function abaMarmoraria() {
+    var s = st.spec, h = '';
+    var cubaPossivel = s.tipo === 'balcao' || s.tipo === 'gabinete' || s.tipo === 'personalizado';
+    if (!cubaPossivel) {
+      h += '<div class="grupo"><h4>Pedra deste móvel</h4><p class="ajuda amb">Este tipo de móvel não leva tampo de pedra. A pedra, a cuba e o cooktop aparecem aqui quando o móvel é um balcão, um gabinete ou personalizado.</p></div>';
+      return h + furoBlocoHtml();
+    }
+    if (!s.pedra) s.pedra = { ativa: false };
+    var pd0 = s.pedra;
+    if (!pd0.material) pd0.material = 'branco-prime';
+    if (!pd0.borda) pd0.borda = 'reta';
+    if (!pd0.cooktop) pd0.cooktop = { ativo: false, modelo: 'c4', centro: 0 };
+    if (!Array.isArray(pd0.acessorios)) pd0.acessorios = [];
+    if (pd0.rodabancada === undefined) pd0.rodabancada = 100;
+
+    // 1. pedra
+    h += '<div class="grupo"><h4>Pedra' + aj('cuba') + '</h4>' + interruptor('Desenhar o tampo de pedra', 'pedra.ativa', 'Deixe desligado se o tampo já está modelado no projeto (o furo do seu bloco continua lá embaixo).');
+    if (pd0.ativa) {
+      h += '<div class="campo"><label>Material</label></div><div class="pilulas">' + Object.keys(E.PEDRAS).map(function (k) { return '<button class="pilula pequena com-cor' + (pd0.material === k ? ' ativo' : '') + '" data-act="set" data-path="pedra.material" data-val="' + k + '"><i style="background:' + E.PEDRAS[k].cor + '"></i>' + esc(E.PEDRAS[k].nome.replace(/^(Granito|Mármore|Quartzo) /, '')) + '</button>'; }).join('') + '</div>';
+      h += campoNum('Espessura', 'pedra.espessura', 'mm') + campoNum('Avanço frontal', 'pedra.avancoFrente', 'mm') + campoNum('Avanço nas laterais', 'pedra.avancoLados', 'mm');
+    }
+    h += '</div>';
+    if (pd0.ativa) {
+      h += '<div class="grupo"><h4>Borda e acabamento da pedra</h4><div class="campo"><label>Borda</label></div>' + pilulas('pedra.borda', Object.keys(E.BORDAS_PEDRA).map(function (k) { return [k, E.BORDAS_PEDRA[k]]; }), true);
+      if (pd0.borda === 'meia') h += deslizante('Altura da saia', 'pedra.saia', 30, 150, 5, fmtMm);
+      h += deslizante('Rodabancada', 'pedra.rodabancada', 0, 600, 10, function (v) { return v ? fmtMm(v) : 'sem'; });
+      h += interruptor('Cantos da frente arredondados', 'pedra.cantos') + (pd0.cantos ? deslizante('Raio do tampo', 'pedra.raio', 10, 150, 5, fmtMm) : '');
+      h += '</div>';
+    }
+
+    // 2. cuba
+    h += '<div class="grupo"><h4>Cuba</h4>' + interruptor('Tem cuba neste móvel', 'cuba.ativa');
+    if (s.cuba.ativa) {
+      if (s.cuba.modelo === undefined) s.cuba.modelo = '';
+      h += '<div class="campo"><label>Modelo da cuba</label></div><select class="sel-largo" data-path="cuba.modelo"><option value=""' + (!s.cuba.modelo ? ' selected' : '') + '>medida livre</option>' + Object.keys(E.CUBAS).map(function (k) { return '<option value="' + k + '"' + (s.cuba.modelo === k ? ' selected' : '') + '>' + esc(E.CUBAS[k].nome) + '</option>'; }).join('') + '</select>';
+      h += '<details class="ajuste-peca"' + (s.cuba.bib ? ' open' : '') + '><summary>cuba do fabricante (.skp da biblioteca)</summary>' + bibEscolha('cuba', 'cuba.bib', 'usar o modelo da lista acima', null) + '</details>';
+      h += campoNum('Centro da cuba (a partir da esquerda)', 'cuba.centro', 'mm') + (s.cuba.modelo || s.cuba.bib ? '' : campoNum('Largura da cuba', 'cuba.largura', 'mm') + campoNum('Profundidade da cuba', 'cuba.profundidade', 'mm'));
+      if (s.cuba.origem === 'modelo') h += '<p class="ajuda ok-linha">' + ILU.st_ok + 'Posição detectada no modelo.</p>';
+    }
+    h += '<div class="linha-botoes">' + (emSketchUp ? '<button class="botao pequeno" data-act="detectarCuba">Detectar cuba no modelo</button>' : '') + (s.cuba.ativa ? '<button class="botao pequeno" data-act="redistribuir">Ajustar as colunas à cuba</button>' : '') + '</div></div>';
+    if (s.cuba.ativa) {
+      h += '<div class="grupo"><h4>Embaixo da cuba</h4><div class="campo"><label>Fundo do módulo da cuba</label></div>' + pilulas('cuba.fundo', [['sem', 'Sem fundo'], ['furo', 'Fundo com furo p/ sifão']], true);
+      if (s.cuba.fundo === 'furo') h += '<div class="tres-campos"><div><label>Ø do furo</label><input type="number" data-path="cuba.furo" data-tipo="num" value="' + (s.cuba.furo || 100) + '"></div><div><label>Altura do furo</label><input type="number" data-path="cuba.alturaFuro" data-tipo="num" value="' + (s.cuba.alturaFuro || 500) + '"></div><div></div></div><p class="ajuda">Altura medida do piso até o centro do furo (confira a saída de esgoto na obra). O fundo fica removível (parafusado) para a manutenção.</p>';
+      h += '</div>';
+    }
+
+    if (pd0.ativa) {
+      // 3. torneira
+      if (s.cuba.ativa) h += '<div class="grupo"><h4>Torneira</h4>' + pilulas('pedra.torneira', [['bancada', 'Na bancada (furo)'], ['parede', 'Na parede']], true) + (pd0.torneira !== 'parede' ? '<details class="ajuste-peca"' + (pd0.torneiraBib ? ' open' : '') + '><summary>torneira do fabricante (.skp)</summary>' + bibEscolha('torneira', 'pedra.torneiraBib', 'bica alta genérica', null) + '</details>' : '') + '</div>';
+      // 4. cooktop
+      h += '<div class="grupo"><h4>Cooktop</h4>' + interruptor('Cooktop nesta bancada', 'pedra.cooktop.ativo');
+      if (pd0.cooktop.ativo) h += '<select class="sel-largo" data-path="pedra.cooktop.modelo">' + Object.keys(E.COOKTOPS).map(function (k) { return '<option value="' + k + '"' + (pd0.cooktop.modelo === k ? ' selected' : '') + '>' + esc(E.COOKTOPS[k].nome) + '</option>'; }).join('') + '</select>' + '<details class="ajuste-peca"' + (pd0.cooktop.bib ? ' open' : '') + '><summary>cooktop do fabricante (.skp)</summary>' + bibEscolha('cooktop', 'pedra.cooktop.bib', 'usar o modelo da lista', null) + '</details>' + campoNum('Centro do cooktop (0 = automático)', 'pedra.cooktop.centro', 'mm');
+      h += '</div>';
+      // 5. acessórios
+      h += '<div class="grupo"><h4>Na bancada</h4><p class="ajuda amb">Dispenser de sabão, filtro, tomada de embutir, calha úmida...</p><div class="pilulas">' + Object.keys(E.ACESSORIOS_BANCADA).map(function (k) { return '<button class="pilula pequena" data-act="acAdd:' + k + '">+ ' + esc(E.ACESSORIOS_BANCADA[k].nome.split(' Ø')[0].replace(' na bancada', '').replace(' (torre retrátil)', '')) + '</button>'; }).join('') + '</div>';
+      pd0.acessorios.forEach(function (ac, k) { h += '<div class="campo"><label>' + esc((E.ACESSORIOS_BANCADA[ac.tipo] || {}).nome || ac.tipo) + ' · centro em</label><input type="number" data-path="pedra.acessorios.' + k + '.x" data-tipo="num" value="' + (ac.x || '') + '" placeholder="mm"><button class="link" data-act="acDel:' + k + '">tirar</button></div>'; });
+      h += '</div>';
+      // 6. recortes
+      var lgM = ((st.modelo.pecas || []).filter(function (p) { return p.nome === 'Pedra / bancada'; })[0] || {}).legenda || [];
+      h += '<div class="grupo"><h4>Recortes da pedra</h4>' + (lgM.length ? '<ul class="lista-recortes">' + lgM.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="ajuda amb">Sem recortes: ligue a cuba, a torneira, o cooktop ou um acessório.</p>') +
+        '<p class="ajuda">Se algo aparecer em rosa na conferência, ele bate na marcenaria embaixo (gaveta, divisória, dobradiça): mude a posição, o modelo ou a marcenaria.</p></div>';
+    }
+    return h + furoBlocoHtml();
+  }
+  // furo para um bloco que a pessoa posicionou à mão no SketchUp (fora do móvel gerado)
+  function furoBlocoHtml() {
+    return '<div class="grupo"><h4>Bloco seu no SketchUp</h4><p class="ajuda amb">Tem uma cuba, torneira ou cooktop seu (de fabricante ou baixado) e um tampo modelado à mão? Posicione o bloco em cima da pedra, selecione e clique. O furo atravessa a pedra sem interseccionar faces e sem sobrar aresta.</p>' +
+      (emSketchUp ? '<div class="linha-botoes"><button class="botao" data-act="fazerFuro">' + IC.furo + 'fazer furo no tampo</button></div><p class="ajuda">Também fica no clique direito do bloco e na barra da planê.mob.</p>' : '<p class="ajuda">Funciona dentro do SketchUp.</p>') + '</div>';
   }
 
   // ---------- aba Montagem
@@ -1241,8 +1296,10 @@
       case 'avancadas': st.avancadas = !st.avancadas; try { localStorage.setItem('marce-avancadas', st.avancadas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'confAbrir': st.confAberta = true; renderConferencia(); var ce = $('#conferencia'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return;
       case 'aba': st.aba = p[1]; renderPainel(); return;
+      case 'fazerFuro': if (!enviar('fazerFuro', {})) toast('O furo no tampo funciona dentro do SketchUp'); else toast('Selecione o bloco no SketchUp, se ainda não selecionou'); return;
+      case 'telaCheia': st.telaCheia = !st.telaCheia; try { localStorage.setItem('marce-tela-cheia', st.telaCheia ? '1' : '0'); } catch (e) { /* */ } janelaAjustar(true); renderMenu(); return;
       case 'rodape': if (!enviar('abrirRodape', {})) toast('O rodapé de parede funciona dentro do SketchUp: selecione o piso e use Extensões → planê.mob → Rodapé'); return;
-      case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 4 passos' : 'Modo completo: todas as etapas e opções'); return;
+      case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 5 passos' : 'Modo completo: todas as etapas e opções'); return;
       case 'maisOpcoes': st.maisAberto = !st.maisAberto; try { localStorage.setItem('marce-mais', st.maisAberto ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'pronto': aplicarPronto(+p[1]); break;
       case 'ambiente': abrirAmbiente(); return;
@@ -2054,7 +2111,7 @@
       if (passo === 0) {
         // móveis já feitos neste arquivo: clicar abre para editar; marcar vários gera os relatórios
         var nM = Object.keys(marcados).filter(function (k) { return marcados[k]; }).length;
-        h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">neste arquivo · ' + moveis.length + (moveis.length === 1 ? ' móvel' : ' móveis') + '</p>' +
+        h = '<div class="modal inicio-m" role="dialog" aria-modal="true">' + '<button class="fechar-m" data-inicio-fechar title="fechar" aria-label="fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<p class="eyebrow-m">neste arquivo · ' + moveis.length + (moveis.length === 1 ? ' móvel' : ' móveis') + '</p>' +
           '<h2>seus <em>móveis</em></h2><p class="sub-m">Clique para editar. Marque para gerar o relatório.</p><div class="inicio-grade moveis-grade">';
         moveis.forEach(function (mv) {
           h += '<div class="movel-card' + (marcados[mv.id] ? ' marcado' : '') + '" data-movel-ed="' + mv.id + '" role="button" tabindex="0">' +
@@ -2068,7 +2125,7 @@
         fundo.innerHTML = h + '</div>';
         return;
       }
-      h = '<div class="modal inicio-m" role="dialog" aria-modal="true"><p class="eyebrow-m">móvel novo · ' + (passo === 1 ? 'passo 1 de 2' : 'passo 2 de 2') + '</p>';
+      h = '<div class="modal inicio-m" role="dialog" aria-modal="true">' + '<button class="fechar-m" data-inicio-fechar title="fechar" aria-label="fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<p class="eyebrow-m">móvel novo · ' + (passo === 1 ? 'passo 1 de 2' : 'passo 2 de 2') + '</p>';
       if (passo === 1) {
         h += '<h2>qual é o <em>ambiente</em>?</h2><p class="sub-m">Mostro só os móveis que fazem sentido nele.' + (sugerido ? ' O volume selecionado parece ' + esc((E.TIPOS[sugerido] || {}).label || '').toLowerCase() + '.' : '') + '</p><div class="inicio-grade">';
         Object.keys(E.COMODOS).forEach(function (k) {
@@ -2091,7 +2148,12 @@
     }
     desenhar();
     document.body.appendChild(fundo);
+    function fechar() { fundo.remove(); document.removeEventListener('keydown', esc_); }
+    function esc_(ev) { if (ev.key === 'Escape') fechar(); }
+    document.addEventListener('keydown', esc_);
     fundo.addEventListener('click', function (ev) {
+      // X, Esc ou clique fora: fecha e segue no móvel que está aberto
+      if (ev.target === fundo || ev.target.closest('[data-inicio-fechar]')) { fechar(); return; }
       var chk = ev.target.closest('[data-movel-chk]'), ed = ev.target.closest('[data-movel-ed]');
       if (chk) { var idc = chk.getAttribute('data-movel-chk'); marcados[idc] = !marcados[idc]; desenhar(); return; }
       if (ev.target.closest('[data-movel-todos]')) {
@@ -2148,6 +2210,7 @@
 
   window.App = {
     __st: function () { return st; },
+    janelaAjustar: function () { janelaAjustar(false); },
     receber: function (msg) {
       if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { return; } }
       switch (msg.tipo) {
@@ -2283,6 +2346,6 @@
     if (window.MARCE_SITE && !window.__semInicio) abrirInicio(null, []);
   }
 
-  if (emSketchUp) window.sketchup.pronto('{}');
+  if (emSketchUp) { window.sketchup.pronto('{}'); setTimeout(function () { janelaAjustar(false); }, 150); }
   else iniciarDemo();
 })();

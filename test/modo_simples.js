@@ -1,4 +1,4 @@
-// modo simples: 4 passos, projetos prontos, cozinha inteira, orçamento e caderno sem erro
+// modo simples: 5 passos, projetos prontos, cozinha inteira, orçamento e caderno sem erro
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -8,9 +8,9 @@ const path = require('path');
   await p.addInitScript(() => { window.__semInicio = true; localStorage.clear(); localStorage.setItem('marce-guia-visto', '1'); });
   await p.goto('file://' + path.resolve(__dirname, '../src/marce/ui/index.html')); await p.waitForTimeout(300);
   const passos = await p.evaluate(() => Array.from(document.querySelectorAll('#abas .trilho-etapas .etapa')).length);
-  if (passos !== 4) throw new Error('modo simples deveria ter 4 passos: ' + passos);
+  if (passos !== 5) throw new Error('modo simples deveria ter 5 passos: ' + passos);
   for (let k = 0; k < 12; k++) await p.click('[data-act="pronto:' + k + '"]', { timeout: 3000 });
-  for (const a of ['s_montar', 's_acab', 's_entregar']) await p.click('[data-act="aba:' + a + '"]');
+  for (const a of ['s_montar', 's_marm', 's_acab', 's_entregar']) await p.click('[data-act="aba:' + a + '"]');
   const total = await p.evaluate(() => document.querySelector('.orc-total b').textContent);
   if (!/R\$ \d/.test(total)) throw new Error('orçamento sem total');
   await p.click('[data-act="aba:s_movel"]'); await p.click('[data-act="ambiente"]');

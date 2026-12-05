@@ -116,10 +116,31 @@ module ArqLais
         if @dlg && @dlg.visible?
           enviar(msg)
           @dlg.bring_to_front
+          # volta no tamanho normal (não na tela toda), a não ser que a pessoa tenha escolhido tela cheia
+          @dlg.execute_script('window.App && App.janelaAjustar && App.janelaAjustar()')
           return
         end
         @dlg = criar
         @dlg.show
+      end
+
+      # tela cheia só quando escolhida; no normal, se a janela estiver do tamanho da tela (maximizada
+      # ou maior que um notebook), volta para um tamanho que cabe, centralizada
+      def ajustar_janela(d, op)
+        sw = op['sw'].to_i
+        sh = op['sh'].to_i
+        return if sw < 600 || sh < 400
+        if op['acao'] == 'cheia'
+          d.set_position(op['sx'].to_i, op['sy'].to_i)
+          d.set_size(sw, sh)
+          return
+        end
+        grande = op['w'].to_i >= sw - 40 || op['h'].to_i >= sh - 40
+        return unless op['forcar'] || grande
+        d.set_size([[1320, sw - 80].min, 900].max.clamp(600, sw), [[860, sh - 70].min, 560].max.clamp(400, sh))
+        d.center
+      rescue StandardError => e
+        puts "planê.mob: janela #{e.message}"
       end
 
       def criar
@@ -127,7 +148,7 @@ module ArqLais
           dialog_title: 'planê.mob · marcenaria paramétrica',
           preferences_key: 'ArqLais_Marce_Janela',
           scrollable: false, resizable: true,
-          width: 1400, height: 880, min_width: 980, min_height: 620,
+          width: 1280, height: 800, min_width: 900, min_height: 560,
           style: UI::HtmlDialog::STYLE_DIALOG
         )
         d.set_file(File.join(PASTA_UI, 'index.html'))
@@ -137,6 +158,10 @@ module ArqLais
         d.add_action_callback('cancelar') { |_c, _j| d.close }
 
         d.add_action_callback('abrirRodape') { |_c, _j| Rodape.abrir }
+
+        d.add_action_callback('fazerFuro') { |_c, _j| UI.start_timer(0, false) { Recorte.executar } }
+
+        d.add_action_callback('janela') { |_c, j| ajustar_janela(d, Util.ler_json(j) || {}) }
 
         d.add_action_callback('gerar') do |_c, j|
           dados = Util.ler_json(j)

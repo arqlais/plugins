@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.37.0",
+    "notas": [
+      "Marmoraria ganhou etapa própria (passo 3): pedra, borda, cuba, torneira, cooktop, acessórios e a lista de recortes, cada um no seu bloco, fora da etapa do móvel",
+      "Menu lateral organizado: etapas em cima; ferramentas (furo no tampo, rodapé, biblioteca) e janela (tela cheia, modo, guia) separadas embaixo",
+      "A janela abre e volta no tamanho que cabe na tela, centralizada; ocupar a tela toda agora é opcional, no botão tela cheia",
+      "A janela de seus móveis ganhou o X para fechar (também fecha com Esc ou clicando fora)"
+    ]
+  },
+  {
     "versao": "1.36.0",
     "notas": [
       "Fazer furo no tampo: posicione o seu bloco de cuba, torneira, cooktop ou válvula em cima da pedra, selecione e clique (barra, menu ou clique direito); o furo sai no lugar do bloco, sem interseccionar faces",
