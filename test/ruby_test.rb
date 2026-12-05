@@ -429,6 +429,17 @@ class TesteDobradicaBloco < Minitest::Test
     assert_equal 24, rc.circulo(0, 0, 17.5.mm).length
   end
 
+  def test_classificacao_do_bloco_para_furo
+    rc = ArqLais::Marce::Recorte
+    assert_equal :torneira, rc.classificar('Torneira Deca 1167 gourmet', 220, 60)
+    assert_equal :torneira, rc.classificar('Misturador monocomando', 300, 200)
+    assert_equal :cuba, rc.classificar('Cuba inox 50x40', 500, 400)
+    assert_equal :cooktop, rc.classificar('Cooktop indução 4 bocas', 600, 520)
+    assert_equal :valvula, rc.classificar('Válvula 1 1/2', 60, 60)
+    assert_equal :torneira, rc.classificar('Componente#12', 55, 110), 'sem nome: pequeno = torneira'
+    assert_equal :cuba, rc.classificar('Componente#13', 560, 420), 'sem nome: grande = cuba'
+  end
+
   def test_perfis_do_rodape
     r = ArqLais::Marce::Rodape
     r::PERFIS.each_key do |k|

@@ -120,7 +120,7 @@ module ArqLais
       c_abrir_tudo = comando('Abrir tudo', 'Abre todas as portas e gavetas do móvel selecionado', nil) { cmd_tudo(true) }
       c_fechar_tudo = comando('Fechar tudo', 'Fecha todas as portas e gavetas do móvel selecionado', nil) { cmd_tudo(false) }
       c_atualizar = comando('Atualizar planê.mob', 'Procura a versão nova no GitHub e instala sem reinstalar', 'atualizar') { Atualizar.botao }
-      c_cuba = comando('Encaixar cuba no tampo', 'Selecione o tampo e a cuba (ou o cooktop): recorta a pedra sem interseccionar faces e sem sobrar arestas', 'cuba') { Recorte.executar }
+      c_cuba = comando('Fazer furo no tampo', 'Posicione o seu bloco de cuba, torneira, cooktop ou válvula em cima da pedra, selecione e clique: faz o furo sem interseccionar faces e sem sobrar arestas', 'cuba') { Recorte.executar }
       c_rodape = comando('Rodapé de parede', 'Selecione o piso (ou as arestas do piso) e escolha o perfil: o rodapé corre do lado de dentro', 'rodape') { Rodape.abrir }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
@@ -166,6 +166,8 @@ module ArqLais
           sub.add_item(c_rel)
         elsif Volume.provavel?(model)
           ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_novo }
+        elsif model.selection.any? { |e| Recorte.objeto?(e) }
+          ctx.add_item(c_cuba)
         end
       end
 

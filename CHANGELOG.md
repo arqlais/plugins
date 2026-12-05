@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.36.0
+- Fazer furo no tampo: posicione o seu bloco de cuba, torneira, cooktop ou válvula em cima da pedra, selecione e clique (barra, menu ou clique direito); o furo sai no lugar do bloco, sem interseccionar faces
+- Torneira vai direto, com furo de 35 mm na base dela (não no meio da bica); dá para selecionar a cuba e a torneira juntas e furar as duas de uma vez
+- Acha a pedra mesmo dentro do móvel ou de outro grupo, funciona com o bloco girado e só o tampo furado fica único
+
 ## 1.35.3
 - Correção: o instalador baixado em cada atualização (cerca de 18 MB) era deixado na pasta temporária do Windows; agora é apagado depois de instalar, e as sobras das versões anteriores são limpas ao abrir o SketchUp
 
