@@ -174,7 +174,8 @@ function permitido(a, b) {
   if (um(/^Dobradiça \(caneco\)/) && um(/^Porta/)) return true;
   if (um(/^Puxador concha|^Perfil puxador vertical|^Cava vertical/) && um(/^Folha de correr/)) return true; // puxador embutido na folha
   if (um(/^Duto da coifa/) && um(/^Topo/)) return true; // duto passa pelo furo do topo
-  if (um(/^Coifa embutida/) && um(/^Base/)) return true; // coifa entra no recorte da base
+  if (um(/^Coifa embutida/) && um(/^Base|^Prateleira fixa/)) return true; // coifa entra no recorte da base (ou da prateleira fixa)
+  if (um(/^Duto da coifa/) && um(/^Prateleira fixa/) && /duto da coifa/.test(a.obs + b.obs)) return true; // furo anotado na peça
   if (a.nome === 'Divisória da gaveta' && b.nome === 'Divisória da gaveta') return true; // meia-madeira no cruzamento
   if (a.nome === 'Ripa' && b.nome === 'Ripa' && /muxarabi/.test(a.obs + b.obs)) return true;
   if (um(/^Fechadura/) && um(/^Porta|^Frente/)) return true; // o cilindro atravessa a frente
@@ -191,6 +192,7 @@ function permitido(a, b) {
   if (/^Dobradiça /.test(a.nome) && a.biblio && /^Lateral|^Divisória|^Porta/.test(b.nome)) return true; // dobradiça do fabricante: caneco no furo e calço na lateral
   if (/^Dobradiça /.test(b.nome) && b.biblio && /^Lateral|^Divisória|^Porta/.test(a.nome)) return true;
   if (um(/^Perfil LED/) && um(/^Base|^Prateleira/)) return true; // perfil de LED embutido em rasgo // caneco embutido no furo de 35 mm da porta
+  if (a.nome === 'Lamela da veneziana' && b.nome === 'Lamela da veneziana') return true; // lamelas a 45° se sobrepõem na caixa, não no perfil
   if (a.mat === 'aramado' && b.mat === 'aramado') return true; // arames soldados entre si
   if (/^Corrediça oculta/.test(a.nome) && /^Corrediça oculta/.test(b.nome) && a.vao === b.vao && a.secao === b.secao) return true; // trilho móvel corre sobre o fixo
   if (/^Corrediça telescópica/.test(a.nome) && /^Corrediça telescópica/.test(b.nome) && a.vao === b.vao && a.secao === b.secao) return true; // perfis encaixados um dentro do outro (seções em C que não se tocam)
@@ -776,4 +778,34 @@ test('marmoraria com blocos do fabricante: cuba, torneira e cooktop da bibliotec
   const xs = cuba.pts.map((q) => q[0]);
   assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 470) < 1, 'recorte da cuba desconta a aba de 15 mm');
   assert.ok(p.legenda.some((t) => /Deca/.test(t)), 'legenda com a marca');
+});
+
+// regressões da varredura (fuzz de ~80 mil combinações)
+test('varredura: pés dentro do móvel, dobradiças em porta baixa, recortes dentro da pedra', () => {
+  let s = E.specPadrao('balcao'); s.base.tipo = 'pes'; s.colunas = E.autoColunas(s);
+  let m = E.calcular(s);
+  m.pecas.filter((p) => p.nome === 'Pé regulável').forEach((p) => assert.ok(p.x >= 0 && p.x + p.dx <= s.L + 0.01, 'pé dentro do móvel'));
+  s = E.specPadrao('torre'); s.H = 1850; s.colunas = E.autoColunas(s); m = E.calcular(s);
+  const canecos = m.pecas.filter((p) => /caneco/.test(p.nome));
+  for (let i = 0; i < canecos.length; i++) for (let k = i + 1; k < canecos.length; k++) {
+    const a = canecos[i], b = canecos[k];
+    const sob = a.x < b.x + b.dx && b.x < a.x + a.dx && a.z < b.z + b.dz && b.z < a.z + a.dz && a.y < b.y + b.dy && b.y < a.y + a.dy;
+    assert.ok(!sob, 'canecos não se sobrepõem');
+  }
+  s = E.specPadrao('balcao'); s.D = 350; s.pedra.ativa = true; s.pedra.cooktop = { ativo: true, modelo: 'c4', centro: 1800 }; s.colunas = E.autoColunas(s);
+  m = E.calcular(s);
+  assert.ok(m.avisos.some((e) => e.nivel === 'erro' && /cooktop sai da pedra/.test(e.msg)), 'cooktop fora da pedra vira erro');
+});
+
+test('varredura: escrivaninha respeita a coluna do gaveteiro, aviso sem "undefined", personalizado com pedra', () => {
+  let s = E.specPadrao('escrivaninha'); s.L = 2000; s.colunas = E.autoColunas(s);
+  assert.strictEqual(s.colunas[0].largura, 450, 'gaveteiro com 45 cm, o resto para as pernas');
+  s = E.specPadrao('balcao'); s.colunas = E.autoColunas(s); s.colunas[3].secoes[0].cooktop = true; s.colunas[3].largura = 500;
+  const m = E.calcular(s);
+  assert.ok(!m.avisos.some((a) => /undefined/.test(a.msg)), 'sem "undefined" nos avisos');
+  s = E.specPadrao('personalizado'); s.pedra.ativa = true; s.colunas = E.autoColunas(s);
+  assert.ok(E.calcular(s).pecas.some((p) => p.nome === 'Pedra / bancada'), 'personalizado ganha a pedra');
+  s = E.specPadrao('roupeiro'); s.colunas = E.autoColunas(s);
+  const chapas = E.orcamento(E.calcular(s)).linhas.filter((l) => l.grupo === 'chapas' && /^Chapa/.test(l.item));
+  assert.ok(chapas.length >= 3 && chapas.some((l) => /Carvalho/.test(l.item)), 'orçamento separa as chapas por material');
 });
