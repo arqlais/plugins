@@ -29,20 +29,31 @@ module ArqLais
       end
 
       # Todos os móveis da planê.mob no modelo (primeiro nível e dentro de grupos)
+      # (cada definição sem móvel é olhada uma vez só: 500 cópias de uma cadeira não são varridas 500 vezes)
       def moveis_do_modelo(model)
         out = []
+        vazias = {}
         visitar = lambda do |ents, nivel|
+          achou = false
           ents.each do |e|
             next unless e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
             if e.get_attribute(DICT, 'spec')
               out << e
+              achou = true
             elsif nivel < 3
-              visitar.call(entidades_de(e), nivel + 1)
+              d = definicao_de(e)
+              next if vazias[d]
+              if visitar.call(entidades_de(e), nivel + 1)
+                achou = true
+              else
+                vazias[d] = true
+              end
             end
           end
+          achou
         end
         visitar.call(model.entities, 0)
-        out
+        out.uniq
       end
 
       def mm(valor)

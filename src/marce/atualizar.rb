@@ -46,9 +46,10 @@ module ArqLais
         false
       end
 
-      # Baixa uma URL. Usa o HTTP do SketchUp e, se falhar, Net::HTTP.
+      # Baixa uma URL. Usa o HTTP do SketchUp (não trava) e, só para o pacote da atualização que a
+      # pessoa pediu, tenta o Net::HTTP se falhar (esse trava enquanto baixa).
       # bloco: |corpo_ou_nil, erro_ou_nil|
-      def baixar(endereco, binario: false, &bloco)
+      def baixar(endereco, binario: false, sincrono_se_falhar: binario, &bloco)
         if defined?(Sketchup::Http::Request)
           req = Sketchup::Http::Request.new(endereco, Sketchup::Http::GET)
           @pedidos << req
@@ -58,7 +59,7 @@ module ArqLais
               corpo = resp.body
               corpo = corpo.dup.force_encoding(Encoding::BINARY) if binario
               bloco.call(corpo, nil)
-            elsif binario
+            elsif binario && sincrono_se_falhar
               baixar_net(endereco, binario, &bloco) # só o pacote tenta o 2º caminho (evita travar sem internet)
             else
               bloco.call(nil, "HTTP #{resp ? resp.status_code : 'sem resposta'}")
@@ -68,7 +69,7 @@ module ArqLais
           baixar_net(endereco, binario, &bloco)
         end
       rescue StandardError => e
-        binario ? baixar_net(endereco, binario, &bloco) : bloco.call(nil, e.message)
+        bloco.call(nil, e.message)
       end
 
       def baixar_net(endereco, binario, &bloco)
@@ -132,15 +133,9 @@ module ArqLais
             next
           end
           if info['sha256'] && Digest::SHA256.hexdigest(corpo) != info['sha256']
-            # tenta de novo por outro caminho antes de desistir
-            corpo2 = nil
-            baixar_net(url(info['ramo'], info['rbz'] || 'dist/marce.rbz'), true) { |c2, _e2| corpo2 = c2 }
-            if corpo2 && Digest::SHA256.hexdigest(corpo2) == info['sha256']
-              corpo = corpo2
-            else
-              bloco.call(false, 'O arquivo baixado veio incompleto (assinatura não confere). Tente de novo em alguns minutos.')
-              next
-            end
+            # não baixa de novo na hora (18 MB travariam o SketchUp): pede para tentar depois
+            bloco.call(false, 'O arquivo baixado veio incompleto (assinatura não confere). Tente de novo em alguns minutos.')
+            next
           end
           arq = File.join(Sketchup.temp_dir, "marce-#{info['versao']}.rbz")
           File.open(arq, 'wb') { |f| f.write(corpo) }

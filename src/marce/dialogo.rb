@@ -143,6 +143,19 @@ module ArqLais
         puts "planê.mob: janela #{e.message}"
       end
 
+      def fotos_da_prancha_depois(grupo)
+        UI.stop_timer(@tid_fotos) if @tid_fotos
+        @tid_fotos = UI.start_timer(4, false) do
+          UI.stop_timer(@tid_fotos) if @tid_fotos
+          @tid_fotos = nil
+          begin
+            Exportar.atualizar_prancha(Sketchup.active_model, grupo) if grupo.valid?
+          rescue StandardError => e
+            puts "planê.mob: fotos da prancha #{e.message}"
+          end
+        end
+      end
+
       def criar
         d = UI::HtmlDialog.new(
           dialog_title: 'planê.mob · marcenaria paramétrica',
@@ -152,6 +165,21 @@ module ArqLais
           style: UI::HtmlDialog::STYLE_DIALOG
         )
         d.set_file(File.join(PASTA_UI, 'index.html'))
+        # toda resposta da janela passa por aqui: um erro (arquivo aberto no Excel, disco cheio...) vira
+        # um aviso na janela em vez de deixar a tela esperando para sempre
+        dono = self
+        d.define_singleton_method(:add_action_callback) do |nome, &blk|
+          super(nome) do |c, j|
+            begin
+              blk.call(c, j)
+            rescue StandardError => e
+              puts "planê.mob #{nome}: #{e.class}: #{e.message}\n#{Array(e.backtrace).first(3).join("\n")}"
+              msg = e.is_a?(Errno::EACCES) ? 'o arquivo está aberto em outro programa (feche e tente de novo)' : e.message
+              msg = 'o disco está cheio' if e.is_a?(Errno::ENOSPC)
+              dono.enviar('tipo' => 'aviso', 'msg' => "Não foi possível concluir: #{msg}")
+            end
+          end
+        end
 
         d.add_action_callback('pronto') { |_c, _j| enviar(@msg_init) if @msg_init }
 
@@ -159,7 +187,13 @@ module ArqLais
 
         d.add_action_callback('abrirRodape') { |_c, _j| Rodape.abrir }
 
-        d.add_action_callback('fazerFuro') { |_c, _j| UI.start_timer(0, false) { Recorte.executar } }
+        d.add_action_callback('fazerFuro') do |_c, _j|
+          # o timer é parado antes da janela de opções abrir (senão ele repete enquanto ela está aberta)
+          tid = UI.start_timer(0, false) do
+            UI.stop_timer(tid)
+            Recorte.executar
+          end
+        end
 
         d.add_action_callback('janela') { |_c, j| ajustar_janela(d, Util.ler_json(j) || {}) }
 
@@ -186,7 +220,9 @@ module ArqLais
             imagens = dados['relatorio'] ? Exportar.capturar_imagens(model, grupo) : nil
             txt = erros.zero? ? 'Móvel gerado no modelo' : "Móvel gerado (#{erros} peça(s) com problema — veja o Console Ruby)"
             # móvel com relatório já salvo: a prancha aberta no navegador se atualiza sozinha
-            prancha = !dados['relatorio'] && Exportar.atualizar_prancha(model, grupo)
+            # na hora só os dados (rápido); as fotos novas saem uma vez, quando a pessoa para de mexer
+            prancha = !dados['relatorio'] && Exportar.atualizar_prancha(model, grupo, capturar: false)
+            fotos_da_prancha_depois(grupo) if prancha
             txt += ' · prancha atualizada' if prancha
             enviar('tipo' => 'gerado', 'ok' => true, 'msg' => txt, 'relatorio' => dados['relatorio'] ? true : false, 'imagens' => imagens, 'id' => grupo.persistent_id)
           rescue StandardError => e
@@ -240,7 +276,12 @@ module ArqLais
 
         d.add_action_callback('salvarCaderno') do |_c, j|
           model = Sketchup.active_model
-          model.set_attribute(DICT, 'caderno', j.to_s) if j.to_s.length < 2_000_000
+          if j.to_s.length < 2_000_000
+            # junto da última ação (não enche o Ctrl+Z com um passo por anotação)
+            model.start_operation('planê.mob: caderno', true, false, true)
+            model.set_attribute(DICT, 'caderno', j.to_s)
+            model.commit_operation
+          end
         end
 
         d.add_action_callback('exportarProjeto') do |_c, j|
@@ -293,11 +334,13 @@ module ArqLais
               feitos += 1
             end
             model.commit_operation
+            erro = nil
           rescue StandardError => e
             model.abort_operation
+            erro = e.message
             puts "planê.mob: montar ambiente: #{e.message}"
           end
-          enviar('tipo' => 'aviso', 'msg' => "#{feitos} móvel(is) criado(s) no modelo. Selecione um e clique na planê.mob para ajustar.")
+          enviar('tipo' => 'aviso', 'msg' => erro ? "Nada foi criado (desfeito por segurança): #{erro}" : "#{feitos} móvel(is) criado(s) no modelo. Selecione um e clique na planê.mob para ajustar.")
         end
 
         # regera vários móveis de uma vez (vindos do site), cada um no seu lugar
@@ -306,10 +349,14 @@ module ArqLais
           model = Sketchup.active_model
           feitos = 0
           faltam = []
+          erro = nil
+          # procura os móveis uma vez só (não varre o modelo inteiro para cada um)
+          por_id = {}
+          Util.moveis_do_modelo(model).each { |m| por_id[m.persistent_id] = m }
           model.start_operation('planê.mob: atualizar móveis do site', true)
           begin
             (dados['itens'] || []).each do |it|
-              g = movel_por_id(model, it['id'])
+              g = por_id[it['id'].to_i]
               unless g
                 faltam << (it.dig('spec', 'nome') || 'móvel').to_s
                 next
@@ -322,8 +369,10 @@ module ArqLais
             model.commit_operation
           rescue StandardError => e
             model.abort_operation
+            erro = e.message
             puts "planê.mob: atualizar do site: #{e.message}"
           end
+          next enviar('tipo' => 'aviso', 'msg' => "Nada foi atualizado (desfeito por segurança): #{erro}") if erro
           enviar('tipo' => 'aviso', 'msg' => "#{feitos} móvel(is) atualizado(s) com o que foi editado no site" + (faltam.empty? ? '' : " · não encontrados neste arquivo: #{faltam.join(', ')}"))
         end
 
@@ -351,9 +400,11 @@ module ArqLais
 
         # ---------------- minha biblioteca de ferragens (.skp)
         d.add_action_callback('bibListar') do |_c, _j|
-          if Biblioteca.fabrica_pendente? && !@baixando_fabrica
-            # primeira vez: baixa e importa as ferragens que vêm com a planê.mob (uma vez só)
+          if Biblioteca.fabrica_pendente? && !@baixando_fabrica && !@fabrica_tentada
+            # primeira vez: baixa e importa as ferragens que vêm com a planê.mob (uma tentativa por sessão:
+            # sem internet ou com um arquivo faltando, não fica tentando a cada vez que a janela abre)
             @baixando_fabrica = true
+            @fabrica_tentada = true
             enviar('tipo' => 'biblioteca', 'itens' => Biblioteca.para_janela, 'fabrica' => 'baixando')
             Biblioteca.baixar_fabrica do |_ok, erros|
               novos = Biblioteca.importar_fabrica(Sketchup.active_model)
@@ -369,16 +420,17 @@ module ArqLais
           dados = Util.ler_json(j)
           cat = dados['categoria']
           begin
-            r = case dados['modo']
-                when 'selecao' then Biblioteca.anexar_selecao(cat)
-                when 'pasta'
-                  dir = UI.select_directory(title: 'Pasta com os arquivos .skp das ferragens')
-                  dir ? Biblioteca.anexar_pasta(dir, cat) : nil
-                when 'partes' then Biblioteca.anexar_partes(dados['arquivo'].to_s, dados['indices'] || [], cat)
-                else
-                  arq = UI.openpanel('Escolha o arquivo do SketchUp da ferragem', '', 'SketchUp|*.skp||')
-                  arq ? Biblioteca.anexar_arquivo(arq, cat) : nil
-                end
+            # a janela de escolher arquivo abre antes; o resto não deixa rastro no modelo
+            dir = dados['modo'] == 'pasta' ? UI.select_directory(title: 'Pasta com os arquivos .skp das ferragens') : nil
+            arq = %w[selecao pasta partes].include?(dados['modo']) ? nil : UI.openpanel('Escolha o arquivo do SketchUp da ferragem', '', 'SketchUp|*.skp||')
+            r = Biblioteca.sem_mexer_no_modelo(Sketchup.active_model) do
+              case dados['modo']
+              when 'selecao' then Biblioteca.anexar_selecao(cat)
+              when 'pasta' then dir ? Biblioteca.anexar_pasta(dir, cat) : nil
+              when 'partes' then Biblioteca.anexar_partes(dados['arquivo'].to_s, dados['indices'] || [], cat)
+              else arq ? Biblioteca.anexar_arquivo(arq, cat) : nil
+              end
+            end
             enviar('tipo' => 'biblioteca', 'itens' => Biblioteca.para_janela, 'anexo' => r) if r
           rescue StandardError => e
             puts "planê.mob: biblioteca: #{e.class}: #{e.message}"

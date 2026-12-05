@@ -79,8 +79,18 @@ module ArqLais
         abrir = !aberto?(g)
         # gaveta interna: abre o gavetão junto; fechar o gavetão fecha a interna antes
         req = irmao(g, g.get_attribute(DICT, 'mov_requer'))
-        alternar(req, view) if abrir && req && !aberto?(req)
-        dependentes(g).each { |d| alternar(d, view) if aberto?(d) } unless abrir
+        puxou = false
+        if abrir && req && !aberto?(req)
+          alternar(req, view)
+          puxou = true
+        end
+        unless abrir
+          dependentes(g).each do |d|
+            next unless aberto?(d)
+            alternar(d, view)
+            puxou = true
+          end
+        end
         de = abrir ? 0.0 : 1.0
         para = abrir ? 1.0 : 0.0
         eid = g.entityID
@@ -103,7 +113,8 @@ module ArqLais
               UI.stop_timer(id)
               @animando.delete(eid)
               begin
-                registrar(g, de, para) if g.valid?
+                # quando puxou outro conjunto junto, entra no mesmo passo do Ctrl+Z (termina por último)
+                registrar(g, de, para, puxou) if g.valid?
               rescue StandardError
                 nil # modelo fechado ou peça apagada no meio da animação
               end
@@ -136,16 +147,21 @@ module ArqLais
       def todos(movel, abrir, operacao: true)
         model = Sketchup.active_model
         model.start_operation(abrir ? 'planê.mob: abrir tudo' : 'planê.mob: fechar tudo', true) if operacao
-        conjuntos(movel).each { |g| g.transformation = movimento(g, abrir ? 1.0 : 0.0) * base(g) }
-        model.commit_operation if operacao
+        begin
+          conjuntos(movel).each { |g| g.transformation = movimento(g, abrir ? 1.0 : 0.0) * base(g) }
+          model.commit_operation if operacao
+        rescue StandardError
+          model.abort_operation if operacao
+          raise
+        end
         model.active_view.invalidate
       end
 
       # grava a posição final numa operação (o Ctrl+Z fecha/abre de volta); a animação usa move!
-      def registrar(g, de, para)
+      def registrar(g, de, para, encadear = false)
         model = Sketchup.active_model
         aplicar(g, de)
-        model.start_operation(para > de ? 'planê.mob: abrir' : 'planê.mob: fechar', true)
+        model.start_operation(para > de ? 'planê.mob: abrir' : 'planê.mob: fechar', true, false, encadear)
         g.transformation = movimento(g, para) * base(g)
         seguidores(g).each { |c| c.transformation = movimento(c, para) * base(c) }
         model.commit_operation

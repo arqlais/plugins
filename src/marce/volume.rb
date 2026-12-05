@@ -113,6 +113,17 @@ module ArqLais
       def detectar_cuba(model, t, l_mm, d_mm, h_mm)
         inv = t.inverse
         melhor = nil
+        # definições sem nenhuma cuba dentro são lembradas (não varre de novo cada cópia)
+        sem_cuba = {}
+        contem = lambda do |defi, nivel|
+          return false if nivel > 4 || sem_cuba[defi]
+          tem = defi.entities.any? do |e|
+            (e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)) &&
+              ("#{e.name} #{Util.definicao_de(e).name}" =~ PADRAO_CUBA || contem.call(Util.definicao_de(e), nivel + 1))
+          end
+          sem_cuba[defi] = true unless tem
+          tem
+        end
         visitar = lambda do |ents, tr, nivel|
           ents.each do |e|
             next unless e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
@@ -140,7 +151,7 @@ module ArqLais
                 cand = { 'centro' => ((x0 + x1) / 2).round, 'largura' => (x1 - x0).round, 'profundidade' => (y1 - y0).round }
                 melhor = cand if melhor.nil? || cand['largura'] > melhor['largura']
               end
-            elsif nivel < 4
+            elsif nivel < 4 && contem.call(defi, nivel + 1)
               visitar.call(Util.entidades_de(e), tw, nivel + 1)
             end
           end

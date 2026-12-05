@@ -272,7 +272,7 @@ module ArqLais
 
       # muxarabi em chapa furada: grade de furos quadrados ou redondos atravessando a chapa em pé (eixo y).
       # Muitos furos pesam no modelo: acima de 300 por chapa ela fica lisa e os furos seguem descritos na observação.
-      MAX_FUROS = 300 unless const_defined?(:MAX_FUROS) # mais que isso trava o SketchUp ao gerar
+      MAX_FUROS = 120 unless const_defined?(:MAX_FUROS) # mais que isso trava o SketchUp ao gerar
       def furar_grade(ents, p)
         g = p['furos']
         nx = g['nx'].to_i
@@ -299,7 +299,7 @@ module ArqLais
                      9.times { |q| a = Math::PI / 2 + Math::PI * q / 8; pts << [x + r + Math.cos(a) * r, z + r + Math.sin(a) * r] }
                      ents.add_face(pts.map { |q| Geom::Point3d.new(Util.mm(q[0]), 0, Util.mm(q[1])) })
                    elsif redondo
-                     arestas = ents.add_circle(Geom::Point3d.new(Util.mm(x + tam / 2), 0, Util.mm(z + tam / 2)), Geom::Vector3d.new(0, -1, 0), Util.mm(tam / 2), 16)
+                     arestas = ents.add_circle(Geom::Point3d.new(Util.mm(x + tam / 2), 0, Util.mm(z + tam / 2)), Geom::Vector3d.new(0, -1, 0), Util.mm(tam / 2), 12)
                      arestas.first.faces.min_by(&:area)
                    else
                      ents.add_face([[x, 0, z], [x + tam, 0, z], [x + tam, 0, z + tam], [x, 0, z + tam]].map { |q| Geom::Point3d.new(Util.mm(q[0]), 0, Util.mm(q[2])) })

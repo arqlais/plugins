@@ -50,11 +50,11 @@ module ArqLais
         File.join(pasta, it['arquivo'].to_s)
       end
 
-      # lista para a janela, com a miniatura embutida (data:image/png)
+      # lista para a janela; a miniatura vai como endereço do arquivo (não lê e reenvia todas as imagens a cada vez)
       def para_janela
         itens.map do |i|
           png = File.join(pasta, i['id'].to_s + '.png')
-          mini = File.exist?(png) ? 'data:image/png;base64,' + Util.base64(File.binread(png)) : nil
+          mini = File.exist?(png) ? "#{Texturas.url(png)}?v=#{File.mtime(png).to_i}" : nil
           i.merge('mini' => mini, 'existe' => File.exist?(caminho(i)))
         end
       end
@@ -89,6 +89,15 @@ module ArqLais
         antes = model.definitions.to_a
         defi = model.definitions.load(arq)
         [defi, antes.include?(defi)]
+      end
+
+      # carregar e preparar uma ferragem mexe no modelo (definições internas do fabricante, undo);
+      # tudo que importa fica gravado em disco, então desfaz no fim e o arquivo da pessoa não engorda
+      def sem_mexer_no_modelo(model)
+        model.start_operation('planê.mob: biblioteca', true)
+        yield
+      ensure
+        model.abort_operation
       end
 
       def descartar(model, defi, existia)
@@ -272,7 +281,7 @@ module ArqLais
       def baixar_um(m, ramos = Atualizar::RAMOS.dup, &bloco)
         ramo = ramos.shift
         return bloco.call(false, 'não encontrado') unless ramo
-        Atualizar.baixar(Atualizar.url(ramo, "#{manifesto['pasta'] || 'ferragens'}/#{m['arquivo']}"), binario: true) do |corpo, _erro|
+        Atualizar.baixar(Atualizar.url(ramo, "#{manifesto['pasta'] || 'ferragens'}/#{m['arquivo']}"), binario: true, sincrono_se_falhar: false) do |corpo, _erro|
           if corpo && Digest::SHA256.hexdigest(corpo) == m['sha256']
             File.binwrite(File.join(pasta_downloads, m['arquivo']), corpo)
             bloco.call(true, nil)
@@ -301,7 +310,7 @@ module ArqLais
         feitos = []
         lista = itens
         ja = lista.select { |i| i['origem'] == 'fabrica' }.map { |i| i['fabrica_arquivo'] }
-        model.start_operation('planê.mob: biblioteca de fábrica', true, false, true)
+        model.start_operation('planê.mob: biblioteca de fábrica', true)
         (manifesto['itens'] || []).each do |m|
           arq = File.join(pasta_downloads, m['arquivo'])
           next if ja.include?(m['arquivo']) || !File.exist?(arq)
@@ -334,7 +343,7 @@ module ArqLais
             puts "planê.mob: ferragem de fábrica #{m['arquivo']}: #{e.message}"
           end
         end
-        model.commit_operation
+        model.abort_operation # o que importa já está em disco: o modelo fica como estava
         todos = (manifesto['itens'] || []).all? { |m| ja.include?(m['arquivo']) || feitos.include?(m['arquivo']) }
         File.write(marca_fabrica, manifesto['versao'].to_s) if todos # se faltou algum, tenta de novo na próxima vez
         novos

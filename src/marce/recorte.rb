@@ -246,10 +246,17 @@ module ArqLais
       def furar(alvo, pts_mundo)
         topo, ents, tr, caminho = alvo
         # só o grupo da pedra fica único (as outras cópias do mesmo bloco não ganham o furo)
-        if caminho.any? && caminho.last.respond_to?(:make_unique)
-          dono = caminho.last
-          dono.make_unique
-          ents = entidades(dono)
+        # do móvel até a pedra, cada nível fica único (um móvel copiado com Ctrl não ganha o furo nas cópias)
+        if caminho.any?
+          idx = caminho.each_with_index.map { |inst, i| i.zero? ? nil : entidades(caminho[i - 1]).to_a.index(inst) }
+          atual = nil
+          caminho.each_with_index do |inst, i|
+            inst = entidades(atual).to_a[idx[i]] if atual && idx[i]
+            return false unless objeto?(inst)
+            inst.make_unique if inst.respond_to?(:make_unique)
+            atual = inst
+          end
+          ents = entidades(atual)
           topo = ents.grep(Sketchup::Face).find { |f| f.normal == topo.normal && f.vertices.first.position == topo.vertices.first.position } || topo
         end
         inv = tr.inverse

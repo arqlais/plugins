@@ -74,7 +74,7 @@ module ArqLais
         caminho = grupo.get_attribute(DICT, 'relatorio').to_s
         return nil if caminho.empty? || !File.exist?(caminho)
         spec = Util.ler_json(grupo.get_attribute(DICT, 'spec') || '{}') || {}
-        imagens = capturar ? capturar_imagens(model, grupo) : nil
+        imagens = capturar ? capturar_imagens(model, grupo) : imagens_anteriores(caminho)
         dados = {
           'spec' => spec, 'imagens' => imagens, 'versao' => VERSAO, 'prancha' => spec['prancha'] || {},
           'projeto' => Util.ler_json(model.get_attribute(DICT, 'projeto') || '{}') || {},
@@ -85,6 +85,20 @@ module ArqLais
         caminho
       rescue StandardError => e
         puts "planê.mob: não foi possível atualizar a prancha: #{e.message}"
+        nil
+      end
+
+      # fotos da última gravação (para regravar os dados na hora sem tirar fotos novas)
+      def imagens_anteriores(caminho_html)
+        arq = File.join(File.dirname(caminho_html), File.basename(caminho_html, '.html') + '.dados.js')
+        return nil unless File.exist?(arq)
+        txt = File.binread(arq).force_encoding('UTF-8')
+        ini = txt.index('(')
+        fim = txt.rindex(')')
+        return nil unless ini && fim && fim > ini
+        d = JSON.parse(txt[(ini + 1)...fim].gsub('<\\/', '</'))
+        d['imagens']
+      rescue StandardError
         nil
       end
 
@@ -120,7 +134,12 @@ module ArqLais
         linhas.each do |l|
           out << [l['movel'], l['nome'], l['qtd'], l['c'].to_f, l['l'].to_f, l['e'].to_f, l['material'], l['veio'] ? 'Sim' : 'Não', l['fitaC'], l['fitaL'], l['obs']].map { |v| esc.call(v) }.join(sep)
         end
-        caminho = salvar_csv("﻿" + out.join("\r\n"), 'Lista de pecas do projeto.csv')
+        begin
+          caminho = salvar_csv("﻿" + out.join("\r\n"), 'Lista de pecas do projeto.csv')
+        rescue Errno::EACCES
+          UI.messagebox('Não foi possível salvar: o arquivo está aberto em outro programa (feche no Excel e tente de novo).')
+          return
+        end
         UI.messagebox("Lista salva com #{linhas.length} linhas de #{moveis.length} móvel(is):\n#{caminho}") if caminho
       end
 
