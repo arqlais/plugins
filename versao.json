@@ -1,10 +1,9 @@
 {
-  "versao": "1.35.1",
+  "versao": "1.35.2",
   "rbz": "dist/marce.rbz",
-  "sha256": "90e00908388fdc13ab6b0349093f68f0ddcef9c66e4476297bf205c5b9caef2e",
+  "sha256": "cf407ba8f04862f320a23e6780b6c9b08b6c99f83526bb3ceac28a5f473a8a3b",
   "notas": [
-    "Rodapé de parede, fora da marcenaria: selecione o piso (ou só as arestas) e escolha o perfil (reto, com friso, chanfrado, boleado ou dois frisos), a altura, a espessura e a cor; os cantos fecham e sai a metragem com as barras",
-    "Mais leve: o 3D da janela gira em resolução reduzida e desenha completo ao soltar; a galeria de projetos prontos é calculada uma vez",
-    "Muxarabi com mais de 300 furos por porta sai liso no SketchUp (os furos seguem na prancha e na lista), para não travar ao gerar"
+    "Encaixar cuba no tampo: selecione o tampo e a cuba (ou o cooktop) e a pedra é recortada sem interseccionar faces e sem sobrar arestas; vale para tampo modelado à mão",
+    "Escolha o tipo (embutir, sobrepor, sob a pedra, apoio ou cooktop), a aba, o raio dos cantos e o furo de torneira atrás"
   ]
 }

@@ -14,7 +14,7 @@ module ArqLais
     DICT = 'marce'.freeze
   end
 end
-%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste rodape].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
+%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste rodape recorte].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
 
 def dados_do_motor(cenario)
   js = <<~JS
@@ -417,6 +417,18 @@ end
 # encaixe da dobradiça do fabricante pelo caneco (qualquer posição do bloco)
 class TesteDobradicaBloco < Minitest::Test
   include ArqLais::Marce
+  def test_contorno_do_recorte_de_cuba
+    rc = ArqLais::Marce::Recorte
+    pts = rc.retangulo(0, 0, 470.mm, 370.mm, 25.mm)
+    xs = pts.map { |p| p.x.to_mm }
+    ys = pts.map { |p| p.y.to_mm }
+    assert_in_delta 470, xs.max - xs.min, 0.5
+    assert_in_delta 370, ys.max - ys.min, 0.5
+    assert_equal 28, pts.length
+    assert_equal 4, rc.retangulo(0, 0, 400.mm, 300.mm, 0).length
+    assert_equal 24, rc.circulo(0, 0, 17.5.mm).length
+  end
+
   def test_perfis_do_rodape
     r = ArqLais::Marce::Rodape
     r::PERFIS.each_key do |k|

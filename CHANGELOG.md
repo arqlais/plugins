@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.35.2
+- Encaixar cuba no tampo: selecione o tampo e a cuba (ou o cooktop) e a pedra é recortada sem interseccionar faces e sem sobrar arestas; vale para tampo modelado à mão
+- Escolha o tipo (embutir, sobrepor, sob a pedra, apoio ou cooktop), a aba, o raio dos cantos e o furo de torneira atrás
+
 ## 1.35.1
 - Rodapé de parede, fora da marcenaria: selecione o piso (ou só as arestas) e escolha o perfil (reto, com friso, chanfrado, boleado ou dois frisos), a altura, a espessura e a cor; os cantos fecham e sai a metragem com as barras
 - Mais leve: o 3D da janela gira em resolução reduzida e desenha completo ao soltar; a galeria de projetos prontos é calculada uma vez
