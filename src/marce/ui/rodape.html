@@ -23,14 +23,14 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
 .sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
 .sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
 .acoes{margin-top:14px;display:flex}
-.acoes .botao{flex:1}
+.acoes .botao{flex:1}.acoes.segunda{margin-top:8px}
 #msg{margin-top:10px;font-size:11.8px;min-height:18px;line-height:1.45;color:var(--texto-2)}
 </style>
 </head>
 <body>
 <div class="folha">
 <div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · fora da marcenaria</span><h3>o <em>rodapé</em></h3>
-<p>Selecione o piso, várias arestas de uma vez (os cantos fecham sozinhos) ou as paredes. Deixe de fora os vãos de porta. Ele encosta na parede, do lado do ambiente.</p></div>
+<p>Escolha o modelo, clique em colocar e vá clicando no pé das paredes, até dentro de grupos: cada clique coloca um trecho e os cantos se ligam sozinhos. Clicou errado? Clique de novo no trecho para tirar.</p></div>
 <div class="sel" id="sel" hidden></div>
 <div class="grupo"><h4>perfil</h4><div class="perfis" id="perfis"></div></div>
 <div class="grupo"><h4>altura</h4><div class="pilulas" data-k="altura"></div></div>
@@ -39,7 +39,8 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
 <div class="grupo"><h4>como fazer</h4>
 <label class="interruptor" id="l-juntar"><input type="checkbox" id="juntar" checked><span class="trilho"></span><span class="txt">juntar no rodapé que já existe (um grupo só, os cantos se encontram)</span></label>
 <label class="interruptor"><input type="checkbox" id="inverter"><span class="trilho"></span><span class="txt" id="t-inv">saiu do lado errado? inverter o lado</span></label></div>
-<div class="acoes"><button class="botao primario" id="aplicar">fazer o rodapé na seleção</button></div>
+<div class="acoes"><button class="botao primario" id="clicar">colocar clicando nas paredes</button></div>
+<div class="acoes segunda"><button class="botao" id="aplicar">fazer na seleção</button></div>
 <div id="msg"></div>
 </div>
 <script>
@@ -71,34 +72,44 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
     var corP = (OPS.cor.filter(function (o) { return o[0] === st.cor; })[0] || OPS.cor[0])[2];
     document.getElementById('prev').innerHTML = svgPerfil(st.perfil, st.altura, st.espessura, 300, 120, corP);
     try { localStorage.setItem('marce-rodape', JSON.stringify(st)); } catch (e) { /* */ }
+    if (window.sketchup && window.sketchup.estilo) window.sketchup.estilo(JSON.stringify(pacote()));
   }
+  function pacote() { return Object.assign({}, st, { inverter: document.getElementById('inverter').checked, juntar: document.getElementById('juntar').checked }); }
+  document.addEventListener('change', function (ev) { if (ev.target.type === 'checkbox' && window.sketchup && window.sketchup.estilo) window.sketchup.estilo(JSON.stringify(pacote())); });
   document.addEventListener('click', function (ev) {
+    if (ev.target.id === 'clicar') {
+      if (window.sketchup && window.sketchup.clicar) window.sketchup.clicar(JSON.stringify(pacote()));
+      else document.getElementById('msg').textContent = 'No SketchUp, este botão deixa você clicar nas paredes e o rodapé vai sendo colocado.';
+      return;
+    }
     var p = ev.target.closest('[data-perfil]'); if (p) { st.perfil = p.getAttribute('data-perfil'); desenhar(); return; }
     var b = ev.target.closest('button[data-k]'); if (b) { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); st[k] = isNaN(+v) ? v : +v; desenhar(); return; }
     if (ev.target.id === 'aplicar') {
       document.getElementById('msg').textContent = 'fazendo…';
-      var env = Object.assign({}, st, { inverter: document.getElementById('inverter').checked, juntar: document.getElementById('juntar').checked });
+      var env = pacote();
       if (window.sketchup && window.sketchup.aplicar) window.sketchup.aplicar(JSON.stringify(env));
       else document.getElementById('msg').textContent = 'No SketchUp, este botão faz o rodapé no piso selecionado.';
     }
   });
   window.rodapeFeito = function (r) { if (r.desmarcar) document.getElementById('inverter').checked = false; var m = document.getElementById('msg'); m.textContent = r.msg; m.style.color = r.ok ? 'var(--texto)' : 'var(--rose-ink)'; };
-  var BOTAO = 'fazer o rodapé na seleção';
+  var BOTAO = 'fazer na seleção', BOTAO1 = 'colocar clicando nas paredes';
   window.rodapeSelecionado = function (r) {
-    var el = document.getElementById('sel'), bt = document.getElementById('aplicar');
+    var el = document.getElementById('sel'), bt = document.getElementById('aplicar'), b1 = document.getElementById('clicar');
+    var bp = document.querySelector('.acoes:not(.segunda)'), bs = document.querySelector('.acoes.segunda');
+    function ordem(editando) { if (editando) { bp.appendChild(bt); bs.appendChild(b1); bt.className = 'botao primario'; b1.className = 'botao'; b1.textContent = 'acrescentar clicando'; } else { bp.appendChild(b1); bs.appendChild(bt); b1.className = 'botao primario'; bt.className = 'botao'; b1.textContent = BOTAO1; bt.textContent = BOTAO; } }
     var ti = document.getElementById('t-inv');
     ti.textContent = r && r.editavel ? 'saiu do lado errado? inverter o lado deste rodapé' : 'saiu do lado errado? inverter o lado';
-    if (!r) { el.hidden = true; bt.textContent = BOTAO; return; }
+    if (!r) { el.hidden = true; ordem(false); return; }
     el.hidden = false;
-    if (!r.editavel) { el.innerHTML = '<b>Rodapé selecionado</b><small>Feito numa versão anterior: apague e faça de novo para poder editar.</small>'; bt.textContent = BOTAO; return; }
+    if (!r.editavel) { el.innerHTML = '<b>Rodapé selecionado</b><small>Feito numa versão anterior: apague e faça de novo para poder editar.</small>'; ordem(false); return; }
     ['perfil', 'altura', 'espessura', 'cor'].forEach(function (k) { if (r[k] !== undefined && r[k] !== null) st[k] = r[k]; });
     var m = String((+r.metros || 0).toFixed(2)).replace('.', ',');
     el.innerHTML = '<b>Editando o rodapé selecionado</b> · ' + m + ' m em ' + r.trechos + ' trecho(s)<small>Troque o modelo, a altura, a espessura ou o acabamento e clique em atualizar. Para acrescentar, selecione também as arestas novas.</small>';
-    bt.textContent = 'atualizar o rodapé selecionado';
+    ordem(true); bt.textContent = 'atualizar o rodapé selecionado';
     desenhar();
   };
   desenhar();
-  if (window.sketchup && window.sketchup.pronto) window.sketchup.pronto('');
+  if (window.sketchup && window.sketchup.pronto) window.sketchup.pronto(JSON.stringify(pacote()));
 })();
 </script>
 </body>

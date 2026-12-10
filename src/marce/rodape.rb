@@ -61,7 +61,13 @@ module ArqLais
           @dlg.execute_script("rodapeFeito(#{Util.json(r)})")
           avisar_selecao
         end
-        @dlg.add_action_callback('pronto') { |_c, _j| avisar_selecao }
+        @dlg.add_action_callback('pronto') { |_c, j| guardar_estilo(Util.ler_json(j) || {}); avisar_selecao }
+        @dlg.add_action_callback('estilo') { |_c, j| guardar_estilo(Util.ler_json(j) || {}) }
+        @dlg.add_action_callback('clicar') do |_c, j|
+          guardar_estilo(Util.ler_json(j) || {})
+          colocar_clicando(Sketchup.active_model)
+          @dlg.execute_script("rodapeFeito(#{Util.json('ok' => true, 'msg' => 'Clique nas arestas do pé da parede (pode ser dentro de grupos). Os cantos se ligam sozinhos; clique de novo num trecho para tirar. Esc termina.')})")
+        end
         modelo = Sketchup.active_model
         @obs ||= Observador.new
         modelo.selection.add_observer(@obs)
@@ -239,16 +245,20 @@ module ArqLais
       end
 
       # lado do ambiente (vetor) e recuo (polegadas) de um trecho
-      def lado(model, e, piso, parede, inverter)
-        a = e.start.position
-        b = e.end.position
+      # a e b no sistema do contexto aberto; para_piso leva desse sistema para o do piso (quando o piso
+      # está dentro de outro grupo); parede_n = normal da parede no mesmo sistema
+      def lado(model, a, b, piso, parede_n, inverter, para_piso = nil)
         dir = a.vector_to(b).normalize
         p = Geom::Vector3d.new(-dir.y, dir.x, 0)
         meio = Geom::Point3d.new((a.x + b.x) / 2, (a.y + b.y) / 2, a.z)
         alto = Geom::Vector3d.new(0, 0, 40.mm)
         olhos = [p, p.reverse].map { |s| olhar(model, meio.offset(alto).offset(s, 1.mm), s) }
         solido = olhos.map { |h| h && h[:verso] && h[:dist] < 500.mm }
-        no_piso = [p, p.reverse].map { |s| piso && piso.classify_point(meio.offset(s, 5.mm)) == Sketchup::Face::PointInside }
+        no_piso = [p, p.reverse].map do |s|
+          q = meio.offset(s, 5.mm)
+          q = q.transform(para_piso) if para_piso
+          piso && piso.classify_point(q) == Sketchup::Face::PointInside
+        end
         n = nil
         recuo = 0
         conf = 0
@@ -265,9 +275,9 @@ module ArqLais
         elsif no_piso[0] != no_piso[1]
           conf = 2
           n = no_piso[0] ? p : p.reverse
-        elsif parede
+        elsif parede_n
           conf = 1
-          w = Geom::Vector3d.new(parede.normal.x, parede.normal.y, 0)
+          w = Geom::Vector3d.new(parede_n.x, parede_n.y, 0)
           n = w.dot(p) >= 0 ? p : p.reverse
         else
           n = p
@@ -323,6 +333,195 @@ module ArqLais
         trechos
       end
 
+      # ---------- colocar clicando ----------
+      # A janela manda o estilo a cada mudança; a ferramenta usa o último.
+      def estilo_atual
+        @estilo || estilo({})
+      end
+
+      def guardar_estilo(op)
+        @estilo = estilo(op)
+        @inverter_clique = op['inverter'] ? true : false
+      end
+
+      def colocar_clicando(model)
+        model.select_tool(Ferramenta.new(selecionado(model)))
+      end
+
+      # um clique numa aresta: acrescenta o trecho ao rodapé (ou tira, se ele já estava lá) e redesenha
+      # tudo, para os cantos com os vizinhos fecharem. pk: pontas e piso no sistema do contexto aberto.
+      def clicar(model, alvo, pk)
+        alvo = nil if alvo && (!alvo.valid? || !dados(alvo)['trechos'].is_a?(Array))
+        alvo ||= model.active_entities.find { |e| rodape?(e) && dados(e)['trechos'].is_a?(Array) }
+        n, recuo, conf = lado(model, pk[:a], pk[:b], pk[:piso], pk[:parede_n], @inverter_clique, pk[:para_piso])
+        a = pk[:a]
+        b = pk[:b]
+        if alvo
+          inv = alvo.transformation.inverse
+          a = a.transform(inv)
+          b = b.transform(inv)
+          n = n.transform(inv)
+        end
+        novo = { a: [a.x.to_mm, a.y.to_mm, a.z.to_mm], b: [b.x.to_mm, b.y.to_mm, b.z.to_mm], n: [n.x, n.y], o: recuo.to_mm, conf: conf }
+        antigos = alvo ? dados(alvo)['trechos'].map { |t| simbolos(t).merge(conf: 9) } : []
+        id = ->(t) { [chave(t[:a]), chave(t[:b])].sort }
+        tirou = antigos.any? { |t| id.call(t) == id.call(novo) }
+        trechos = tirou ? antigos.reject { |t| id.call(t) == id.call(novo) } : antigos + [novo]
+        # o trecho novo segue os que já estavam (eles já foram conferidos)
+        alinhar_lados(trechos)
+        trechos.each { |t| t.delete(:conf) }
+        model.start_operation(tirou ? 'planê.mob: tirar trecho do rodapé' : 'planê.mob: rodapé', true)
+        begin
+          if trechos.empty?
+            alvo.erase! if alvo
+            grupo = nil
+            total = 0
+          else
+            grupo = alvo || model.active_entities.add_group
+            total = construir(model, grupo, trechos, estilo_atual, {})
+          end
+          model.commit_operation
+        rescue StandardError => e
+          model.abort_operation
+          return [alvo, "Não foi possível: #{e.message}"]
+        end
+        [grupo, "#{tirou ? 'Trecho tirado' : 'Trecho colocado'} · rodapé com #{resumo(total)}"]
+      end
+
+      class Ferramenta
+        AJUDA = 'Rodapé: clique nas arestas do pé da parede (ou no piso, perto da parede). Os cantos se ligam sozinhos. Clique de novo num trecho para tirar. Esc termina.'.freeze
+
+        def initialize(alvo)
+          @alvo = alvo
+          @pk = nil
+          @msg = nil
+        end
+
+        def activate
+          Sketchup.status_text = AJUDA
+        end
+
+        def deactivate(view)
+          view.invalidate
+        end
+
+        def resume(_view)
+          Sketchup.status_text = @msg ? "#{@msg} · Esc termina" : AJUDA
+        end
+
+        def onCancel(_reason, _view)
+          Sketchup.active_model.select_tool(nil)
+        end
+
+        def onReturn(_view)
+          Sketchup.active_model.select_tool(nil)
+        end
+
+        def onMouseMove(_flags, x, y, view)
+          @pk = Rodape.achar(view, x, y)
+          view.tooltip = @pk ? 'clique para colocar o rodapé aqui' : ''
+          view.invalidate
+        end
+
+        def onLButtonDown(_flags, _x, _y, view)
+          return UI.beep unless @pk
+          @alvo, @msg = Rodape.clicar(view.model, @alvo, @pk)
+          Sketchup.status_text = "#{@msg} · Esc termina"
+          Rodape.avisar_selecao
+          view.invalidate
+        end
+
+        def getExtents
+          bb = Geom::BoundingBox.new
+          if @pk
+            t = Sketchup.active_model.edit_transform
+            bb.add(@pk[:a].transform(t), @pk[:b].transform(t))
+          end
+          bb
+        end
+
+        def draw(view)
+          return unless @pk
+          t = view.model.edit_transform
+          a = @pk[:a].transform(t)
+          b = @pk[:b].transform(t)
+          view.line_stipple = ''
+          view.line_width = 5
+          view.drawing_color = Sketchup::Color.new(214, 179, 171)
+          view.draw(GL_LINES, [a, b])
+          view.line_width = 1.5
+          view.drawing_color = Sketchup::Color.new(62, 75, 87)
+          view.draw(GL_LINES, [a, b])
+        end
+      end
+
+      # aresta horizontal debaixo do mouse, também dentro de grupos e componentes; no piso ou na parede,
+      # a aresta dela mais perto do mouse. Devolve as pontas no sistema do contexto aberto.
+      def achar(view, x, y)
+        model = view.model
+        para_ctx = model.edit_transform.inverse
+        ph = view.pick_helper
+        ph.do_pick(x, y, 10)
+        ip = Sketchup::InputPoint.new
+        ip.pick(view, x, y)
+        mouse = ip.position
+        candidatos = []
+        ph.count.times do |i|
+          caminho = ph.path_at(i) || []
+          next if caminho.any? { |e| rodape?(e) }
+          leaf = ph.leaf_at(i)
+          tr = ph.transformation_at(i)
+          candidatos << [leaf, tr]
+        end
+        aresta = candidatos.find { |l, _| l.is_a?(Sketchup::Edge) }
+        escolha = nil
+        if aresta
+          e, tr = aresta
+          escolha = [e, tr] if horizontal_mundo?(e, tr)
+        end
+        unless escolha
+          face = candidatos.find { |l, _| l.is_a?(Sketchup::Face) }
+          if face
+            f, tr = face
+            arestas = f.edges.select { |e| horizontal_mundo?(e, tr) }
+            unless f.normal.transform(tr).z.abs > 0.9 # parede: só as de baixo
+              zmin = arestas.map { |e| e.start.position.transform(tr).z }.min
+              arestas = arestas.select { |e| (e.start.position.transform(tr).z - zmin).abs < 1.mm } if zmin
+            end
+            perto = arestas.min_by { |e| dist_seg(mouse, e.start.position.transform(tr), e.end.position.transform(tr)) }
+            escolha = [perto, tr] if perto
+          end
+        end
+        return nil unless escolha
+        e, tr = escolha
+        a = e.start.position.transform(tr).transform(para_ctx)
+        b = e.end.position.transform(tr).transform(para_ctx)
+        piso = e.faces.select { |fc| fc.normal.transform(tr).z.abs > 0.9 }
+        paredes = e.faces.select { |fc| fc.normal.transform(tr).z.abs < 0.2 }
+        {
+          a: a, b: b,
+          piso: piso.length == 1 ? piso.first : nil,
+          para_piso: tr.inverse * model.edit_transform,
+          parede_n: paredes.length == 1 ? paredes.first.normal.transform(tr).transform(para_ctx) : nil
+        }
+      rescue StandardError
+        nil
+      end
+
+      def horizontal_mundo?(e, tr)
+        a = e.start.position.transform(tr)
+        b = e.end.position.transform(tr)
+        a.distance(b) > 1.mm && (a.z - b.z).abs < 0.5.mm
+      end
+
+      def dist_seg(p, a, b)
+        ab = a.vector_to(b)
+        l2 = ab.dot(ab)
+        return p.distance(a) if l2 < 1e-12
+        t = [[a.vector_to(p).dot(ab) / l2, 0].max, 1].min
+        p.distance(Geom::Point3d.new(a.x + ab.x * t, a.y + ab.y * t, a.z + ab.z * t))
+      end
+
       def estilo(op)
         {
           'perfil' => PERFIS.key?(op['perfil']) ? op['perfil'] : 'reto',
@@ -362,7 +561,7 @@ module ArqLais
         # tudo calculado antes de criar qualquer coisa (o raio não pode bater no rodapé novo)
         puxados = 0
         novos = pares.map do |e, piso, parede|
-          n, recuo, conf = lado(model, e, piso, parede, op['inverter'])
+          n, recuo, conf = lado(model, e.start.position, e.end.position, piso, parede && parede.normal, op['inverter'])
           a = e.start.position
           b = e.end.position
           if inv

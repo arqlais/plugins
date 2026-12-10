@@ -13,11 +13,11 @@ const AZUL = '#3e4b57';
 const TRACO = '#2f3a44';
 const ROSE = '#e3c1b8';
 const LACO = 'M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77';
-const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${TRACO}" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(3.6 3.6) scale(.7)">${inner.replace(/fill="#fff"/g, 'fill="none"')}</g></svg>`;
+const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${TRACO}" stroke-width="1.12" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(2.4 2.4) scale(.8)">${inner.replace(/fill="#fff"/g, 'fill="none"')}</g></svg>`;
 
 const ICONES = {
   // principal: abre a planê.mob (móveis, ferramentas, conta)
-  novo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="${AZUL}"/><g transform="translate(1.9 1.5) scale(.2)"><path d="${LACO}" fill="none" stroke="${ROSE}" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
+  novo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="${AZUL}"/><g transform="translate(2.4 2.1) scale(.19)"><path d="${LACO}" fill="none" stroke="${ROSE}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
   // editar móvel: armário com lápis
   editar: svg('<rect x="2.5" y="4" width="12" height="16" rx="1"/><path d="M8.5 4v16M7 11.2v1.6M10 11.2v1.6M2.5 18h12"/><path d="M14 20.5l.7-2.8 5.6-5.6a1.3 1.3 0 0 1 1.9 1.9l-5.6 5.6z" fill="#fff"/><path d="M19.4 13l1.9 1.9"/>'),
   // abrir/fechar: armário com a porta aberta
@@ -49,8 +49,8 @@ const ICONES = {
   const out = process.argv[2] || path.join(__dirname, 'icones-preview.png');
   await p.setViewportSize({ width: 760, height: 250 });
   await p.setContent(`<html><body style="margin:0;padding:22px;background:#f0f0f0;font:12px sans-serif;color:#555">
-    <div style="display:flex;gap:10px;align-items:center;background:#fafafa;border:1px solid #ddd;padding:6px 10px;width:max-content">${barra(32)}</div>
-    <div style="display:flex;gap:26px;align-items:center;margin-top:26px">${barra(64)}</div></body></html>`);
+    <div style="display:flex;gap:4px;align-items:center;background:#fafafa;border:1px solid #ddd;padding:5px 8px;width:max-content">${barra(24)}</div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:26px">${barra(64)}</div></body></html>`);
   await p.screenshot({ path: out });
   await b.close();
   console.log('ícones gerados em', DIR);

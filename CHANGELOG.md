@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.41.0
+- Rodapé clicando: escolha o modelo, clique em colocar clicando nas paredes e vá clicando no pé de cada parede, até dentro de grupos; cada clique coloca um trecho, os cantos se ligam sozinhos e clicar de novo num trecho tira ele. Nada se perde se você clicar fora
+- Ícones da barra um pouco maiores dentro do botão, com traço mais fino, e o m do botão principal mais delicado
+
 ## 1.40.2
 - Ícones da barra menores e de traço fino; o botão principal ficou azul com o m rosé
 - Janela do rodapé no mesmo visual da planê.mob: mesmos cartões, botões e chaves de ligar e desligar
