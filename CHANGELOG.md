@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.39.1
+- Barra de cima do desenho mais delicada: fundo mais leve e contorno fino rosé, com a dica em rosé
+
 ## 1.39.0
 - Rodapé num grupo só, numa etiqueta só: os trechos que você vai fazendo entram no mesmo rodapé (e os cantos entre eles fecham); pintar o grupo troca a cor de todos de uma vez
 - Rodapé editável: selecione o rodapé e abra a janela (ou clique direito, Editar rodapé) para trocar modelo, altura, espessura e acabamento de tudo de uma vez

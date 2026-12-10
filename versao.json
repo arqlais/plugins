@@ -1,10 +1,8 @@
 {
-  "versao": "1.39.0",
+  "versao": "1.39.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "b5a82337b5ec0d09462ef274e2511dc3c9e5696f8d9b9590c2da7c0c02e2891d",
+  "sha256": "05268e9f833306c6879d294efb8404020ab2c2e263e9577cf289211ba6bff801",
   "notas": [
-    "Rodapé num grupo só, numa etiqueta só: os trechos que você vai fazendo entram no mesmo rodapé (e os cantos entre eles fecham); pintar o grupo troca a cor de todos de uma vez",
-    "Rodapé editável: selecione o rodapé e abra a janela (ou clique direito, Editar rodapé) para trocar modelo, altura, espessura e acabamento de tudo de uma vez",
-    "Quer rodapés separados, um por ambiente? Desmarque juntar no rodapé que já existe"
+    "Barra de cima do desenho mais delicada: fundo mais leve e contorno fino rosé, com a dica em rosé"
   ]
 }
