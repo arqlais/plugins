@@ -1,14 +1,10 @@
 {
-  "versao": "1.38.0",
+  "versao": "1.38.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "45116ee5cd164deb7278ffc80f3ae7d00bb8b4c7389271535d3baed8731b440f",
+  "sha256": "b725fff99a9f902235a87cb9e18dd93c735b6679c93014ce7999c50a39abdd0e",
   "notas": [
-    "Mais leve: abrir a janela não espera mais a internet, gerar o móvel não tira mais 4 fotos na hora (a prancha se atualiza alguns segundos depois) e a leitura do modelo ficou bem mais rápida em projetos grandes",
-    "Mais seguro: se algo der errado ao gerar, o modelo volta como estava; a biblioteca não deixa mais componentes soltos no arquivo; abrir e fechar portas entra no desfazer de uma vez só",
-    "Motor revisado: dobradiças, prateleiras, gavetas internas, calceiro, lixeira, pés, cooktop e recortes da pedra conferidos peça a peça, com aviso claro quando algo não cabe",
-    "Chapas estimadas por material no orçamento (cada padrão conta as suas chapas)",
-    "Ferramentas e janela agora ficam no botão ferramentas, no alto; o menu lateral mostra só as cinco etapas",
-    "Desenho com cara de prancha: marcas de canto e selo com código, nome e medidas; faixa de etapas no painel",
-    "Cancelar pergunta antes de fechar quando há mudanças não geradas; no modo completo, o relatório também mostra o orçamento e o plano de corte"
+    "Rodapé refeito: dá para selecionar várias arestas, o piso inteiro ou as paredes de uma vez; os cantos (de dentro e de fora, como pilares) fecham sozinhos em meia-esquadria e cada trecho sai como peça separada",
+    "O rodapé agora encosta na parede pelo lado do ambiente, sem entrar nela; se o piso passa por baixo da parede, ele é puxado para a face de dentro. Se ainda assim sair do lado errado, marque inverter o lado",
+    "A metragem do rodapé conta o comprimento real das peças, já com os cantos"
   ]
 }

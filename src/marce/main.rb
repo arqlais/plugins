@@ -121,7 +121,7 @@ module ArqLais
       c_fechar_tudo = comando('Fechar tudo', 'Fecha todas as portas e gavetas do móvel selecionado', nil) { cmd_tudo(false) }
       c_atualizar = comando('Atualizar planê.mob', 'Procura a versão nova no GitHub e instala sem reinstalar', 'atualizar') { Atualizar.botao }
       c_cuba = comando('Fazer furo no tampo', 'Posicione o seu bloco de cuba, torneira, cooktop ou válvula em cima da pedra, selecione e clique: faz o furo sem interseccionar faces e sem sobrar arestas', 'cuba') { Recorte.executar }
-      c_rodape = comando('Rodapé de parede', 'Selecione o piso (ou as arestas do piso) e escolha o perfil: o rodapé corre do lado de dentro', 'rodape') { Rodape.abrir }
+      c_rodape = comando('Rodapé de parede', 'Selecione o piso, as arestas do piso ou as paredes e escolha o perfil: o rodapé encosta na parede, do lado do ambiente', 'rodape') { Rodape.abrir }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       menu = UI.menu('Extensions').add_submenu('planê.mob')

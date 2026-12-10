@@ -449,6 +449,36 @@ class TesteDobradicaBloco < Minitest::Test
     end
   end
 
+  def test_rodape_fecha_cantos_em_meia_esquadria
+    r = ArqLais::Marce::Rodape
+    prf = r.anti_horario(r.perfil('reto', 100, 15))
+    # sala 1000 × 1000, arestas em qualquer sentido, lado de dentro apontando para o meio
+    t = [
+      { a: [0, 0, 0], b: [1000, 0, 0], n: [0, 1], o: 0 },
+      { a: [1000, 1000, 0], b: [1000, 0, 0], n: [-1, 0], o: 0 },
+      { a: [1000, 1000, 0], b: [0, 1000, 0], n: [0, -1], o: 0 },
+      { a: [0, 0, 0], b: [0, 1000, 0], n: [1, 0], o: 0 }
+    ]
+    pt = r.contornos(t, prf)
+    fundo = pt[0]
+    assert fundo[0].any? { |q| (q[0] - 15).abs < 1e-6 && (q[1] - 15).abs < 1e-6 }, 'canto de dentro no encontro das duas faces'
+    assert fundo[1].any? { |q| (q[0] - 985).abs < 1e-6 && (q[1] - 15).abs < 1e-6 }
+    assert fundo[0].any? { |q| q[0].abs < 1e-6 && q[1].abs < 1e-6 }, 'encostado na parede, sem entrar nela'
+    # todos os pontos do lado de dentro da sala (nada dentro da parede)
+    assert pt.flatten(1).flatten(1).all? { |q| q[0] >= -1e-6 && q[0] <= 1000 + 1e-6 && q[1] >= -1e-6 && q[1] <= 1000 + 1e-6 }
+    # pilar 200 × 200 no meio: rodapé por fora dele (canto de fora cresce)
+    pil = [
+      { a: [400, 400, 0], b: [600, 400, 0], n: [0, -1], o: 0 },
+      { a: [600, 400, 0], b: [600, 600, 0], n: [1, 0], o: 0 }
+    ]
+    pp = r.contornos(pil, prf)
+    assert pp[0][1].any? { |q| (q[0] - 615).abs < 1e-6 && (q[1] - 385).abs < 1e-6 }, 'quina do pilar em meia-esquadria'
+    assert pp[0][0].any? { |q| (q[0] - 400).abs < 1e-6 && (q[1] - 385).abs < 1e-6 }, 'ponta solta corta reta'
+    # recuo: piso por baixo da parede, puxa a peça para a face de dentro
+    rc = r.contornos([{ a: [0, 0, 0], b: [1000, 0, 0], n: [0, 1], o: 150 }], prf)
+    assert rc[0][0].map { |q| q[1] }.minmax.map(&:round) == [150, 165]
+  end
+
   def test_muxarabi_furado_fura_a_chapa
     ents = Sketchup::Entities.new
     p = { 'nome' => 'Porta', 'dx' => 400, 'dy' => 18, 'dz' => 600, 'furos' => { 'formato' => 'quadrado', 'tam' => 20, 'passo' => 30, 'x0' => 70, 'z0' => 70, 'nx' => 3, 'nz' => 4 } }

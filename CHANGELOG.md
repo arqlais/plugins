@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.38.1
+- Rodapé refeito: dá para selecionar várias arestas, o piso inteiro ou as paredes de uma vez; os cantos (de dentro e de fora, como pilares) fecham sozinhos em meia-esquadria e cada trecho sai como peça separada
+- O rodapé agora encosta na parede pelo lado do ambiente, sem entrar nela; se o piso passa por baixo da parede, ele é puxado para a face de dentro. Se ainda assim sair do lado errado, marque inverter o lado
+- A metragem do rodapé conta o comprimento real das peças, já com os cantos
+
 ## 1.38.0
 - Mais leve: abrir a janela não espera mais a internet, gerar o móvel não tira mais 4 fotos na hora (a prancha se atualiza alguns segundos depois) e a leitura do modelo ficou bem mais rápida em projetos grandes
 - Mais seguro: se algo der errado ao gerar, o modelo volta como estava; a biblioteca não deixa mais componentes soltos no arquivo; abrir e fechar portas entra no desfazer de uma vez só

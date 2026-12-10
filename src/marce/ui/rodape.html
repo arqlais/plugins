@@ -25,18 +25,20 @@ label.r{display:block;margin:14px 0 6px;color:var(--m);font-size:11.5px}
 .prev{background:#fff;border:1px solid var(--b);border-radius:14px;margin-top:14px;padding:8px;display:flex;justify-content:center}
 .prev svg{width:100%;height:150px}
 .ok{margin-top:16px;width:100%;border:0;border-radius:99px;background:var(--t);color:#fff;font:600 13px Poppins,sans-serif;padding:11px;cursor:pointer}
+label.inv{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--m);font-size:11.5px;cursor:pointer}label.inv input{accent-color:#3e4b57}
 #msg{margin-top:10px;font-size:12px;min-height:18px}
 </style>
 </head>
 <body>
 <p class="ey">planê.mob · fora da marcenaria</p>
 <h1>rodapé de <em>parede</em></h1>
-<p class="sub">Selecione o piso para correr o rodapé em todo o contorno, ou só as arestas do piso onde ele vai (deixe de fora os vãos de porta). Ele fica do lado de dentro do ambiente.</p>
+<p class="sub">Selecione o piso para correr o rodapé em todo o contorno, várias arestas de uma vez (os cantos fecham sozinhos) ou as paredes. Deixe de fora os vãos de porta. Ele encosta na parede, do lado do ambiente.</p>
 <label class="r">perfil</label><div class="perfis" id="perfis"></div>
 <label class="r">altura</label><div class="pil" data-k="altura"></div>
 <label class="r">espessura</label><div class="pil" data-k="espessura"></div>
 <label class="r">acabamento</label><div class="pil" data-k="cor"></div>
 <div class="prev" id="prev"></div>
+<label class="inv"><input type="checkbox" id="inverter"> saiu do lado errado? inverter o lado</label>
 <button class="ok" id="aplicar">fazer o rodapé na seleção</button>
 <div id="msg"></div>
 <script>
@@ -74,7 +76,8 @@ label.r{display:block;margin:14px 0 6px;color:var(--m);font-size:11.5px}
     var b = ev.target.closest('button[data-k]'); if (b) { var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'); st[k] = isNaN(+v) ? v : +v; desenhar(); return; }
     if (ev.target.id === 'aplicar') {
       document.getElementById('msg').textContent = 'fazendo…';
-      if (window.sketchup && window.sketchup.aplicar) window.sketchup.aplicar(JSON.stringify(st));
+      var env = Object.assign({}, st, { inverter: document.getElementById('inverter').checked });
+      if (window.sketchup && window.sketchup.aplicar) window.sketchup.aplicar(JSON.stringify(env));
       else document.getElementById('msg').textContent = 'No SketchUp, este botão faz o rodapé no piso selecionado.';
     }
   });
