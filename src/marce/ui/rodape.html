@@ -4,46 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rodapé</title>
+<link rel="stylesheet" href="style.css">
 <style>
-@font-face{font-family:Poppins;font-weight:400;src:url(fonts/poppins-400.woff2) format("woff2")}
-@font-face{font-family:Poppins;font-weight:600;src:url(fonts/poppins-600.woff2) format("woff2")}
-@font-face{font-family:"The Seasons";font-style:italic;src:url(fonts/the-seasons-italic.woff2) format("woff2")}
-:root{--t:#3e4b57;--m:#8b939a;--b:#e3d9d4;--rose:#d6b3ab;--ink:#a88a80;--fundo:#f5f1ee}
-*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--t);font:13px Poppins,"Segoe UI",sans-serif;padding:18px}
-.ey{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);margin:0 0 4px}
-h1{margin:0 0 4px;font-weight:600;font-size:20px}h1 em{font-family:"The Seasons",Georgia,serif;font-weight:400;color:var(--ink)}
-p.sub{margin:0 0 14px;color:var(--m);font-size:12px;line-height:1.45}
-label.r{display:block;margin:14px 0 6px;color:var(--m);font-size:11.5px}
+/* janela do rodapé: mesmos componentes da planê.mob (style.css), num cartão só */
+html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
+.folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 16px}
+.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:16px}
+.cab-etapa p{margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
 .perfis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.perfis button{border:1px solid var(--b);background:#fff;border-radius:12px;padding:6px 2px;cursor:pointer;font:600 10px Poppins,sans-serif;color:var(--t);display:flex;flex-direction:column;align-items:center;gap:3px}
-.perfis button.ativo,.pil button.ativo{border-color:var(--t);background:var(--t);color:#fff}
-.perfis button.ativo svg path.pf{fill:#fff}.perfis button.ativo svg path.pd{stroke:#8b939a}
-.perfis svg{width:40px;height:52px}
-.pil{display:flex;flex-wrap:wrap;gap:5px}
-.pil button{border:1px solid var(--b);background:#fff;border-radius:99px;padding:5px 11px;font:600 11.5px Poppins,sans-serif;color:var(--t);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.pil i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block}
-.prev{background:#fff;border:1px solid var(--b);border-radius:14px;margin-top:14px;padding:8px;display:flex;justify-content:center}
-.prev svg{width:100%;height:150px}
-.ok{margin-top:16px;width:100%;border:0;border-radius:99px;background:var(--t);color:#fff;font:600 13px Poppins,sans-serif;padding:11px;cursor:pointer}
-label.inv{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--m);font-size:11.5px;cursor:pointer}label.inv input{accent-color:#3e4b57}
-.sel{background:#fff;border:1px solid var(--rose);border-radius:14px;padding:10px 12px;margin:0 0 4px;font-size:12px;line-height:1.45}.sel b{font-weight:600}.sel small{display:block;color:var(--m);margin-top:2px}
-#msg{margin-top:10px;font-size:12px;min-height:18px}
+.perfis button{border:1px solid var(--linha);background:#fff;border-radius:var(--raio-p);padding:7px 2px 6px;font-size:10.5px;font-weight:500;color:var(--texto-2);display:flex;flex-direction:column;align-items:center;gap:3px;text-transform:lowercase;transition:border-color .15s}
+.perfis button:hover{border-color:var(--linha-forte)}
+.perfis button.ativo{border-color:var(--acento);background:var(--acento);color:#fff;font-weight:600;box-shadow:0 6px 14px -8px rgba(62,75,87,.6)}
+.perfis button.ativo svg path.pf{fill:#fff}.perfis button.ativo svg path.pd{stroke:rgba(255,255,255,.45)}
+.perfis svg{width:34px;height:44px}
+.pilula i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block;margin-right:5px;vertical-align:-1px}
+.prev{background:#faf8f6;border:1px solid var(--linha);border-radius:var(--raio-p);padding:8px;display:flex;justify-content:center;margin-top:4px}
+.prev svg{width:100%;height:120px}
+.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
+.sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
+.acoes{margin-top:14px;display:flex}
+.acoes .botao{flex:1}
+#msg{margin-top:10px;font-size:11.8px;min-height:18px;line-height:1.45;color:var(--texto-2)}
 </style>
 </head>
 <body>
-<p class="ey">planê.mob · fora da marcenaria</p>
-<h1>rodapé de <em>parede</em></h1>
-<p class="sub">Selecione o piso para correr o rodapé em todo o contorno, várias arestas de uma vez (os cantos fecham sozinhos) ou as paredes. Deixe de fora os vãos de porta. Ele encosta na parede, do lado do ambiente.</p>
+<div class="folha">
+<div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · fora da marcenaria</span><h3>o <em>rodapé</em></h3>
+<p>Selecione o piso, várias arestas de uma vez (os cantos fecham sozinhos) ou as paredes. Deixe de fora os vãos de porta. Ele encosta na parede, do lado do ambiente.</p></div>
 <div class="sel" id="sel" hidden></div>
-<label class="r">perfil</label><div class="perfis" id="perfis"></div>
-<label class="r">altura</label><div class="pil" data-k="altura"></div>
-<label class="r">espessura</label><div class="pil" data-k="espessura"></div>
-<label class="r">acabamento</label><div class="pil" data-k="cor"></div>
-<div class="prev" id="prev"></div>
-<label class="inv" id="l-juntar"><input type="checkbox" id="juntar" checked> juntar no rodapé que já existe (um grupo só, os cantos se encontram)</label>
-<label class="inv"><input type="checkbox" id="inverter"> <span id="t-inv">saiu do lado errado? inverter o lado</span></label>
-<button class="ok" id="aplicar">fazer o rodapé na seleção</button>
+<div class="grupo"><h4>perfil</h4><div class="perfis" id="perfis"></div></div>
+<div class="grupo"><h4>altura</h4><div class="pilulas" data-k="altura"></div></div>
+<div class="grupo"><h4>espessura</h4><div class="pilulas" data-k="espessura"></div></div>
+<div class="grupo"><h4>acabamento</h4><div class="pilulas" data-k="cor"></div><div class="prev" id="prev"></div></div>
+<div class="grupo"><h4>como fazer</h4>
+<label class="interruptor" id="l-juntar"><input type="checkbox" id="juntar" checked><span class="trilho"></span><span class="txt">juntar no rodapé que já existe (um grupo só, os cantos se encontram)</span></label>
+<label class="interruptor"><input type="checkbox" id="inverter"><span class="trilho"></span><span class="txt" id="t-inv">saiu do lado errado? inverter o lado</span></label></div>
+<div class="acoes"><button class="botao primario" id="aplicar">fazer o rodapé na seleção</button></div>
 <div id="msg"></div>
+</div>
 <script>
 (function () {
   var st = { perfil: 'reto', altura: 100, espessura: 15, cor: 'branco' };
@@ -65,13 +63,13 @@ label.inv{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--m)
     return '<svg viewBox="0 0 ' + w + ' ' + h + '"><path class="pd" d="M' + mg + ' 0V' + (h - mg) + 'H' + w + '" fill="none" stroke="#c9beb8" stroke-width="1"/><path class="pf" d="' + d + '" fill="' + (cor || '#3e4b57') + '" stroke="#3e4b57" stroke-width=".8"/></svg>';
   }
   function desenhar() {
-    document.getElementById('perfis').innerHTML = PERFIS.map(function (p) { return '<button data-perfil="' + p[0] + '"' + (st.perfil === p[0] ? ' class="ativo"' : '') + '>' + svgPerfil(p[0], 100, 18, 40, 52) + p[1] + '</button>'; }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('.pil'), function (el) {
+    document.getElementById('perfis').innerHTML = PERFIS.map(function (p) { return '<button data-perfil="' + p[0] + '"' + (st.perfil === p[0] ? ' class="ativo"' : '') + '>' + svgPerfil(p[0], 100, 18, 34, 44) + p[1] + '</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.pilulas[data-k]'), function (el) {
       var k = el.getAttribute('data-k');
-      el.innerHTML = OPS[k].map(function (o) { return '<button data-k="' + k + '" data-v="' + o[0] + '"' + (String(st[k]) === String(o[0]) ? ' class="ativo"' : '') + '>' + (o[2] ? '<i style="background:' + o[2] + '"></i>' : '') + o[1] + '</button>'; }).join('');
+      el.innerHTML = OPS[k].map(function (o) { return '<button class="pilula pequena' + (String(st[k]) === String(o[0]) ? ' ativo' : '') + '" data-k="' + k + '" data-v="' + o[0] + '">' + (o[2] ? '<i style="background:' + o[2] + '"></i>' : '') + o[1] + '</button>'; }).join('');
     });
     var corP = (OPS.cor.filter(function (o) { return o[0] === st.cor; })[0] || OPS.cor[0])[2];
-    document.getElementById('prev').innerHTML = svgPerfil(st.perfil, st.altura, st.espessura, 300, 150, corP);
+    document.getElementById('prev').innerHTML = svgPerfil(st.perfil, st.altura, st.espessura, 300, 120, corP);
     try { localStorage.setItem('marce-rodape', JSON.stringify(st)); } catch (e) { /* */ }
   }
   document.addEventListener('click', function (ev) {
@@ -84,7 +82,7 @@ label.inv{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--m)
       else document.getElementById('msg').textContent = 'No SketchUp, este botão faz o rodapé no piso selecionado.';
     }
   });
-  window.rodapeFeito = function (r) { if (r.desmarcar) document.getElementById('inverter').checked = false; var m = document.getElementById('msg'); m.textContent = r.msg; m.style.color = r.ok ? '#3e4b57' : '#a88a80'; };
+  window.rodapeFeito = function (r) { if (r.desmarcar) document.getElementById('inverter').checked = false; var m = document.getElementById('msg'); m.textContent = r.msg; m.style.color = r.ok ? 'var(--texto)' : 'var(--rose-ink)'; };
   var BOTAO = 'fazer o rodapé na seleção';
   window.rodapeSelecionado = function (r) {
     var el = document.getElementById('sel'), bt = document.getElementById('aplicar');

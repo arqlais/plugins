@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.40.2
+- Ícones da barra menores e de traço fino; o botão principal ficou azul com o m rosé
+- Janela do rodapé no mesmo visual da planê.mob: mesmos cartões, botões e chaves de ligar e desligar
+
 ## 1.40.1
 - Rodapé com várias linhas de uma vez: os trechos ligados agora sempre olham para o mesmo lado do canto (se um deles sair trocado, ele segue os vizinhos)
 - Editar rodapé funciona também clicando num trecho dele ou com o grupo aberto; e dá para inverter o lado de um rodapé já feito, marcando inverter o lado e clicando em atualizar

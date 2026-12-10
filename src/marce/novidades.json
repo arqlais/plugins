@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.40.2",
+    "notas": [
+      "Ícones da barra menores e de traço fino; o botão principal ficou azul com o m rosé",
+      "Janela do rodapé no mesmo visual da planê.mob: mesmos cartões, botões e chaves de ligar e desligar"
+    ]
+  },
+  {
     "versao": "1.40.1",
     "notas": [
       "Rodapé com várias linhas de uma vez: os trechos ligados agora sempre olham para o mesmo lado do canto (se um deles sair trocado, ele segue os vizinhos)",

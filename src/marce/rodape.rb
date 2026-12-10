@@ -54,7 +54,7 @@ module ArqLais
           return
         end
         @dlg = UI::HtmlDialog.new(dialog_title: 'planê.mob · rodapé', preferences_key: 'ArqLais_Marce_Rodape', scrollable: true, resizable: false,
-                                  width: 400, height: 800, style: UI::HtmlDialog::STYLE_UTILITY)
+                                  width: 410, height: 820, style: UI::HtmlDialog::STYLE_UTILITY)
         @dlg.set_file(File.join(PASTA_UI, 'rodape.html'))
         @dlg.add_action_callback('aplicar') do |_c, j|
           r = aplicar(Sketchup.active_model, Util.ler_json(j) || {})
