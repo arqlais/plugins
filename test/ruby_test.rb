@@ -14,7 +14,7 @@ module ArqLais
     DICT = 'marce'.freeze
   end
 end
-%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste rodape recorte].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
+%w[util materiais volume biblioteca construtor abrir_fechar exportar autoteste rodape recorte ferramentas].each { |f| require File.join(RAIZ, 'src', 'marce', f) }
 
 def dados_do_motor(cenario)
   js = <<~JS
@@ -536,3 +536,155 @@ class TesteDobradicaBloco < Minitest::Test
     end
   end
 end
+
+# Ferramentas (kit/): a matemática pura. A geometria no modelo é testada em test/ferramentas_sim.rb,
+# num SketchUp simulado mais completo (roda aqui como um processo à parte).
+class TesteFerramentas < Minitest::Test
+  K = ArqLais::Marce::Kit
+  G = K::Geom2
+  B = K::Base
+
+  def cm(v) B.cm(v) end
+
+  def setup
+    Sketchup.reset!
+  end
+
+  def test_geom2_area_deslocar_recortar
+    q = [[0, 0], [10, 0], [10, 10], [0, 10]]
+    assert_in_delta 100, G.area(q)
+    assert_in_delta 64, G.area(G.deslocar(q, 1, true)), 1e-6
+    aberto = G.deslocar([[0, 0], [10, 0], [10, 10]], 1, false)
+    assert_equal [[0.0, 1.0], [9.0, 1.0], [9.0, 10.0]], aberto.map { |p| p.map { |v| v.round(6) } }
+    sala_l = G.anti_horario([[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]])
+    assert_in_delta 5, G.area(G.recortar(sala_l, [[3, 3], [6, 3], [6, 6], [3, 6]])), 1e-6
+  end
+
+  def test_revestimento_contas
+    sala = [[0, 0], [cm(300), 0], [cm(300), cm(200)], [0, cm(200)]]
+    r = K::Revestimento.paginar(sala, [], 'pc' => 60, 'pl' => 60, 'rej' => 0)
+    assert_equal 15, r[:inteiras]
+    assert_equal 5, r[:cortadas]
+    r2 = K::Revestimento.paginar(sala, [], 'pc' => 60, 'pl' => 30, 'rej' => 2, 'padrao' => 'tijolo', 'ang' => 45)
+    assert r2[:pecas].size > 30
+    assert r2[:pecas].sum { |p| G.area(p[:poly]) } < G.area(sala)
+    est = Hash[K::Revestimento.resumo(r, 'pc' => 60, 'pl' => 60, 'perda' => 10, 'caixa' => 1.44, 'rej' => 2)]
+    assert_equal '6,00 m²', est['área revestida']
+    assert_equal '6,60 m²', est['comprar (+10%)']
+    assert_equal '5 cx de 1,44 m²', est['caixas']
+  end
+
+  # todos os padrões cobrem o ambiente inteiro, sem sobrar nem sobrepor (junta zero), com e sem pilar
+  def test_revestimento_padroes_cobrem_a_sala
+    sala = G.anti_horario([[0, 0], [410, 0], [410, 150], [250, 150], [250, 290], [0, 290]].map { |x, y| [cm(x), cm(y)] })
+    K::Revestimento::PADROES.each do |pad|
+      [0, 30].each do |ang|
+        %w[canto centro].each do |ini|
+          r = K::Revestimento.paginar(sala, [], 'padrao' => pad, 'pc' => 60, 'pl' => 20, 'seca' => true, 'ang' => ang, 'inicio' => ini)
+          soma = r[:pecas].sum { |p| G.area(p[:poly]) }
+          assert_in_delta G.area(sala), soma, G.area(sala) * 0.002, "#{pad} #{ang}° #{ini}"
+        end
+      end
+      r = K::Revestimento.paginar(sala, [], 'padrao' => pad, 'pc' => 60, 'pl' => 20, 'rej' => 3)
+      assert r[:pecas].sum { |p| G.area(p[:poly]) } < G.area(sala) * 0.995, "#{pad}: a junta não abriu espaço"
+    end
+    [[[180, 130], [210, 130], [210, 160], [180, 160]], [[100, 50], [160, 50], [160, 70], [120, 70], [120, 110], [100, 110]]].each do |furo|
+      hl = furo.map { |x, y| [cm(x), cm(y)] }
+      K::Revestimento::PADROES.each do |pad|
+        r = K::Revestimento.paginar(sala, [hl], 'padrao' => pad, 'pc' => 60, 'pl' => 20, 'seca' => true, 'ang' => 15)
+        alvo = G.area(sala) - G.area(hl)
+        assert_in_delta alvo, r[:pecas].sum { |p| G.area(p[:poly]) }, alvo * 0.002, "#{pad} com pilar"
+      end
+    end
+    a = K::Revestimento.paginar(sala, [], 'pc' => 60, 'pl' => 60, 'seca' => true, 'inicio' => 'ponto')
+    c = K::Revestimento.paginar(sala, [], { 'pc' => 60, 'pl' => 60, 'seca' => true, 'inicio' => 'ponto' }, [cm(10), cm(10)])
+    refute_equal a[:cortadas], c[:cortadas], 'o ponto inicial devia deslocar a grade'
+  end
+
+  def test_revestimento_limite_de_pecas
+    sala = [[0, 0], [cm(5000), 0], [cm(5000), cm(5000)], [0, cm(5000)]]
+    assert_raises(RuntimeError) { K::Revestimento.paginar(sala, [], 'pc' => 2, 'pl' => 2) }
+  end
+
+  # o sorteio da prévia (ferramentas.html) é o mesmo do Ruby: as peças saem iguais
+  def test_sorteio_igual_ao_da_janela
+    html = File.read(File.join(RAIZ, 'src', 'marce', 'ui', 'ferramentas.html'), encoding: 'UTF-8')
+    fn = html[/function tileRnd\(a, b, s\) \{.*?\n  \}/m]
+    refute_nil fn, 'tileRnd não achado em ferramentas.html'
+    casos = [[0, 0, 9], [3, -2, 10], [-7, 5, 1], [120, -40, 2], [65_000, 3, 7]]
+    js = fn + "\nprocess.stdout.write(JSON.stringify(#{casos.to_json}.map(function (c) { return tileRnd(c[0], c[1], c[2]); })));"
+    vals = JSON.parse(IO.popen(['node', '-e', js], &:read))
+    casos.each_with_index { |(a, b, s), i| assert_in_delta K::Revestimento.rnd(a, b, s), vals[i], 1e-12, casos[i].inspect }
+  end
+
+  def test_ripado_posicoes_e_barras
+    parede = [[0, 0], [cm(300), 0], [cm(300), cm(260)], [0, cm(260)]]
+    r = K::Ripado.posicoes([parede], cm(4), cm(2), 0, true, 'centro')
+    assert_equal 50, r.size # (300 - 4) / 6 + 1
+    assert_in_delta cm(1), r[0][0], 1e-6, 'centralizado: sobra 1 cm de cada lado'
+    assert r.all? { |x| (x[3] - cm(260)).abs < 1e-6 }
+    porta = [[cm(100), 0], [cm(180), 0], [cm(180), cm(210)], [cm(100), cm(210)]]
+    r2 = K::Ripado.posicoes([parede, porta], cm(4), cm(2), 0, true, 'inicio')
+    assert_equal 0, r2[0][0]
+    cortadas = r2.select { |x| x[0] > cm(100) && x[0] + x[2] < cm(180) }
+    assert cortadas.any? && cortadas.all? { |x| (x[1] - cm(210)).abs < 1e-6 && (x[3] - cm(50)).abs < 1e-6 }, 'acima da porta, só o pedaço de cima'
+    deitadas = K::Ripado.posicoes([parede], cm(10), cm(5), cm(5), false, 'centro')
+    assert_equal 16, deitadas.size # (260 - 10 - 10) / 15 + 1
+    assert deitadas.all? { |x| (x[2] - cm(290)).abs < 1e-6 && (x[3] - cm(10)).abs < 1e-6 }
+    assert_equal 3, K::Ripado.barras_necessarias([cm(260)] * 3, cm(300))
+    assert_equal 2, K::Ripado.barras_necessarias([cm(150)] * 4, cm(300))
+    assert_equal 2, K::Ripado.barras_necessarias([cm(400)], cm(300))
+  end
+
+  def test_grade_posicoes
+    assert_equal 3, K::Grade.quantas(cm(400), cm(60), cm(120))
+    assert_equal 2, K::Grade.quantas(cm(300), cm(60), cm(120))
+    assert_equal 1, K::Grade.quantas(cm(50), cm(60), cm(120))
+    g = K::Grade.grade_centrada(200, 150, 3, 2, 120, 120)
+    assert_equal [[80.0, 90.0], [80.0, 210.0], [200.0, 90.0], [200.0, 210.0], [320.0, 90.0], [320.0, 210.0]], g
+    assert_equal [[0, 50], [50, 0], [50, 50]], K::Grade.grade_a_partir(2, 2, 50, 50)
+    ds = K::Grade.distancias(cm(350), 'espac' => 100)
+    assert_equal [0, 100, 200, 300, 350], ds.map { |d| (d * 2.54).round }
+    assert_equal [0, 100, 200, 300], K::Grade.distancias(cm(320), 'espac' => 100).map { |d| (d * 2.54).round }, 'sobra pequena no fim não ganha cópia'
+    assert_equal [0, 50, 100], K::Grade.distancias(cm(100), 'por' => 'quantidade', 'qtd' => 3).map { |d| (d * 2.54).round }
+  end
+
+  def test_forro_recuo_moldura_e_placas
+    sala = [[0, 0], [400, 0], [400, 300], [0, 300]]
+    borda = K::Forro.recuar(sala, [3, 3, 15, 3])
+    assert_in_delta (400 - 6) * (300 - 18), G.area(borda), 1e-6
+    refute K::Forro.virou?(sala, borda)
+    assert K::Forro.virou?(sala, K::Forro.recuar(sala, [200, 200, 200, 200]))
+    K::Forro::MOLDURAS.each do |mod|
+      prf = K::Forro.moldura(mod, 8)
+      assert_operator G.area(prf), :>, 5, mod
+      assert prf.all? { |u, v| u >= -1e-9 && v >= -1e-9 && u <= 8 + 1e-9 && v <= 8 + 1e-9 }, "#{mod} fora do quadro"
+    end
+    assert_equal 5, K::Forro.placas(12.0)
+  end
+
+  def test_base_numeros
+    assert_equal '1.234,50', B.br(1234.5)
+    assert_equal 2.5, B.num('2,5')
+    assert_equal 7.0, B.num('', 7)
+    assert B.lig?('true')
+    refute B.lig?(nil)
+    assert B.lig?(nil, true)
+  end
+
+  def test_janela_das_ferramentas_responde_erros
+    r = ArqLais::Marce::Ferramentas.executar('nada', 'build', {})
+    refute r['ok']
+    r = ArqLais::Marce::Ferramentas.executar('grade', 'build', {})
+    refute r['ok']
+    assert_match(/Selecione UM grupo/, r['msg'])
+  end
+
+  # a geometria de verdade (simulador mais completo, num processo à parte para os dois não se misturarem)
+  def test_ferramentas_no_sketchup_simulado
+    saida = IO.popen(['ruby', File.join(__dir__, 'ferramentas_sim.rb'), err: [:child, :out]], &:read).force_encoding('UTF-8')
+    assert $?.success?, saida
+    assert_match(/0 failures, 0 errors/, saida)
+  end
+end
+

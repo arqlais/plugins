@@ -21,6 +21,7 @@ module ArqLais
     require File.join(PASTA, 'autoteste')
     require File.join(PASTA, 'rodape')
     require File.join(PASTA, 'recorte')
+    require File.join(PASTA, 'ferramentas')
 
     # sobras de versões anteriores (instaladores .rbz de 18 MB cada) saem da pasta temporária
     UI.start_timer(5, false) { Atualizar.limpar_temporarios } unless @limpou_temp
@@ -122,6 +123,11 @@ module ArqLais
       c_atualizar = comando('Atualizar planê.mob', 'Procura a versão nova no GitHub e instala sem reinstalar', 'atualizar') { Atualizar.botao }
       c_cuba = comando('Fazer furo no tampo', 'Posicione o seu bloco de cuba, torneira, cooktop ou válvula em cima da pedra, selecione e clique: faz o furo sem interseccionar faces e sem sobrar arestas', 'cuba') { Recorte.executar }
       c_rodape = comando('Rodapé de parede', 'Selecione o piso, as arestas do piso ou as paredes e escolha o perfil: o rodapé encosta na parede, do lado do ambiente', 'rodape') { Rodape.abrir }
+      c_ripado = comando('Ripado na parede', 'Ripas na parede, forro, porta ou painel, com fundo e conta de barras', nil) { Ferramentas.abrir('ripado') }
+      c_forro = comando('Forro e tabica', 'Forro rebaixado com tabica, cortineiro, sanca ou moldura de teto, a partir do piso do ambiente', nil) { Ferramentas.abrir('forro') }
+      c_revest = comando('Revestimento (paginação de piso e parede)', 'Paginação de piso e parede: padrões, junta, texturas e estimativa de compra', nil) { Ferramentas.abrir('revestimento') }
+      c_grade = comando('Copiar em grade', 'Espalha cópias numa face (luminárias no forro) ou ao longo de linhas (cadeiras, postes)', nil) { Ferramentas.abrir('grade') }
+      c_faces = comando('Faces e peso do modelo', 'Vira as faces de costas para fora, mostra o que pesa e limpa o modelo', nil) { Ferramentas.abrir('faces') }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       menu = UI.menu('Extensions').add_submenu('planê.mob')
@@ -137,6 +143,12 @@ module ArqLais
       menu.add_item(c_cuba)
       menu.add_item(c_rodape)
       menu.add_item(c_lista)
+      menu.add_separator
+      menu.add_item(c_ripado)
+      menu.add_item(c_forro)
+      menu.add_item(c_revest)
+      menu.add_item(c_grade)
+      menu.add_item(c_faces)
       menu.add_separator
       menu.add_item('Autoteste (confere o plugin neste SketchUp)') { Autoteste.abrir }
       menu.add_item(c_atualizar)

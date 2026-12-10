@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.42.0
+- Janela nova de ferramentas (botão ferramentas no painel ou menu Extensões): ripado na parede, forro com tabica, cortineiro e sanca, revestimento com paginação e estimativa de compra, copiar em grade (luminárias no forro, por exemplo) e faces e peso do modelo, para limpar e deixar o arquivo leve
+
 ## 1.41.1
 - Rodapé não entra mais em paredes, pilares e caixas largas: o plugin confere se há material em cima de cada lado da aresta; e, colocando clicando, o rodapé vai sempre na face da parede que você está vendo
 

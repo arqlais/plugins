@@ -1,8 +1,8 @@
 {
-  "versao": "1.41.1",
+  "versao": "1.42.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "b6aa88860b4da337140ad3069c90d3340c458648c4b0378e86992f2d657d183d",
+  "sha256": "418768f93c8987b8c22d46c0fe0f7261585eed9af507534e8733085f68c0d914",
   "notas": [
-    "Rodapé não entra mais em paredes, pilares e caixas largas: o plugin confere se há material em cima de cada lado da aresta; e, colocando clicando, o rodapé vai sempre na face da parede que você está vendo"
+    "Janela nova de ferramentas (botão ferramentas no painel ou menu Extensões): ripado na parede, forro com tabica, cortineiro e sanca, revestimento com paginação e estimativa de compra, copiar em grade (luminárias no forro, por exemplo) e faces e peso do modelo, para limpar e deixar o arquivo leve"
   ]
 }

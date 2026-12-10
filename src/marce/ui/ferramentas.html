@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferramentas</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* janela das ferramentas: mesmos componentes da planê.mob (style.css) e do rodapé */
+html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:auto;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
+.ferrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;margin-bottom:12px}
+.ferrs button{border:1px solid transparent;background:transparent;border-radius:var(--raio-p);padding:8px 2px 7px;font-size:10.5px;font-weight:500;color:var(--texto-2);display:flex;flex-direction:column;align-items:center;gap:5px;text-transform:lowercase;line-height:1.15;transition:border-color .15s,background .15s}
+.ferrs button:hover{border-color:var(--linha)}
+.ferrs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.ferrs button.ativo{background:var(--acento);color:#fff;font-weight:600;box-shadow:0 6px 14px -8px rgba(62,75,87,.6)}
+.folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 16px}
+.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:16px}
+.cab-etapa p{margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
+.cartoes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cartoes.c3{grid-template-columns:repeat(3,1fr)}.cartoes.c5{grid-template-columns:repeat(5,1fr)}
+.cartoes button{border:1px solid var(--linha);background:#fff;border-radius:var(--raio-p);padding:7px 2px 6px;font-size:10.5px;font-weight:500;color:var(--texto-2);display:flex;flex-direction:column;align-items:center;gap:3px;text-transform:lowercase;transition:border-color .15s}
+.cartoes button:hover{border-color:var(--linha-forte)}
+.cartoes button.ativo{border-color:var(--acento);background:var(--acento);color:#fff;font-weight:600;box-shadow:0 6px 14px -8px rgba(62,75,87,.6)}
+.cartoes svg{width:40px;height:34px}
+.cartoes button.ativo svg .pf{fill:#fff;fill-opacity:.9}.cartoes button.ativo svg{color:#fff}
+.pilula i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block;margin-right:5px;vertical-align:-1px}
+.chips{margin:-2px 0 8px}
+.campo input[type=number]{width:78px}
+.rot-pil{color:var(--texto-2);font-size:12px;text-transform:lowercase;margin:8px 0 6px}
+.prev{background:#faf8f6;border:1px solid var(--linha);border-radius:var(--raio-p);padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.prev svg{width:100%;height:auto;max-height:190px}
+.prev .leg{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--texto-3)}
+.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
+.sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
+.linha-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acoes{margin-top:14px;display:flex}
+.acoes .botao{flex:1}.acoes.segunda{margin-top:8px}
+#msg{margin-top:12px;font-size:11.8px;min-height:18px;line-height:1.45;color:var(--texto-2)}
+#msg.erro{color:var(--rose-ink)}
+.res{margin-top:8px;border-top:1px dashed var(--linha-forte);padding-top:8px}
+.res .l{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px solid #f3ece8;color:var(--texto-2)}
+.res .l b{font-weight:600;color:var(--texto);white-space:nowrap}
+.res .l .p{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:1px;background:var(--acento)}
+.res .l.atencao{color:var(--rose-ink)}.res .l.atencao .p{background:var(--rose)}.res .l.atencao b{color:var(--rose-ink)}
+.pesados .l{align-items:center}.pesados .l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pesados .l small{color:var(--texto-3);font-size:11px;white-space:nowrap}
+.est{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.est div{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:6px 9px}
+.est small{display:block;font-size:10.5px;color:var(--texto-3);text-transform:lowercase}
+.est b{font-size:13px;font-weight:600}
+.est-mais{font-size:11.5px;color:var(--texto-2);margin-top:6px;line-height:1.6}.est-mais b{color:var(--texto);font-weight:600}
+.vazio{font-size:11.5px;color:var(--texto-3);margin-top:8px}
+.texs{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.tex{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--texto-2);background:#fff;border:1px solid var(--linha);border-radius:10px;padding:4px 6px}
+.tex img,.tex i{width:26px;height:26px;border-radius:6px;object-fit:cover;background:var(--cartao-2);flex:none}
+.tex span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tex button{border:0;background:none;color:var(--texto-3);padding:2px 6px;font-size:14px;line-height:1}
+.ajuda{font-size:11.5px;color:var(--texto-3);line-height:1.5;margin:6px 0 0}
+</style>
+</head>
+<body>
+<nav class="ferrs" id="ferrs" aria-label="ferramentas"></nav>
+<div class="folha">
+<div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · ferramentas</span><h3 id="titulo"></h3><p id="intro"></p></div>
+<div class="sel" id="sel" hidden></div>
+<div id="form"></div>
+<div id="acoes"></div>
+<div id="msg"></div>
+<div id="res"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function num(v, d) { var n = parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')); return isNaN(n) ? d : n; }
+  function br(v, dec) { return Number(v).toFixed(dec === undefined ? 2 : dec).replace('.', ','); }
+  var emSU = !!(window.sketchup && window.sketchup.acao);
+
+  // ícones de traço fino (grade de 24 px, como os da barra)
+  var SVG = function (d) { return '<svg viewBox="0 0 24 24">' + d + '</svg>'; };
+  var IC = {
+    ripado: SVG('<rect x="3.5" y="3" width="17" height="18" rx="1"/><path d="M7.5 3v18M10.5 3v18M13.5 3v18M16.5 3v18"/>'),
+    forro: SVG('<path d="M4 3v18"/><path d="M4 6.5h17"/><path d="M7 10.5h14"/><path d="M7 12.5h14"/><path d="M7 10.5v2M4 10.5h1.6"/><path d="M14 12.5v2.2M12.6 16.6a1.4 1.4 0 0 0 2.8 0z"/>'),
+    revestimento: SVG('<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>'),
+    grade: SVG('<rect x="3.5" y="3.5" width="4" height="4" rx=".8"/><rect x="10" y="3.5" width="4" height="4" rx=".8"/><rect x="16.5" y="3.5" width="4" height="4" rx=".8"/><rect x="3.5" y="10" width="4" height="4" rx=".8"/><rect x="10" y="10" width="4" height="4" rx=".8"/><rect x="16.5" y="10" width="4" height="4" rx=".8"/><rect x="3.5" y="16.5" width="4" height="4" rx=".8"/><rect x="10" y="16.5" width="4" height="4" rx=".8"/><rect x="16.5" y="16.5" width="4" height="4" rx=".8"/>'),
+    faces: SVG('<path d="M4 6h10v12H4z"/><path d="M17.5 8a4.5 4.5 0 0 1 0 8"/><path d="M17.5 16l-2.2-.4M17.5 16l.6-2.1"/>')
+  };
+
+  // ---------------------------------------------------------------- prévias
+  function prevRipado(p) {
+    var W = 300, H = 260, k = 0.5, larg = Math.max(0.5, num(p.larg, 4)), vao = Math.max(0, num(p.vao, 2)), rec = Math.max(0, num(p.recuo, 0)), v = p.sentido !== 'horizontal';
+    var A = (v ? W : H) - 2 * rec, passo = larg + vao, n = A >= larg ? Math.floor((A - larg) / passo) + 1 : 0, ini = p.alinhar === 'inicio' ? rec : rec + (A - (n - 1) * passo - larg) / 2;
+    var cr = corDe(CORES_RIPA, p.cor_ripa), cf = corDe(CORES_FUNDO, p.cor_fundo);
+    var x0 = (300 - W * k) / 2, y0 = 8, g = '<rect x="' + x0 + '" y="' + y0 + '" width="' + W * k + '" height="' + H * k + '" fill="' + (p.fundo ? cf : '#fff') + '" stroke="#c9beb8"/>';
+    for (var i = 0; i < Math.min(n, 400); i++) {
+      var a = ini + i * passo;
+      g += v ? '<rect x="' + (x0 + a * k).toFixed(2) + '" y="' + (y0 + rec * k) + '" width="' + (larg * k).toFixed(2) + '" height="' + (H - 2 * rec) * k + '" fill="' + cr + '" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>'
+        : '<rect x="' + (x0 + rec * k) + '" y="' + (y0 + H * k - (a + larg) * k).toFixed(2) + '" width="' + (W - 2 * rec) * k + '" height="' + (larg * k).toFixed(2) + '" fill="' + cr + '" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>';
+    }
+    return '<svg viewBox="0 0 300 146">' + g + '</svg><span class="leg">parede de 3,00 × 2,60 m · ' + n + ' ripas</span>';
+  }
+
+  function arco(cx, cy, r, a0, a1, n) { var o = []; for (var i = 0; i <= n; i++) { var t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return o; }
+  // mesmos perfis do kit/forro.rb (cm): u = da parede para dentro, v = do teto para baixo
+  function moldura(m, s) {
+    s = Math.max(s, 1);
+    if (m === 'chanfro') return [[0, 0], [s, 0], [0, s]];
+    if (m === 'cove') return [[0, 0], [s, 0]].concat(arco(s, s, s, 270, 180, 8).slice(1));
+    if (m === 'degrau') return [[0, 0], [s, 0], [s, s * 0.3], [s * 0.62, s * 0.3], [s * 0.62, s * 0.65], [s * 0.3, s * 0.65], [s * 0.3, s], [0, s]];
+    if (m === 'classica') return [[0, 0], [s, 0], [s, s * 0.15]].concat(arco(s, s * 0.85, s * 0.7, 270, 180, 6).slice(1), [[s * 0.15, s], [0, s]]);
+    return [[0, 0], [s, 0], [s, 1], [1, 1], [1, s], [0, s]];
+  }
+  function molduraPic(m) {
+    var pts = moldura(m, 10), k = 2.2;
+    var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + (9 + q[0] * k).toFixed(1) + ' ' + (6 + q[1] * k).toFixed(1); }).join('') + 'Z';
+    return '<svg viewBox="0 0 40 34" fill="none" stroke="currentColor" stroke-width="1"><path d="M9 3v29M5 6h33" stroke-opacity=".45"/><path class="pf" d="' + d + '" fill="currentColor" fill-opacity=".2"/></svg>';
+  }
+  function prevForro(p) {
+    // corte junto à parede: laje em cima, parede à esquerda (escala livre, só para entender)
+    var W = 300, H = 150, xw = 24, ylaje = 16, k = 2.1, g = '';
+    g += '<rect x="0" y="0" width="' + W + '" height="' + ylaje + '" fill="#efe5e1"/><rect x="0" y="0" width="' + xw + '" height="' + H + '" fill="#efe5e1"/>';
+    g += '<path d="M0 ' + ylaje + 'H' + W + 'M' + xw + ' ' + ylaje + 'V' + H + '" stroke="#c9beb8" fill="none"/>';
+    var tipo = p.tipo || 'rebaixado', azul = '#3e4b57', rose = '#d6b3ab', gesso = '#ffffff';
+    if (tipo === 'moldura') {
+      var pts = moldura(p.mold_modelo || 'cove', Math.min(num(p.mold_tam, 6), 20)), s = 4.2;
+      g += '<path d="' + pts.map(function (q, i) { return (i ? 'L' : 'M') + (xw + q[0] * s).toFixed(1) + ' ' + (ylaje + q[1] * s).toFixed(1); }).join('') + 'Z" fill="' + gesso + '" stroke="' + azul + '" stroke-width="1"/>';
+      if (p.teto) g += '<rect x="' + xw + '" y="' + ylaje + '" width="' + (W - xw) + '" height="3" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg><span class="leg">corte junto à parede · moldura de ' + br(num(p.mold_tam, 6), 1).replace(',0', '') + ' cm</span>';
+    }
+    var tab = p.tabica !== false ? Math.min(num(p.tab_larg, 3), 10) : 0, tp = Math.min(num(p.tab_prof, 3), 10);
+    var esp = 4.5, yf = ylaje + 34;
+    if (tab > 0) {
+      g += '<rect x="' + xw + '" y="' + (yf - tp * k) + '" width="' + (tab * k + 3) + '" height="1.6" fill="#2f3a44"/>';
+    }
+    var x1 = xw + tab * k;
+    if (tipo === 'sanca') {
+      var larg = Math.min(num(p.sanca_larg, 40), 80), desc = Math.min(num(p.sanca_desc, 15), 30), xs = x1 + larg * 1.9, ys = yf + desc * 1.6;
+      g += '<rect x="' + x1 + '" y="' + ys + '" width="' + (xs - x1) + '" height="' + esp + '" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+      if (p.sanca_tipo === 'aberta') {
+        var aba = Math.min(num(p.sanca_aba, 5), 15) * 1.6;
+        g += '<rect x="' + (xs - esp) + '" y="' + (ys - aba) + '" width="' + esp + '" height="' + aba + '" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+        g += '<path d="M' + (xs + 6) + ' ' + (ys - aba - 2) + 'l10 -8M' + (xs + 10) + ' ' + (ys - aba + 4) + 'l12 -6" stroke="' + rose + '" stroke-width="1.4" stroke-linecap="round"/>';
+      } else {
+        g += '<rect x="' + (xs - esp) + '" y="' + yf + '" width="' + esp + '" height="' + (ys - yf) + '" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+      }
+      g += '<rect x="' + (xs - esp) + '" y="' + yf + '" width="' + (W - xs + esp) + '" height="' + esp + '" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+    } else {
+      g += '<rect x="' + x1 + '" y="' + yf + '" width="' + (W - x1) + '" height="' + esp + '" fill="' + gesso + '" stroke="' + azul + '" stroke-width=".8"/>';
+    }
+    var leg = tipo === 'sanca' ? 'sanca ' + (p.sanca_tipo === 'aberta' ? 'aberta' : 'fechada') : 'forro rebaixado';
+    if (tab > 0) leg += ' · tabica de ' + br(tab, 1).replace(',0', '') + ' cm';
+    // cota do pé-direito
+    g += '<path d="M' + (W - 16) + ' ' + (yf + esp) + 'V' + (H - 2) + '" stroke="' + rose + '" stroke-dasharray="2 2"/><text x="' + (W - 20) + '" y="' + (H - 8) + '" text-anchor="end" font-size="9" fill="#a88a80">' + br(num(p.alt, 260) / 100, 2) + ' m</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg><span class="leg">corte junto à parede · ' + leg + '</span>';
+  }
+
+  // revestimento: o mesmo gerador de padrões do kit/revestimento.rb (mesmo sorteio)
+  function tileRnd(a, b, s) {
+    var x = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 2147483647)) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0; x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  }
+  function tileUnit(pat, w, h, j, amarr) {
+    var R = function (x, y, a, b) { return [[x, y], [x + a, y], [x + a, y + b], [x, y + b]]; }, sx = w + j, sy = h + j;
+    if (pat === 'vertical') return { t1: [h + j, 0], t2: [0, w + j], tiles: [R(0, 0, h, w)], base: 0 };
+    if (pat === 'diagonal') return { t1: [sx, 0], t2: [0, sy], tiles: [R(0, 0, w, h)], base: 45 };
+    if (pat === 'tijolo') return { t1: [sx, 0], t2: [sx * (amarr === 'terco' ? 1 / 3 : 0.5), sy], tiles: [R(0, 0, w, h)], base: 0 };
+    if (pat === 'chevron') { var ca = Math.SQRT1_2, cw = w * ca, hv = h / ca, x0 = cw + j; return { t1: [2 * cw + 2 * j, 0], t2: [0, hv + j / ca], tiles: [[[0, 0], [cw, cw], [cw, cw + hv], [0, hv]], [[x0, cw], [x0 + cw, 0], [x0 + cw, hv], [x0, cw + hv]]], base: 0 }; }
+    if (pat === 'espinha') return { t1: [h + j, h + j], t2: [w + j, -(w + j)], tiles: [R(0, 0, w, h), R(0, h + j, h, w)], base: -45 };
+    return { t1: [sx, 0], t2: [0, sy], tiles: [R(0, 0, w, h)], base: 0 };
+  }
+  function tileHalf(poly, n, c) {
+    var out = [];
+    poly.forEach(function (a, i) { var b = poly[(i + 1) % poly.length], da = a[0] * n[0] + a[1] * n[1] - c, db = b[0] * n[0] + b[1] * n[1] - c; if (da <= 0) out.push(a); if ((da <= 0) !== (db <= 0)) { var t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } });
+    return out;
+  }
+  function tileStone(a, b, w, h, j, seed) {
+    var site = function (i, k) { return [i * (w + j) + (tileRnd(i, k, 1 + seed) - 0.5) * 0.7 * w, k * (h + j) + (tileRnd(i, k, 2 + seed) - 0.5) * 0.7 * h]; };
+    var s = site(a, b), r = 2.5 * Math.max(w, h), cell = [[s[0] - r, s[1] - r], [s[0] + r, s[1] - r], [s[0] + r, s[1] + r], [s[0] - r, s[1] + r]];
+    for (var di = -3; di <= 3; di++) for (var dk = -3; dk <= 3; dk++) {
+      if (!di && !dk) continue;
+      var q = site(a + di, b + dk), n = [q[0] - s[0], q[1] - s[1]], d = Math.hypot(n[0], n[1]), m = [(s[0] + q[0]) / 2, (s[1] + q[1]) / 2];
+      cell = tileHalf(cell, n, m[0] * n[0] + m[1] * n[1] - j / 2 * d); if (cell.length < 3) return null;
+    }
+    return cell;
+  }
+  // peças (sem recorte) que cobrem o quadrado [-D, D]², com a origem o (cm)
+  function tilePieces(p, D, o) {
+    var pat = p.padrao || 'horizontal', w = Math.max(0.5, num(p.pc, 60)), h = Math.max(0.5, num(p.pl, 60)), j = p.seca ? 0 : Math.max(0, num(p.rej, 2)) / 10, seed = num(p.seed, 0) | 0;
+    var u = tileUnit(pat, w, h, j, p.amarr), t1 = u.t1, t2 = u.t2; if (pat === 'organica') { t1 = [w + j, 0]; t2 = [0, h + j]; }
+    var det = t1[0] * t2[1] - t1[1] * t2[0], out = [], A = [1e9, -1e9], B = [1e9, -1e9];
+    [[-D, -D], [D, -D], [D, D], [-D, D]].forEach(function (q) { var d = [q[0] - o[0], q[1] - o[1]], a = (d[0] * t2[1] - d[1] * t2[0]) / det, b = (t1[0] * d[1] - t1[1] * d[0]) / det; A = [Math.min(A[0], a), Math.max(A[1], a)]; B = [Math.min(B[0], b), Math.max(B[1], b)]; });
+    var m = Math.ceil((Math.max(w, h) * 3) / Math.min(Math.hypot(t1[0], t1[1]), Math.hypot(t2[0], t2[1]))) + 1;
+    if ((A[1] - A[0] + 2 * m) * (B[1] - B[0] + 2 * m) > 9000) return { pieces: [], base: u.base };
+    for (var a = Math.floor(A[0]) - m; a <= Math.ceil(A[1]) + m; a++) for (var b = Math.floor(B[0]) - m; b <= Math.ceil(B[1]) + m; b++) {
+      var bx = o[0] + a * t1[0] + b * t2[0], by = o[1] + a * t1[1] + b * t2[1];
+      var tiles = pat === 'organica' ? [tileStone(a, b, w, h, j, seed)].filter(Boolean) : u.tiles;
+      tiles.forEach(function (t, ti) {
+        var pts = pat === 'organica' ? t.map(function (q) { return [q[0] + o[0], q[1] + o[1]]; }) : t.map(function (q) { return [q[0] + bx, q[1] + by]; });
+        if (pts.every(function (q) { return q[0] < -D; }) || pts.every(function (q) { return q[0] > D; }) || pts.every(function (q) { return q[1] < -D; }) || pts.every(function (q) { return q[1] > D; })) return;
+        out.push({ pts: pts, k: ((a + b) % 2 + 2) % 2, r: tileRnd(a * 3 + ti, b, 9 + seed) });
+      });
+    }
+    return { pieces: out, base: u.base };
+  }
+  var PADROES = [['horizontal', 'horizontal'], ['vertical', 'vertical'], ['diagonal', 'diagonal'], ['tijolo', 'tijolinho'], ['damas', 'damas'], ['chevron', 'chevron'], ['espinha', 'espinha'], ['organica', 'pedra']];
+  function tilePict(pat) {
+    var p = { padrao: pat, pc: pat === 'damas' ? 10 : pat === 'organica' ? 11 : pat === 'chevron' || pat === 'espinha' ? 14 : 16, pl: pat === 'damas' ? 10 : pat === 'organica' ? 9 : pat === 'chevron' || pat === 'espinha' ? 4 : 7, rej: 12, amarr: 'meia' };
+    var r = tilePieces(p, 40, [-23, -20]), a = num(r.base, 0);
+    var polys = r.pieces.map(function (t) { return '<polygon points="' + t.pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"' + (pat === 'damas' && t.k ? ' class="pf" fill="currentColor" fill-opacity=".35"' : '') + '/>'; }).join('');
+    return '<svg viewBox="0 0 46 40" fill="none" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"><defs><clipPath id="pc_' + pat + '"><rect x="5" y="5" width="36" height="30" rx="3"/></clipPath></defs><g clip-path="url(#pc_' + pat + ')"><g transform="translate(23 20) rotate(' + (-a) + ') scale(1 -1)">' + polys + '</g></g></svg>';
+  }
+  function tom(hex, k) { var h = String(hex || '#E9E3DC').replace('#', ''); return '#' + [0, 2, 4].map(function (i) { return Math.max(0, Math.min(255, Math.round(parseInt(h.substr(i, 2), 16) * k))).toString(16).padStart(2, '0'); }).join(''); }
+  function prevRevest(p) {
+    var W = 300, H = 170, rw = 400, rh = 240, s = Math.min(W / rw, H / rh), ang = num(p.ang, 0), tex = p.texturas || [];
+    var o = p.inicio === 'centro' ? [-num(p.pc, 60) / 2, -num(p.pl, 60) / 2] : [-rw / 2, -rh / 2];
+    var r = tilePieces(p, Math.hypot(rw, rh) / 2 + 10, o), cor = corDe(CORES_PECA, p.cor), cor2 = corDe(CORES_PECA, p.cor2 || 'grafite'), rej = corDe(CORES_REJ, p.correj);
+    var rugosa = ['relevo', 'chanfrado', 'rustico'].indexOf(p.acabamento) >= 0, TX = ['#C9B49A', '#B89C7E', '#D8C6AE', '#A88B6E'];
+    var fill = function (t) { return tex.length ? 'url(#tx' + (Math.floor(t.r * tex.length) % tex.length) + ')' : (p.padrao === 'damas' && t.k ? cor2 : (rugosa ? tom(cor, 0.86 + 0.28 * ((t.r * 7919) % 1)) : cor)); };
+    var defs = tex.map(function (f, i) { return '<pattern id="tx' + i + '" patternContentUnits="objectBoundingBox" width="1" height="1"><rect width="1" height="1" fill="' + TX[i % 4] + '"/>' + (emSU ? '<image href="file:///' + esc(f) + '" width="1" height="1" preserveAspectRatio="none"/>' : '') + '</pattern>'; }).join('');
+    var polys = r.pieces.map(function (t) { return '<polygon points="' + t.pts.map(function (q) { return (q[0] * s).toFixed(1) + ',' + (q[1] * s).toFixed(1); }).join(' ') + '" fill="' + fill(t) + '" stroke="' + (p.seca ? 'rgba(0,0,0,.25)' : rej) + '" stroke-width="' + (p.seca ? 0.5 : 1) + '"/>'; }).join('');
+    var bg = p.seca ? '#999' : (p.mostrar_rej === false ? '#ddd' : rej);
+    return '<svg viewBox="0 0 ' + rw * s + ' ' + rh * s + '"><defs><clipPath id="sala"><rect width="' + rw * s + '" height="' + rh * s + '" rx="6"/></clipPath>' + defs + '</defs>' +
+      '<g clip-path="url(#sala)"><rect width="' + rw * s + '" height="' + rh * s + '" fill="' + bg + '"/><g transform="translate(' + rw * s / 2 + ' ' + rh * s / 2 + ') scale(1 -1) rotate(' + (ang + num(r.base, 0)) + ')">' + polys + '</g></g>' +
+      '<rect width="' + rw * s + '" height="' + rh * s + '" rx="6" fill="none" stroke="#c9beb8"/></svg><span class="leg">' + (r.pieces.length ? 'amostra de 4,00 × 2,40 m' : 'peça pequena demais para a prévia') + '</span>';
+  }
+
+  // mesma conta do kit/grade.rb, numa sala de exemplo de 4,00 × 3,00 m
+  function prevGrade(p) {
+    var W = 300, H = 160, rw = 400, rh = 300, s = Math.min((W - 20) / rw, (H - 22) / rh), ox = (W - rw * s) / 2, oy = 6, g = '', n = 0;
+    g += '<rect x="' + ox + '" y="' + oy + '" width="' + rw * s + '" height="' + rh * s + '" fill="#fff" stroke="#c9beb8" rx="3"/>';
+    var dot = function (x, y) { n++; g += '<circle cx="' + (ox + x * s).toFixed(1) + '" cy="' + (oy + y * s).toFixed(1) + '" r="4" fill="#3e4b57" stroke="#d6b3ab" stroke-width="1.5"/>'; };
+    if (p.modo === 'caminho') {
+      var cam = [[40, 250], [360, 250], [360, 60]], comps = [320, 190], tot = 510, ds = [];
+      g += '<path d="M' + cam.map(function (q) { return (ox + q[0] * s).toFixed(1) + ' ' + (oy + q[1] * s).toFixed(1); }).join('L') + '" fill="none" stroke="#d6b3ab" stroke-width="1.4" stroke-dasharray="3 2"/>';
+      if (p.por === 'quantidade') { var q = Math.max(2, num(p.qtd, 5) | 0); for (var i = 0; i < q; i++) ds.push(tot * i / (q - 1)); }
+      else { var e = Math.max(1, num(p.espac, 100)); for (var d = 0; d <= tot + 1e-6; d += e) ds.push(d); if (p.fim !== false && tot - ds[ds.length - 1] > e * 0.25) ds.push(tot); }
+      ds.slice(0, 300).forEach(function (d) { var a = d <= comps[0] ? 0 : 1, t = a ? (d - comps[0]) / comps[1] : d / comps[0], A = cam[a], B = cam[a + 1]; dot(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t); });
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg><span class="leg">caminho de exemplo de 5,10 m · ' + n + ' cópias</span>';
+    }
+    var ex = Math.max(1, num(p.esp_x, 120)), ey = Math.max(1, num(p.esp_y, 120)), mg = Math.max(0, num(p.margem, 60));
+    var nx = Math.max(Math.floor((rw - 2 * mg) / ex), 0) + 1, ny = Math.max(Math.floor((rh - 2 * mg) / ey), 0) + 1;
+    var x0 = rw / 2 - (nx - 1) * ex / 2, y0 = rh / 2 - (ny - 1) * ey / 2;
+    if (mg > 0) g += '<rect x="' + (ox + mg * s) + '" y="' + (oy + mg * s) + '" width="' + Math.max(0, (rw - 2 * mg) * s) + '" height="' + Math.max(0, (rh - 2 * mg) * s) + '" fill="none" stroke="#e7dcd6" stroke-dasharray="3 2"/>';
+    for (var i2 = 0; i2 < nx && n < 400; i2++) for (var j2 = 0; j2 < ny; j2++) { var x = x0 + i2 * ex, y = y0 + j2 * ey; if (x >= 0 && x <= rw && y >= 0 && y <= rh) dot(x, y); }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg><span class="leg">forro de exemplo de 4,00 × 3,00 m · ' + n + ' cópias</span>';
+  }
+
+  // ---------------------------------------------------------------- cores (material no modelo)
+  var CORES_RIPA = [['freijo', 'freijó', '#b88a62'], ['carvalho', 'carvalho', '#c9a47e'], ['nogueira', 'nogueira', '#7a5a43'], ['branco', 'branco', '#f2efe9'], ['preto', 'preto', '#2b2b2b']];
+  var CORES_FUNDO = [['grafite', 'grafite', '#3e4b57'], ['preto', 'preto', '#2b2b2b'], ['branco', 'branco', '#f2efe9'], ['freijo', 'freijó', '#b88a62']];
+  var CORES_PECA = [['gelo', 'gelo', '#efece6'], ['areia', 'areia', '#e9e3dc'], ['cimento', 'cimento', '#b9b5ae'], ['grafite', 'grafite', '#4a4f55'], ['madeira', 'madeira', '#b88a62']];
+  var CORES_REJ = [['#bdb6ae', 'cinza claro', '#bdb6ae'], ['#ece9e4', 'branco', '#ece9e4'], ['#cfc3b2', 'areia', '#cfc3b2'], ['#5a5f66', 'grafite', '#5a5f66']];
+  function corDe(lista, v) {
+    for (var i = 0; i < lista.length; i++) if (lista[i][0] === v) return lista[i][2];
+    return /^#?[0-9a-f]{6}$/i.test(String(v || '')) ? (String(v).charAt(0) === '#' ? v : '#' + v) : lista[0][2];
+  }
+
+  // ---------------------------------------------------------------- formulários
+  // tipos: pil (pílulas), num (campo), chave (interruptor), cor (pílulas com amostra), cartoes, botoes, html
+  var CM = 'cm';
+  var FERR = {
+    ripado: {
+      nome: 'ripado', titulo: 'o <em>ripado</em>',
+      intro: 'Ripas na parede, no forro, numa porta ou painel. Clique na face (até dentro de um grupo) ou selecione e faça na seleção. Vãos de porta e janela ficam livres, e cada medida de ripa vira um componente só: o modelo continua leve.',
+      grupos: [
+        { h: 'ripas', campos: [
+          { t: 'pil', k: 'sentido', d: 'vertical', ops: [['vertical', 'em pé'], ['horizontal', 'deitadas']] },
+          { t: 'num', k: 'larg', rot: 'largura da ripa', un: CM, d: 4, passo: 0.5, chips: [2, 3, 4, 5, 7] },
+          { t: 'num', k: 'vao', rot: 'espaço entre ripas', un: CM, d: 2, passo: 0.5, chips: [1, 1.5, 2, 3, 5] },
+          { t: 'num', k: 'prof', rot: 'espessura (saliência)', un: CM, d: 2, passo: 0.5, chips: [1.5, 2, 3, 4] },
+          { t: 'cor', k: 'cor_ripa', rot: 'cor da ripa', d: 'freijo', ops: CORES_RIPA }] },
+        { h: 'prévia', prev: prevRipado },
+        { h: 'acabamento', campos: [
+          { t: 'pil', k: 'alinhar', rot: 'começar', d: 'centro', ops: [['centro', 'centralizado'], ['inicio', 'do canto']] },
+          { t: 'num', k: 'recuo', rot: 'recuo das bordas', un: CM, d: 0, passo: 0.5, chips: [0, 2, 5, 10] },
+          { t: 'chave', k: 'fundo', rot: 'painel de fundo atrás das ripas', d: false },
+          { t: 'num', k: 'fundo_esp', rot: 'espessura do fundo', un: CM, d: 1.5, passo: 0.5, se: function (p) { return p.fundo; } },
+          { t: 'cor', k: 'cor_fundo', rot: 'cor do fundo', d: 'grafite', ops: CORES_FUNDO, se: function (p) { return p.fundo; } }] },
+        { h: 'compra', campos: [
+          { t: 'num', k: 'barra', rot: 'ripa comprada com', un: CM, d: 300, chips: [240, 270, 300] }] }
+      ],
+      acoes: function (sel) { return sel && (sel.faces || sel.objetos) ? [['build', 'fazer na seleção'], ['pick', 'clicar na face']] : [['pick', 'clicar na face'], ['build', 'fazer na seleção']]; },
+      sel: function (s) {
+        if (!s || !s.n) return '<b>Nada selecionado</b><small>Clique em "clicar na face" e depois na parede, ou selecione a face.</small>';
+        if (s.faces) return '<b>' + s.faces + ' face(s) selecionada(s)</b><small>As ripas vão em cada uma, do lado da frente da face.</small>';
+        if (s.objetos) return '<b>' + s.objetos + ' grupo(s) selecionado(s)</b><small>O ripado vai nas faces de dentro dele. Para uma parede só, prefira clicar na face.</small>';
+        return '<b>Seleção sem face</b><small>Selecione a face da parede ou use "clicar na face".</small>';
+      }
+    },
+    forro: {
+      nome: 'forro', titulo: 'o <em>forro</em>',
+      intro: 'Selecione a face do piso do ambiente (ou clique nele): o forro sobe até o pé-direito escolhido, com a tabica na parede. Para o cortineiro, selecione também, com Shift, a linha do piso junto à janela.',
+      grupos: [
+        { h: 'tipo', campos: [{ t: 'pil', k: 'tipo', d: 'rebaixado', ops: [['rebaixado', 'rebaixado'], ['sanca', 'com sanca'], ['moldura', 'só moldura de teto']] }] },
+        { h: 'prévia', prev: prevForro },
+        { h: 'forro', campos: [
+          { t: 'num', k: 'alt', rot: 'pé-direito final', un: CM, d: 260, chips: [240, 250, 260, 270, 280] },
+          { t: 'num', k: 'esp', rot: 'espessura da placa', un: CM, d: 1.25, passo: 0.25, se: function (p) { return p.tipo !== 'moldura'; } }] },
+        { h: 'tabica', se: function (p) { return p.tipo !== 'moldura'; }, campos: [
+          { t: 'chave', k: 'tabica', rot: 'junta de dilatação na parede (tabica)', d: true },
+          { t: 'num', k: 'tab_larg', rot: 'recuo da parede', un: CM, d: 3, passo: 0.5, chips: [1, 2, 3, 5], se: function (p) { return p.tabica !== false; } },
+          { t: 'num', k: 'tab_prof', rot: 'profundidade da junta', un: CM, d: 3, passo: 0.5, se: function (p) { return p.tabica !== false; } }] },
+        { h: 'cortineiro', se: function (p) { return p.tipo !== 'moldura'; }, campos: [
+          { t: 'chave', k: 'cortineiro', rot: 'cortineiro na janela', d: false },
+          { t: 'num', k: 'cort_larg', rot: 'largura', un: CM, d: 15, chips: [10, 15, 20], se: function (p) { return p.cortineiro; } },
+          { t: 'num', k: 'cort_alt', rot: 'altura acima do forro', un: CM, d: 20, se: function (p) { return p.cortineiro; } }] },
+        { h: 'sanca', se: function (p) { return p.tipo === 'sanca'; }, campos: [
+          { t: 'pil', k: 'sanca_tipo', d: 'fechada', ops: [['fechada', 'fechada'], ['aberta', 'aberta (luz indireta)']] },
+          { t: 'num', k: 'sanca_larg', rot: 'largura', un: CM, d: 40, chips: [30, 40, 60] },
+          { t: 'num', k: 'sanca_desc', rot: 'rebaixo', un: CM, d: 15, chips: [10, 15, 20] },
+          { t: 'num', k: 'sanca_aba', rot: 'aba da fenda de luz', un: CM, d: 5, se: function (p) { return p.sanca_tipo === 'aberta'; } }] },
+        { h: 'moldura', se: function (p) { return p.tipo === 'moldura'; }, campos: [
+          { t: 'cartoes', k: 'mold_modelo', d: 'cove', cols: 5, ops: [['reta', 'reta'], ['chanfro', 'chanfro'], ['cove', 'côncava'], ['degrau', 'degrau'], ['classica', 'clássica']].map(function (m) { return [m[0], m[1], molduraPic(m[0])]; }) },
+          { t: 'num', k: 'mold_tam', rot: 'tamanho', un: CM, d: 6, passo: 0.5, chips: [3, 5, 7, 10, 15] },
+          { t: 'chave', k: 'teto', rot: 'desenhar o teto (placa) também', d: false }] }
+      ],
+      acoes: function (sel) { return sel && (sel.faces || sel.objetos) ? [['build', 'fazer na seleção'], ['pick', 'clicar no piso']] : [['pick', 'clicar no piso'], ['build', 'fazer na seleção']]; },
+      sel: function (s) {
+        if (!s || !s.n) return '<b>Nada selecionado</b><small>Selecione a face do piso do ambiente ou use "clicar no piso".</small>';
+        var t = s.faces ? '<b>' + s.faces + ' face(s) selecionada(s)</b>' : (s.objetos ? '<b>' + s.objetos + ' grupo(s) selecionado(s)</b>' : '<b>Seleção sem face</b>');
+        return t + '<small>' + (s.arestas ? s.arestas + ' linha(s) junto à janela para o cortineiro.' : 'Só as faces deitadas (piso) contam.') + '</small>';
+      }
+    },
+    revestimento: {
+      nome: 'revestimento', titulo: 'o <em>revestimento</em>',
+      intro: 'Paginação de piso e parede. Selecione a face (ou clique nela), escolha o padrão e a peça: a estimativa de compra acompanha cada mudança. Para mudar uma paginação feita, selecione-a e carregue as opções dela.',
+      grupos: [
+        { h: 'padrão', campos: [
+          { t: 'cartoes', k: 'padrao', d: 'horizontal', cols: 4, ops: PADROES.map(function (x) { return [x[0], x[1], tilePict(x[0])]; }) },
+          { t: 'pil', k: 'amarr', rot: 'amarração', d: 'meia', ops: [['meia', '1/2 peça'], ['terco', '1/3 peça']], se: function (p) { return p.padrao === 'tijolo'; } },
+          { t: 'pronto', rot: 'pedras prontas', ops: [
+            ['são tomé', { padrao: 'organica', pc: 40, pl: 30, acabamento: 'rustico', var: 6, chanfro: 4, cor: '#e3d3b5', correj: '#b9ae9c', rej: 10, seca: false }],
+            ['pedra ferro', { padrao: 'organica', pc: 30, pl: 25, acabamento: 'relevo', var: 8, cor: '#6b4a3a', correj: '#4a3f38', rej: 12, seca: false }],
+            ['miracema', { padrao: 'horizontal', pc: 23, pl: 11.5, acabamento: 'rustico', var: 3, chanfro: 2, cor: '#b8b2a7', correj: '#8e887e', rej: 8, seca: false }],
+            ['canjiquinha', { padrao: 'tijolo', amarr: 'terco', pc: 20, pl: 3, acabamento: 'relevo', var: 10, cor: '#d9cbb0', seca: true }],
+            ['seixo', { padrao: 'organica', pc: 8, pl: 6, acabamento: 'chanfrado', chanfro: 12, cor: '#bfb8ae', correj: '#8f887e', rej: 5, seca: false }],
+            ['mosaico português', { padrao: 'organica', pc: 5, pl: 5, acabamento: 'relevo', var: 3, cor: '#ede9e2', correj: '#9c9087', rej: 6, seca: false }]] }] },
+        { h: 'prévia e estimativa', prev: prevRevest, extra: function () { return '<div id="est">' + estHtml() + '</div>'; } },
+        { h: 'peça e junta', campos: [
+          { t: 'pronto', rot: 'formatos comuns', ops: [['60×60', { pc: 60, pl: 60 }], ['90×90', { pc: 90, pl: 90 }], ['120×60', { pc: 120, pl: 60 }], ['120×20', { pc: 120, pl: 20 }], ['60×15', { pc: 60, pl: 15 }], ['30×7,5', { pc: 30, pl: 7.5 }], ['20×20', { pc: 20, pl: 20 }]] },
+          { t: 'num', k: 'pc', rot: 'largura da peça', un: CM, d: 60 },
+          { t: 'num', k: 'pl', rot: 'altura da peça', un: CM, d: 60 },
+          { t: 'num', k: 'rej', rot: 'junta', un: 'mm', d: 2, passo: 0.5, chips: [1, 2, 3, 5], se: function (p) { return !p.seca; } },
+          { t: 'num', k: 'esp', rot: 'espessura da peça', un: 'mm', d: 9 },
+          { t: 'chave', k: 'seca', rot: 'junta seca (sem espaço entre as peças)', d: false },
+          { t: 'chave', k: 'mostrar_rej', rot: 'mostrar o rejunte', d: true, se: function (p) { return !p.seca; } },
+          { t: 'cor', k: 'correj', rot: 'cor do rejunte', d: '#bdb6ae', ops: CORES_REJ, se: function (p) { return !p.seca && p.mostrar_rej !== false; } },
+          { t: 'pil', k: 'acabamento', rot: 'acabamento', d: 'plano', ops: [['plano', 'plano'], ['reto', 'com espessura'], ['relevo', 'relevo'], ['chanfrado', 'chanfrado'], ['rustico', 'rústico']] },
+          { t: 'num', k: 'var', rot: 'variação de altura', un: 'mm', d: 4, chips: [2, 4, 8, 12], se: function (p) { return p.acabamento === 'relevo' || p.acabamento === 'rustico'; } },
+          { t: 'num', k: 'chanfro', rot: 'chanfro da borda', un: 'mm', d: 3, chips: [2, 3, 5, 10], se: function (p) { return p.acabamento === 'chanfrado' || p.acabamento === 'rustico'; } }] },
+        { h: 'posição', campos: [
+          { t: 'num', k: 'ang', rot: 'ângulo', un: '°', d: 0, passo: 5, chips: [0, 45, 90] },
+          { t: 'pil', k: 'inicio', rot: 'começar no', d: 'canto', ops: [['canto', 'canto'], ['centro', 'centro'], ['ponto', 'ponto escolhido']] },
+          { t: 'botoes', itens: [['rotate', 'girar pelo modelo'], ['origin', 'escolher o ponto inicial']] }] },
+        { h: 'aparência', campos: [
+          { t: 'cor', k: 'cor', rot: 'cor da peça', d: 'areia', ops: CORES_PECA, se: function (p) { return !(p.texturas || []).length; } },
+          { t: 'cor', k: 'cor2', rot: 'segunda cor (damas)', d: 'grafite', ops: CORES_PECA, se: function (p) { return p.padrao === 'damas' && !(p.texturas || []).length; } },
+          { t: 'html', html: texHtml }] },
+        { h: 'compra', campos: [
+          { t: 'num', k: 'perda', rot: 'perda', un: '%', d: 10, chips: [5, 10, 15] },
+          { t: 'num', k: 'caixa', rot: 'm² por caixa (0 = não contar)', un: 'm²', d: 0, passo: 0.01 }] }
+      ],
+      acoes: function (sel) {
+        var editando = S.sup && S.sup.editando;
+        var a = (S.sup && S.sup.faces) ? [['build', editando ? 'atualizar a paginação' : 'fazer a paginação'], ['pick', 'clicar em outra face']] : [['pick', 'clicar na face'], ['build', 'fazer na seleção']];
+        if (sel && sel.paginacao) a.push(['edit', 'carregar as opções da paginação selecionada']);
+        return a;
+      },
+      sel: function () {
+        var s = S.sup;
+        if (!s) return emSU ? '<b>Procurando a face…</b>' : '<b>Nenhuma face selecionada</b><small>Selecione no modelo ou use "clicar na face".</small>';
+        if (!s.faces) return '<b>Nenhuma face selecionada</b><small>Selecione no modelo ou use "clicar na face".</small>';
+        return '<b>' + (s.editando ? 'Editando a paginação selecionada' : (s.faces > 1 ? s.faces + ' faces selecionadas' : 'Face selecionada')) + '</b> · ' + esc(s.area) + ' m²<small>' + (s.editando ? 'Mude o que quiser e clique em atualizar: a paginação antiga é trocada.' : 'A estimativa abaixo já é desta face.') + '</small>';
+      }
+    },
+    grade: {
+      nome: 'copiar', titulo: '<em>copiar</em> em grade',
+      intro: 'Selecione o objeto (luminária, vaso, cadeira) e a face do forro ou do piso: as cópias se espalham pela face. Ao longo de linhas: selecione o objeto e as linhas do caminho. Só o objeto: copia em colunas e linhas a partir dele.',
+      grupos: [
+        { h: 'como copiar', campos: [{ t: 'pil', k: 'modo', d: 'grade', ops: [['grade', 'em grade'], ['caminho', 'ao longo de linhas']] }] },
+        { h: 'prévia', prev: prevGrade },
+        { h: 'espaçamento', se: function (p) { return p.modo !== 'caminho'; }, campos: [
+          { t: 'num', k: 'esp_x', rot: 'entre colunas', un: CM, d: 120, chips: [60, 90, 120, 150] },
+          { t: 'num', k: 'esp_y', rot: 'entre linhas', un: CM, d: 120, chips: [60, 90, 120, 150] },
+          { t: 'num', k: 'margem', rot: 'margem da borda (com face)', un: CM, d: 60, chips: [30, 45, 60] },
+          { t: 'num', k: 'colunas', rot: 'colunas (sem face)', un: '', d: 3 },
+          { t: 'num', k: 'linhas', rot: 'linhas (sem face)', un: '', d: 2 }] },
+        { h: 'caminho', se: function (p) { return p.modo === 'caminho'; }, campos: [
+          { t: 'pil', k: 'por', rot: 'por', d: 'espaco', ops: [['espaco', 'distância'], ['quantidade', 'quantidade']] },
+          { t: 'num', k: 'espac', rot: 'uma a cada', un: CM, d: 100, chips: [50, 100, 150, 200], se: function (p) { return p.por !== 'quantidade'; } },
+          { t: 'num', k: 'qtd', rot: 'quantidade', un: 'un', d: 5, se: function (p) { return p.por === 'quantidade'; } },
+          { t: 'chave', k: 'girar', rot: 'girar seguindo o caminho', d: true },
+          { t: 'chave', k: 'fim', rot: 'pôr uma cópia no fim', d: true, se: function (p) { return p.por !== 'quantidade'; } }] },
+        { h: 'o original', campos: [{ t: 'chave', k: 'apagar', rot: 'apagar o original depois de copiar', d: false }] }
+      ],
+      acoes: function () { return [['build', 'copiar']]; },
+      sel: function (s) {
+        if (!s || !s.n) return '<b>Nada selecionado</b><small>Selecione o objeto a copiar e a face (ou as linhas).</small>';
+        if (s.objetos !== 1) return '<b>' + (s.objetos ? s.objetos + ' objetos selecionados' : 'Nenhum objeto selecionado') + '</b><small>Selecione um grupo ou componente só (o que vai ser copiado).</small>';
+        if (s.faces) return '<b>Objeto + face</b><small>Em grade: as cópias se espalham pela face, com a margem da borda.</small>';
+        if (s.arestas) return '<b>Objeto + ' + s.arestas + ' linha(s)</b><small>Ao longo de linhas: as cópias seguem o caminho.</small>';
+        return '<b>Só o objeto</b><small>Em grade: copia em colunas e linhas a partir dele.</small>';
+      }
+    },
+    faces: {
+      nome: 'faces e peso', titulo: 'faces e <em>peso</em>',
+      intro: 'Antes do render: vira para fora as faces de costas (azuis) e passa a pintura do verso para a frente. Sem nada selecionado, vale para o modelo inteiro. Abaixo, o que deixa o arquivo pesado e como aliviar.',
+      grupos: [
+        { h: 'faces invertidas', campos: [
+          { t: 'chave', k: 'pintura', rot: 'passar a pintura do verso para a frente', d: true },
+          { t: 'botoes', itens: [['fix_faces', 'virar as faces para fora', 1]] }] },
+        { h: 'limpar o modelo', campos: [
+          { t: 'chave', k: 'purge', rot: 'tirar componentes, materiais e etiquetas sem uso', d: true },
+          { t: 'chave', k: 'back', rot: 'passar a pintura do verso para a frente', d: true },
+          { t: 'chave', k: 'loose', rot: 'apagar linhas soltas fora de grupos', d: false },
+          { t: 'chave', k: 'tiny', rot: 'apagar arestas minúsculas soltas', d: false },
+          { t: 'botoes', itens: [['scan', 'analisar o modelo'], ['clean', 'limpar o marcado']] }] },
+        { h: 'leve para modelar', campos: [
+          { t: 'html', html: function () { return '<p class="ajuda" style="margin:0 0 6px">Árvores, carros e sofás pesados viram uma caixa do mesmo tamanho enquanto você modela. Antes do render, volte os originais.</p>'; } },
+          { t: 'chave', k: 'todas', rot: 'trocar todas as cópias do componente', d: true },
+          { t: 'botoes', itens: [['heavy', 'ver o que mais pesa'], ['proxy', 'trocar selecionados por caixa'], ['unproxy', 'voltar os originais']] }] }
+      ],
+      acoes: function () { return []; },
+      sel: function (s) {
+        if (!s || !s.n) return '<b>Nada selecionado</b><small>Virar as faces vale para o modelo inteiro (entra em grupos e componentes).</small>';
+        return '<b>' + s.n + ' item(ns) selecionado(s)</b><small>Virar as faces vale só para eles; trocar por caixa usa os componentes selecionados.</small>';
+      }
+    }
+  };
+  var ORDEM = ['ripado', 'forro', 'revestimento', 'grade', 'faces'];
+
+  function texHtml(p) {
+    var tx = p.texturas || [];
+    var h = '<div class="rot-pil">imagens da peça</div>';
+    if (tx.length) h += '<div class="texs">' + tx.map(function (f, i) { return '<div class="tex">' + (emSU ? '<img src="file:///' + esc(f) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i></i>') + '<span>' + esc(String(f).split('/').pop()) + '</span><button data-tirar-tex="' + i + '" title="tirar">×</button></div>'; }).join('') + '</div>';
+    h += '<div class="linha-bt"><button class="botao pequeno" data-acao="add_image">adicionar imagem</button>' + (tx.length > 1 ? '<button class="botao pequeno" data-variar="1">variar a combinação (' + (num(p.seed, 0) + 1) + ')</button>' : '') + '</div>';
+    h += '<p class="ajuda">' + (tx.length ? 'Cada peça recebe uma das imagens, sorteada; a imagem ocupa a peça inteira.' : 'JPG ou PNG da peça (porcelanato, madeira, pedra). Com várias, as peças variam.') + '</p>';
+    return h;
+  }
+  function estHtml() {
+    var e = S.est;
+    if (!e) return '<p class="vazio">' + (S.estErro ? esc(S.estErro) : 'Selecione a face para ver a estimativa de compra.') + '</p>';
+    var big = e.slice(0, 4), resto = e.slice(4);
+    return '<div class="est">' + big.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' +
+      (resto.length ? '<div class="est-mais">' + resto.map(function (x) { return esc(x[0]) + ' <b>' + esc(x[1]) + '</b>'; }).join(' · ') + '</div>' : '');
+  }
+
+  // ---------------------------------------------------------------- estado
+  var S = { ferr: 'ripado', p: {}, sel: null, sup: null, est: null, estErro: '' };
+  try { var salvo = JSON.parse(localStorage.getItem('marce-ferramentas') || '{}'); if (salvo.ferr && FERR[salvo.ferr]) S.ferr = salvo.ferr; S.p = salvo.p || {}; } catch (e) { /* */ }
+  function campos(f) { var o = []; FERR[f].grupos.forEach(function (g) { (g.campos || []).forEach(function (c) { if (c.k) o.push(c); }); }); return o; }
+  function params(f) {
+    var p = S.p[f] || (S.p[f] = {});
+    campos(f).forEach(function (c) { if (p[c.k] === undefined) p[c.k] = c.d; });
+    return p;
+  }
+  function guardar() { try { localStorage.setItem('marce-ferramentas', JSON.stringify({ ferr: S.ferr, p: S.p })); } catch (e) { /* */ } }
+
+  // ---------------------------------------------------------------- desenho
+  function campoHtml(c, p) {
+    if (c.se && !c.se(p)) return '';
+    var v = p[c.k];
+    if (c.t === 'pil' || c.t === 'cor') {
+      var ops = c.ops.slice();
+      if (c.t === 'cor' && !ops.some(function (o) { return o[0] === v; }) && v) ops.unshift([v, 'escolhida', corDe([], v)]);
+      return (c.rot ? '<div class="rot-pil">' + c.rot + '</div>' : '') + '<div class="pilulas" style="margin-bottom:6px">' + ops.map(function (o) {
+        return '<button class="pilula pequena' + (String(v) === String(o[0]) ? ' ativo' : '') + '" data-k="' + c.k + '" data-v="' + esc(o[0]) + '">' + (c.t === 'cor' ? '<i style="background:' + o[2] + '"></i>' : '') + o[1] + '</button>';
+      }).join('') + '</div>';
+    }
+    if (c.t === 'cartoes') return '<div class="cartoes' + (c.cols ? ' c' + c.cols : '') + '">' + c.ops.map(function (o) { return '<button data-k="' + c.k + '" data-v="' + o[0] + '"' + (v === o[0] ? ' class="ativo"' : '') + '>' + o[2] + o[1] + '</button>'; }).join('') + '</div>';
+    if (c.t === 'num') {
+      return '<div class="campo"><label for="f-' + c.k + '">' + c.rot + '</label><input type="number" id="f-' + c.k + '" data-num="' + c.k + '" value="' + esc(v) + '" step="' + (c.passo || 1) + '" min="0"><span class="un">' + (c.un || '') + '</span></div>' +
+        (c.chips ? '<div class="pilulas chips">' + c.chips.map(function (x) { return '<button class="pilula pequena' + (num(v, NaN) === x ? ' ativo' : '') + '" data-k="' + c.k + '" data-v="' + x + '">' + String(x).replace('.', ',') + '</button>'; }).join('') + '</div>' : '');
+    }
+    if (c.t === 'chave') return '<label class="interruptor"><input type="checkbox" data-chave="' + c.k + '"' + (v !== false && v ? ' checked' : '') + '><span class="trilho"></span><span class="txt">' + c.rot + '</span></label>';
+    if (c.t === 'pronto') return '<div class="rot-pil">' + c.rot + '</div><div class="pilulas" style="margin-bottom:6px">' + c.ops.map(function (o, i) { return '<button class="pilula pequena" data-pronto="' + esc(c.rot) + ':' + i + '">' + o[0] + '</button>'; }).join('') + '</div>';
+    if (c.t === 'botoes') return '<div class="linha-bt">' + c.itens.map(function (b) { return '<button class="botao' + (b[2] ? ' primario' : '') + ' pequeno" data-acao="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div>';
+    if (c.t === 'html') return c.html(p);
+    return '';
+  }
+  function desenharFerrs() {
+    $('#ferrs').innerHTML = ORDEM.map(function (f) { return '<button data-ferr="' + f + '"' + (S.ferr === f ? ' class="ativo"' : '') + ' title="' + FERR[f].nome + '">' + IC[f] + FERR[f].nome + '</button>'; }).join('');
+  }
+  function desenharSel() {
+    var el = $('#sel'), def = FERR[S.ferr];
+    el.hidden = false;
+    el.innerHTML = def.sel(S.sel);
+  }
+  function desenharAcoes() {
+    var a = FERR[S.ferr].acoes(S.sel);
+    $('#acoes').innerHTML = a.map(function (x, i) { return '<div class="acoes' + (i ? ' segunda' : '') + '"><button class="botao' + (i ? '' : ' primario') + '" data-acao="' + x[0] + '">' + x[1] + '</button></div>'; }).join('');
+  }
+  function desenharPrev() {
+    var p = params(S.ferr);
+    FERR[S.ferr].grupos.forEach(function (g, i) { if (!g.prev) return; var el = document.getElementById('prev-' + i); if (el) el.innerHTML = g.prev(p); });
+    var e = document.getElementById('est'); if (e) e.innerHTML = estHtml();
+  }
+  function desenhar() {
+    var def = FERR[S.ferr], p = params(S.ferr);
+    desenharFerrs();
+    $('#titulo').innerHTML = def.titulo;
+    $('#intro').textContent = def.intro;
+    desenharSel();
+    $('#form').innerHTML = def.grupos.map(function (g, i) {
+      if (g.se && !g.se(p)) return '';
+      var corpo = g.prev ? '<div class="prev" id="prev-' + i + '"></div>' + (g.extra ? g.extra() : '') : g.campos.map(function (c) { return campoHtml(c, p); }).join('');
+      return '<div class="grupo"><h4>' + g.h + '</h4>' + corpo + '</div>';
+    }).join('');
+    desenharPrev();
+    desenharAcoes();
+    guardar();
+  }
+
+  // ---------------------------------------------------------------- conversa com o Ruby
+  var req = 0, espera = {};
+  function chamar(acao, p, cb) {
+    if (!emSU) { if (cb) cb(null); return false; }
+    req++; espera[req] = cb;
+    window.sketchup.acao(JSON.stringify({ req: req, ferr: S.ferr, acao: acao, p: p }));
+    return true;
+  }
+  function mostrar(r) {
+    var m = $('#msg'), res = $('#res');
+    if (!r) { m.textContent = ''; res.innerHTML = ''; return; }
+    m.textContent = r.msg || '';
+    m.className = r.ok === false ? 'erro' : '';
+    var h = '';
+    if (r.stats && r.stats.length) h += '<div class="res">' + r.stats.map(function (s) { return '<div class="l' + (s[2] === false ? ' atencao' : '') + '"><span>' + (s.length > 2 ? '<i class="p"></i>' : '') + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>';
+    if (r.pesados && r.pesados.length) h += '<div class="res pesados">' + r.pesados.map(function (x) { return '<div class="l"><span title="' + esc(x[0]) + '">' + esc(x[0]) + '</span><small>' + br(x[3], 1) + '% · ' + x[2] + ' cópia(s)</small><button class="botao pequeno" data-selecionar="' + esc(x[0]) + '">selecionar</button></div>'; }).join('') + '</div>';
+    res.innerHTML = h;
+    if (r.msg && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' });
+  }
+  function receber(r) {
+    if (!r) return;
+    if (r.valores) { Object.assign(params(S.ferr), r.valores); }
+    if (r.superficie) S.sup = r.superficie;
+    if (r.valores || r.superficie) desenhar();
+    if (r.msg || r.stats) mostrar(r);
+    if (S.ferr === 'revestimento' && (r.valores || r.superficie)) estimar(true);
+  }
+  var tEst = null;
+  function estimar(ja) {
+    clearTimeout(tEst);
+    if (S.ferr !== 'revestimento' || !emSU) return;
+    tEst = setTimeout(function () {
+      chamar('estimate', params('revestimento'), function (r) {
+        if (!r) return;
+        S.est = r.ok ? r.est : null; S.estErro = r.ok ? '' : r.msg;
+        var mudou = r.superficie && JSON.stringify(r.superficie) !== JSON.stringify(S.sup);
+        if (r.superficie) S.sup = r.superficie;
+        if (mudou) { desenharSel(); desenharAcoes(); }
+        var e = document.getElementById('est'); if (e) e.innerHTML = estHtml();
+      });
+    }, ja ? 0 : 400);
+  }
+  function executar(acao) {
+    var p = params(S.ferr);
+    if (acao === 'select_heavy') return;
+    $('#msg').className = ''; $('#msg').textContent = 'fazendo…'; $('#res').innerHTML = '';
+    if (!chamar(acao, p, receber)) {
+      $('#msg').textContent = 'Funciona dentro do SketchUp: abra pela planê.mob (ferramentas) ou por Extensões → planê.mob.';
+    }
+  }
+
+  // ---------------------------------------------------------------- eventos
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button'); if (!t) return;
+    var p = params(S.ferr);
+    if (t.hasAttribute('data-ferr')) { S.ferr = t.getAttribute('data-ferr'); mostrar(null); desenhar(); estimar(true); return; }
+    if (t.hasAttribute('data-acao')) { executar(t.getAttribute('data-acao')); return; }
+    if (t.hasAttribute('data-selecionar')) { chamar('select_heavy', { def: t.getAttribute('data-selecionar') }, function (r) { if (r) mostrar({ ok: r.ok, msg: r.msg }); }); return; }
+    if (t.hasAttribute('data-tirar-tex')) { (p.texturas || []).splice(+t.getAttribute('data-tirar-tex'), 1); desenhar(); estimar(); return; }
+    if (t.hasAttribute('data-variar')) { p.seed = num(p.seed, 0) + 1; desenhar(); return; }
+    if (t.hasAttribute('data-pronto')) {
+      var pr = t.getAttribute('data-pronto').split(':'), achado = null;
+      FERR[S.ferr].grupos.forEach(function (g) { (g.campos || []).forEach(function (c) { if (c.t === 'pronto' && c.rot === pr[0]) achado = c.ops[+pr[1]][1]; }); });
+      if (achado) { Object.assign(p, achado); desenhar(); estimar(); }
+      return;
+    }
+    if (t.hasAttribute('data-k')) {
+      var k = t.getAttribute('data-k'), v = t.getAttribute('data-v');
+      p[k] = v !== '' && !isNaN(+v) && !/^#/.test(v) ? +v : v;
+      desenhar(); estimar(); return;
+    }
+  });
+  document.addEventListener('input', function (ev) {
+    var k = ev.target.getAttribute('data-num'); if (!k) return;
+    params(S.ferr)[k] = num(ev.target.value, 0);
+    guardar(); desenharPrev(); estimar();
+    // as pílulas de atalho acompanham o número digitado
+    Array.prototype.forEach.call(document.querySelectorAll('.pilula[data-k="' + k + '"]'), function (b) { b.classList.toggle('ativo', +b.getAttribute('data-v') === num(ev.target.value, NaN)); });
+  });
+  document.addEventListener('change', function (ev) {
+    var k = ev.target.getAttribute('data-chave'); if (!k) return;
+    params(S.ferr)[k] = ev.target.checked;
+    desenhar(); estimar();
+  });
+
+  // ---------------------------------------------------------------- Ruby -> janela
+  window.Kit = {
+    abrir: function (f) { if (f && FERR[f]) { S.ferr = f; mostrar(null); desenhar(); estimar(true); } },
+    resposta: function (r, res) { var cb = espera[r]; delete espera[r]; if (cb) cb(res); },
+    resultado: function (f, res) { if (f && FERR[f] && f !== S.ferr) { S.ferr = f; desenhar(); } receber(res); },
+    selecao: function (info) { S.sel = info; desenharSel(); desenharAcoes(); estimar(); }
+  };
+  desenhar();
+  if (window.sketchup && window.sketchup.pronto) window.sketchup.pronto('{}');
+})();
+</script>
+</body>
+</html>
