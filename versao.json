@@ -1,8 +1,9 @@
 {
-  "versao": "1.40.0",
+  "versao": "1.40.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "9e4fabb67498c73b606edc922678858a982304bad745633fa37e520d40f36887",
+  "sha256": "967f8e30c0beadeb88e6f21bd8a95285aeb32cd9c156321eebc9206e3cae65e3",
   "notas": [
-    "Ícones novos na barra: o botão principal da planê.mob é o único colorido (abre tudo); os atalhos (editar móvel, abrir portas, relatório, furo no tampo, rodapé, atualizar) ficaram em traço fino e neutro, cada um com o desenho do que faz"
+    "Rodapé com várias linhas de uma vez: os trechos ligados agora sempre olham para o mesmo lado do canto (se um deles sair trocado, ele segue os vizinhos)",
+    "Editar rodapé funciona também clicando num trecho dele ou com o grupo aberto; e dá para inverter o lado de um rodapé já feito, marcando inverter o lado e clicando em atualizar"
   ]
 }

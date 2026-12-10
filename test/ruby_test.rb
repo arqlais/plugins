@@ -488,6 +488,22 @@ class TesteDobradicaBloco < Minitest::Test
     assert_equal({ a: [1, 2, 3], b: [4, 5, 6], n: [0, 1], o: 12.0 }, r.simbolos('a' => [1, 2, 3], 'b' => [4, 5, 6], 'n' => [0, 1], 'o' => 12))
   end
 
+  def test_rodape_trechos_ligados_olham_para_o_mesmo_lado
+    r = ArqLais::Marce::Rodape
+    # L de sala: o segundo trecho veio com o lado trocado e menos certeza; segue o primeiro
+    t = [{ a: [0, 0, 0], b: [1000, 0, 0], n: [0, 1], o: 0, conf: 3 }, { a: [1000, 0, 0], b: [1000, 800, 0], n: [1, 0], o: 0, conf: 1 }]
+    r.alinhar_lados(t)
+    assert_equal [-1, 0], t[1][:n].map(&:round)
+    # quina de pilar (canto de fora) já coerente: não mexe
+    q = [{ a: [400, 400, 0], b: [600, 400, 0], n: [0, -1], o: 0, conf: 3 }, { a: [600, 400, 0], b: [600, 600, 0], n: [1, 0], o: 0, conf: 3 }]
+    r.alinhar_lados(q)
+    assert_equal [1, 0], q[1][:n].map(&:round)
+    # em linha reta: mesmo lado
+    l = [{ a: [0, 0, 0], b: [500, 0, 0], n: [0, 1], o: 0, conf: 2 }, { a: [500, 0, 0], b: [900, 0, 0], n: [0, -1], o: 0, conf: 0 }]
+    r.alinhar_lados(l)
+    assert_equal [0, 1], l[1][:n].map(&:round)
+  end
+
   def test_muxarabi_furado_fura_a_chapa
     ents = Sketchup::Entities.new
     p = { 'nome' => 'Porta', 'dx' => 400, 'dy' => 18, 'dz' => 600, 'furos' => { 'formato' => 'quadrado', 'tam' => 20, 'passo' => 30, 'x0' => 70, 'z0' => 70, 'nx' => 3, 'nz' => 4 } }

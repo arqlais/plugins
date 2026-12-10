@@ -102,8 +102,22 @@ module ArqLais
         Util.ler_json(g.get_attribute(DICT, 'rodape')) || {}
       end
 
+      # o rodapé selecionado, mesmo clicando num trecho dele ou com o grupo aberto para edição
       def selecionado(model)
-        model.selection.find { |e| rodape?(e) }
+        achado = model.selection.find { |e| rodape?(e) }
+        return achado if achado
+        model.selection.each do |e|
+          next unless e.respond_to?(:parent)
+          pai = e.parent
+          next unless pai.is_a?(Sketchup::ComponentDefinition)
+          g = pai.instances.find { |i| rodape?(i) }
+          return g if g
+        end
+        caminho = model.respond_to?(:active_path) ? model.active_path : nil
+        (caminho || []).reverse_each { |i| return i if rodape?(i) }
+        nil
+      rescue StandardError
+        nil
       end
 
       # ---------- geometria pura (mm, plano XY): testável fora do SketchUp ----------
@@ -237,7 +251,9 @@ module ArqLais
         no_piso = [p, p.reverse].map { |s| piso && piso.classify_point(meio.offset(s, 5.mm)) == Sketchup::Face::PointInside }
         n = nil
         recuo = 0
+        conf = 0
         if solido[0] != solido[1]
+          conf = 3
           k = solido[0] ? 0 : 1
           if no_piso[k] && !no_piso[1 - k] && olhos[k][:dist] < 500.mm
             # o piso passa por baixo da parede: a aresta está na face de fora; puxa para a face de dentro
@@ -247,8 +263,10 @@ module ArqLais
             n = k.zero? ? p.reverse : p
           end
         elsif no_piso[0] != no_piso[1]
+          conf = 2
           n = no_piso[0] ? p : p.reverse
         elsif parede
+          conf = 1
           w = Geom::Vector3d.new(parede.normal.x, parede.normal.y, 0)
           n = w.dot(p) >= 0 ? p : p.reverse
         else
@@ -256,7 +274,53 @@ module ArqLais
         end
         n = n.reverse if inverter
         recuo = 0 if inverter
-        [n, recuo]
+        [n, recuo, conf]
+      end
+
+      # trechos que se encontram num vértice olham para o mesmo lado do canto: no canto de dentro os dois
+      # apontam um para o outro, no de fora os dois para longe; em linha reta, para o mesmo lado.
+      # Começa pelo trecho com mais certeza (parede achada pelo raio > piso > face da parede) e corrige os outros.
+      def coerentes?(t1, t2, v)
+        o1 = (chave(t1[:a]) == chave(v)) ? t1[:b] : t1[:a]
+        o2 = (chave(t2[:a]) == chave(v)) ? t2[:b] : t2[:a]
+        u1 = [o1[0] - v[0], o1[1] - v[1]]
+        u2 = [o2[0] - v[0], o2[1] - v[1]]
+        l1 = Math.hypot(*u1)
+        l2 = Math.hypot(*u2)
+        return true if l1 < 1e-6 || l2 < 1e-6
+        u1 = u1.map { |x| x / l1 }
+        u2 = u2.map { |x| x / l2 }
+        if (u1[0] * u2[1] - u1[1] * u2[0]).abs < 0.05 # em linha
+          return t1[:n][0] * t2[:n][0] + t1[:n][1] * t2[:n][1] > 0
+        end
+        d1 = t1[:n][0] * u2[0] + t1[:n][1] * u2[1]
+        d2 = t2[:n][0] * u1[0] + t2[:n][1] * u1[1]
+        (d1 > 0) == (d2 > 0)
+      end
+
+      def alinhar_lados(trechos)
+        return trechos if trechos.length < 2
+        viz = vizinhos(trechos)
+        feito = {}
+        trechos.each_index.sort_by { |i| -(trechos[i][:conf] || 0) }.each do |ini|
+          next if feito[ini]
+          feito[ini] = true
+          fila = [ini]
+          until fila.empty?
+            i = fila.shift
+            t = trechos[i]
+            viz[i].each_with_index do |j, k|
+              next if j.nil? || feito[j]
+              feito[j] = true
+              unless coerentes?(t, trechos[j], k.zero? ? t[:a] : t[:b])
+                trechos[j][:n] = [-trechos[j][:n][0], -trechos[j][:n][1]]
+                trechos[j][:o] = 0.0
+              end
+              fila << j
+            end
+          end
+        end
+        trechos
       end
 
       def estilo(op)
@@ -279,15 +343,17 @@ module ArqLais
           return { 'ok' => false, 'msg' => 'Selecione o piso (face), as arestas do piso ou as paredes onde vai o rodapé. Para editar, selecione o rodapé.' } unless alvo
           antigos = dados(alvo)['trechos']
           return { 'ok' => false, 'msg' => 'Este rodapé foi feito numa versão anterior e não guarda os trechos. Apague e faça de novo para poder editar.' } unless antigos.is_a?(Array)
+          lista = antigos.map { |t| simbolos(t) }
+          lista = lista.map { |t| t.merge(n: [-t[:n][0], -t[:n][1]], o: 0.0) } if op['inverter']
           model.start_operation('planê.mob: editar rodapé', true)
           begin
-            total = construir(model, alvo, antigos.map { |t| simbolos(t) }, es, op)
+            total = construir(model, alvo, lista, es, op)
             model.commit_operation
           rescue StandardError => e
             model.abort_operation
             return { 'ok' => false, 'msg' => "Não foi possível atualizar o rodapé: #{e.message}" }
           end
-          return { 'ok' => true, 'msg' => "Rodapé atualizado: #{resumo(total)}." }
+          return { 'ok' => true, 'msg' => "Rodapé atualizado#{op['inverter'] ? ' (lado invertido)' : ''}: #{resumo(total)}.", 'desmarcar' => true }
         end
         # junta no rodapé selecionado ou, com juntar ligado, no rodapé que já existe aqui
         alvo ||= model.active_entities.find { |e| rodape?(e) && dados(e)['trechos'].is_a?(Array) } if op['juntar'] != false
@@ -296,8 +362,7 @@ module ArqLais
         # tudo calculado antes de criar qualquer coisa (o raio não pode bater no rodapé novo)
         puxados = 0
         novos = pares.map do |e, piso, parede|
-          n, recuo = lado(model, e, piso, parede, op['inverter'])
-          puxados += 1 if recuo > 0
+          n, recuo, conf = lado(model, e, piso, parede, op['inverter'])
           a = e.start.position
           b = e.end.position
           if inv
@@ -305,8 +370,12 @@ module ArqLais
             b = b.transform(inv)
             n = n.transform(inv)
           end
-          { a: [a.x.to_mm, a.y.to_mm, a.z.to_mm], b: [b.x.to_mm, b.y.to_mm, b.z.to_mm], n: [n.x, n.y], o: recuo.to_mm }
+          { a: [a.x.to_mm, a.y.to_mm, a.z.to_mm], b: [b.x.to_mm, b.y.to_mm, b.z.to_mm], n: [n.x, n.y], o: recuo.to_mm, conf: conf }
         end
+        # trechos ligados precisam olhar para o mesmo lado: quem tem menos certeza segue o vizinho
+        alinhar_lados(novos)
+        puxados = novos.count { |t| t[:o] > 0 }
+        novos.each { |t| t.delete(:conf) }
         trechos = juntar_trechos(alvo ? dados(alvo)['trechos'].map { |t| simbolos(t) } : [], novos)
         model.start_operation(alvo ? 'planê.mob: acrescentar rodapé' : 'planê.mob: rodapé', true)
         begin
