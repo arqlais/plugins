@@ -247,13 +247,29 @@ module ArqLais
       # lado do ambiente (vetor) e recuo (polegadas) de um trecho
       # a e b no sistema do contexto aberto; para_piso leva desse sistema para o do piso (quando o piso
       # está dentro de outro grupo); parede_n = normal da parede no mesmo sistema
-      def lado(model, a, b, piso, parede_n, inverter, para_piso = nil)
+      def lado(model, a, b, piso, parede_n, inverter, para_piso = nil, olho = nil)
         dir = a.vector_to(b).normalize
         p = Geom::Vector3d.new(-dir.y, dir.x, 0)
         meio = Geom::Point3d.new((a.x + b.x) / 2, (a.y + b.y) / 2, a.z)
         alto = Geom::Vector3d.new(0, 0, 40.mm)
         olhos = [p, p.reverse].map { |s| olhar(model, meio.offset(alto).offset(s, 1.mm), s) }
-        solido = olhos.map { |h| h && h[:verso] && h[:dist] < 500.mm }
+        solido_h = olhos.map { |h| h && h[:verso] && h[:dist] < 500.mm }
+        # material em cima: um raio para cima, um pouco para cada lado, sai por dentro de um sólido
+        # (parede, pilar, caixa) e bate no verso da face de cima, qualquer que seja a largura dele
+        cima = Geom::Vector3d.new(0, 0, 1)
+        solido_v = [p, p.reverse].map { |s| h = olhar(model, meio.offset(s, 3.mm).offset(Geom::Vector3d.new(0, 0, 2.mm)), cima); h && h[:verso] }
+        solido = [0, 1].map { |k| solido_h[k] || solido_v[k] }
+        # quem está olhando: o rodapé vai na face da parede que a câmera vê (ferramenta de clicar)
+        camera = nil
+        if olho
+          v = Geom::Vector3d.new(olho.x - meio.x, olho.y - meio.y, 0)
+          dz = (olho.z - meio.z).abs
+          lh = v.length
+          if lh > 1.mm && lh > 0.3 * dz
+            dp = (v.x * p.x + v.y * p.y) / lh
+            camera = dp > 0.12 ? 0 : (dp < -0.12 ? 1 : nil)
+          end
+        end
         no_piso = [p, p.reverse].map do |s|
           q = meio.offset(s, 5.mm)
           q = q.transform(para_piso) if para_piso
@@ -262,10 +278,16 @@ module ArqLais
         n = nil
         recuo = 0
         conf = 0
-        if solido[0] != solido[1]
+        if camera
+          conf = 4
+          n = camera.zero? ? p : p.reverse
+          k = 1 - camera
+          # piso por baixo da parede: puxa até a face de dentro (só com a parede achada do lado de trás)
+          recuo = olhos[k][:dist] + 1.mm if solido_h[k] && no_piso[k] && !no_piso[1 - k]
+        elsif solido[0] != solido[1]
           conf = 3
           k = solido[0] ? 0 : 1
-          if no_piso[k] && !no_piso[1 - k] && olhos[k][:dist] < 500.mm
+          if solido_h[k] && no_piso[k] && !no_piso[1 - k] && olhos[k][:dist] < 500.mm
             # o piso passa por baixo da parede: a aresta está na face de fora; puxa para a face de dentro
             n = k.zero? ? p : p.reverse
             recuo = olhos[k][:dist] + 1.mm
@@ -353,7 +375,7 @@ module ArqLais
       def clicar(model, alvo, pk)
         alvo = nil if alvo && (!alvo.valid? || !dados(alvo)['trechos'].is_a?(Array))
         alvo ||= model.active_entities.find { |e| rodape?(e) && dados(e)['trechos'].is_a?(Array) }
-        n, recuo, conf = lado(model, pk[:a], pk[:b], pk[:piso], pk[:parede_n], @inverter_clique, pk[:para_piso])
+        n, recuo, conf = lado(model, pk[:a], pk[:b], pk[:piso], pk[:parede_n], @inverter_clique, pk[:para_piso], pk[:olho])
         a = pk[:a]
         b = pk[:b]
         if alvo
@@ -499,7 +521,7 @@ module ArqLais
         piso = e.faces.select { |fc| fc.normal.transform(tr).z.abs > 0.9 }
         paredes = e.faces.select { |fc| fc.normal.transform(tr).z.abs < 0.2 }
         {
-          a: a, b: b,
+          a: a, b: b, olho: view.camera.eye.transform(para_ctx),
           piso: piso.length == 1 ? piso.first : nil,
           para_piso: tr.inverse * model.edit_transform,
           parede_n: paredes.length == 1 ? paredes.first.normal.transform(tr).transform(para_ctx) : nil

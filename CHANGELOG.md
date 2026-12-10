@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.41.1
+- Rodapé não entra mais em paredes, pilares e caixas largas: o plugin confere se há material em cima de cada lado da aresta; e, colocando clicando, o rodapé vai sempre na face da parede que você está vendo
+
 ## 1.41.0
 - Rodapé clicando: escolha o modelo, clique em colocar clicando nas paredes e vá clicando no pé de cada parede, até dentro de grupos; cada clique coloca um trecho, os cantos se ligam sozinhos e clicar de novo num trecho tira ele. Nada se perde se você clicar fora
 - Ícones da barra um pouco maiores dentro do botão, com traço mais fino, e o m do botão principal mais delicado
