@@ -50,16 +50,60 @@ module ArqLais
       def abrir
         if @dlg && @dlg.visible?
           @dlg.bring_to_front
+          avisar_selecao
           return
         end
         @dlg = UI::HtmlDialog.new(dialog_title: 'planê.mob · rodapé', preferences_key: 'ArqLais_Marce_Rodape', scrollable: true, resizable: false,
-                                  width: 400, height: 760, style: UI::HtmlDialog::STYLE_UTILITY)
+                                  width: 400, height: 800, style: UI::HtmlDialog::STYLE_UTILITY)
         @dlg.set_file(File.join(PASTA_UI, 'rodape.html'))
         @dlg.add_action_callback('aplicar') do |_c, j|
           r = aplicar(Sketchup.active_model, Util.ler_json(j) || {})
           @dlg.execute_script("rodapeFeito(#{Util.json(r)})")
+          avisar_selecao
+        end
+        @dlg.add_action_callback('pronto') { |_c, _j| avisar_selecao }
+        modelo = Sketchup.active_model
+        @obs ||= Observador.new
+        modelo.selection.add_observer(@obs)
+        @dlg.set_on_closed do
+          begin
+            modelo.selection.remove_observer(@obs)
+          rescue StandardError
+            nil
+          end
         end
         @dlg.show
+      end
+
+      # rodapé selecionado (ou nenhum): a janela carrega o modelo, a altura e o acabamento dele
+      def avisar_selecao
+        return unless @dlg && @dlg.visible?
+        g = selecionado(Sketchup.active_model)
+        d = g && dados(g)
+        info = d ? { 'perfil' => d['perfil'], 'altura' => d['altura'], 'espessura' => d['espessura'], 'cor' => d['cor'],
+                     'metros' => d['metros'], 'editavel' => d['trechos'].is_a?(Array), 'trechos' => (d['trechos'] || []).length } : nil
+        @dlg.execute_script("rodapeSelecionado(#{Util.json(info)})")
+      rescue StandardError
+        nil
+      end
+
+      class Observador < (defined?(Sketchup::SelectionObserver) ? Sketchup::SelectionObserver : Object)
+        def onSelectionBulkChange(_s); Rodape.avisar_selecao; end
+        def onSelectionCleared(_s); Rodape.avisar_selecao; end
+        def onSelectionAdded(_s, _e); Rodape.avisar_selecao; end
+        def onSelectionRemoved(_s, _e); Rodape.avisar_selecao; end
+      end
+
+      def rodape?(e)
+        (e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)) && e.valid? && !e.get_attribute(DICT, 'rodape').nil?
+      end
+
+      def dados(g)
+        Util.ler_json(g.get_attribute(DICT, 'rodape')) || {}
+      end
+
+      def selecionado(model)
+        model.selection.find { |e| rodape?(e) }
       end
 
       # ---------- geometria pura (mm, plano XY): testável fora do SketchUp ----------
@@ -215,53 +259,115 @@ module ArqLais
         [n, recuo]
       end
 
+      def estilo(op)
+        {
+          'perfil' => PERFIS.key?(op['perfil']) ? op['perfil'] : 'reto',
+          'altura' => [[op['altura'].to_f, 30].max, 400].min,
+          'espessura' => [[op['espessura'].to_f, 8].max, 40].min,
+          'cor' => CORES.key?(op['cor']) ? op['cor'] : 'branco'
+        }
+      end
+
+      # Um rodapé = um grupo só, numa etiqueta só. Os trechos ficam guardados nele (pontas, lado e recuo),
+      # então dá para trocar modelo, altura, espessura e acabamento depois, e acrescentar trechos novos:
+      # os cantos com os trechos que já estavam lá fecham também.
       def aplicar(model, op)
+        es = estilo(op)
         pares = arestas_selecionadas(model)
-        return { 'ok' => false, 'msg' => 'Selecione o piso (face), as arestas do piso ou as paredes onde vai o rodapé.' } if pares.empty?
-        alt = [[op['altura'].to_f, 30].max, 400].min
-        esp = [[op['espessura'].to_f, 8].max, 40].min
-        tipo = PERFIS.key?(op['perfil']) ? op['perfil'] : 'reto'
-        cor = CORES[op['cor']] || CORES['branco']
-        prf = anti_horario(perfil(tipo, alt, esp))
+        alvo = selecionado(model)
+        if pares.empty?
+          return { 'ok' => false, 'msg' => 'Selecione o piso (face), as arestas do piso ou as paredes onde vai o rodapé. Para editar, selecione o rodapé.' } unless alvo
+          antigos = dados(alvo)['trechos']
+          return { 'ok' => false, 'msg' => 'Este rodapé foi feito numa versão anterior e não guarda os trechos. Apague e faça de novo para poder editar.' } unless antigos.is_a?(Array)
+          model.start_operation('planê.mob: editar rodapé', true)
+          begin
+            total = construir(model, alvo, antigos.map { |t| simbolos(t) }, es, op)
+            model.commit_operation
+          rescue StandardError => e
+            model.abort_operation
+            return { 'ok' => false, 'msg' => "Não foi possível atualizar o rodapé: #{e.message}" }
+          end
+          return { 'ok' => true, 'msg' => "Rodapé atualizado: #{resumo(total)}." }
+        end
+        # junta no rodapé selecionado ou, com juntar ligado, no rodapé que já existe aqui
+        alvo ||= model.active_entities.find { |e| rodape?(e) && dados(e)['trechos'].is_a?(Array) } if op['juntar'] != false
+        alvo = nil if alvo && !dados(alvo)['trechos'].is_a?(Array)
+        inv = alvo ? alvo.transformation.inverse : nil
         # tudo calculado antes de criar qualquer coisa (o raio não pode bater no rodapé novo)
         puxados = 0
-        trechos = pares.map do |e, piso, parede|
+        novos = pares.map do |e, piso, parede|
           n, recuo = lado(model, e, piso, parede, op['inverter'])
           puxados += 1 if recuo > 0
           a = e.start.position
           b = e.end.position
+          if inv
+            a = a.transform(inv)
+            b = b.transform(inv)
+            n = n.transform(inv)
+          end
           { a: [a.x.to_mm, a.y.to_mm, a.z.to_mm], b: [b.x.to_mm, b.y.to_mm, b.z.to_mm], n: [n.x, n.y], o: recuo.to_mm }
         end
-        pontas = contornos(trechos, prf)
-        total = 0.0
-        model.start_operation('planê.mob: rodapé', true)
+        trechos = juntar_trechos(alvo ? dados(alvo)['trechos'].map { |t| simbolos(t) } : [], novos)
+        model.start_operation(alvo ? 'planê.mob: acrescentar rodapé' : 'planê.mob: rodapé', true)
         begin
-          mat = model.materials["planê.mob · rodapé #{cor[0]}"] || model.materials.add("planê.mob · rodapé #{cor[0]}")
-          mat.color = Sketchup::Color.new(*cor[1])
-          tag = model.layers['planê.mob · rodapé'] || model.layers.add('planê.mob · rodapé')
-          grupo = model.active_entities.add_group
-          grupo.name = "Rodapé #{PERFIS[tipo]} #{alt.round} mm"
-          trechos.each_with_index do |t, i|
-            # cada trecho no seu grupo: as peças se encostam no canto sem grudar a geometria
-            sub = grupo.entities.add_group
-            sub.name = "Rodapé #{i + 1}"
-            montar(sub.entities, pontas[i], prf, t)
-            sub.layer = tag
-            # comprimento real da peça (a linha mais comprida, já com os cantos)
-            total += pontas[i][0].zip(pontas[i][1]).map { |q, w| Math.hypot(w[0] - q[0], w[1] - q[1]) }.max
-          end
-          grupo.material = mat
-          grupo.layer = tag
-          grupo.set_attribute(DICT, 'rodape', Util.json('perfil' => tipo, 'altura' => alt, 'espessura' => esp, 'metros' => (total / 1000).round(2)))
+          grupo = alvo || model.active_entities.add_group
+          total = construir(model, grupo, trechos, es, op)
           model.commit_operation
         rescue StandardError => e
           model.abort_operation
           return { 'ok' => false, 'msg' => "Não foi possível fazer o rodapé: #{e.message}" }
         end
-        barras = (total * 1.1 / 2400).ceil
-        metros = format('%.2f', total / 1000).tr('.', ',')
+        model.selection.clear
+        model.selection.add(grupo)
         extra = puxados > 0 ? " #{puxados} trecho(s) estavam na face de fora da parede e foram puxados para dentro do ambiente." : ''
-        { 'ok' => true, 'msg' => "Rodapé feito: #{metros} m em #{trechos.length} trecho(s) (#{barras} barra(s) de 2,40 m, com 10% de perda).#{extra}" }
+        { 'ok' => true, 'msg' => "#{alvo ? 'Trechos acrescentados ao rodapé' : 'Rodapé feito'}: #{resumo(total)}.#{extra}" }
+      end
+
+      def resumo(total)
+        barras = (total * 1.1 / 2400).ceil
+        "#{format('%.2f', total / 1000).tr('.', ',')} m (#{barras} barra(s) de 2,40 m, com 10% de perda)"
+      end
+
+      def simbolos(t)
+        { a: t['a'] || t[:a], b: t['b'] || t[:b], n: t['n'] || t[:n], o: (t['o'] || t[:o]).to_f }
+      end
+
+      # o trecho novo na mesma aresta substitui o antigo (refazer um lado sem duplicar)
+      def juntar_trechos(antigos, novos)
+        id = ->(t) { [chave(t[:a]), chave(t[:b])].sort }
+        ja = novos.map { |t| id.call(t) }
+        antigos.reject { |t| ja.include?(id.call(t)) } + novos
+      end
+
+      # (re)desenha o grupo inteiro com o estilo: cada trecho num grupo dentro dele (as peças se
+      # encostam no canto sem grudar a geometria); cor e etiqueta ficam no grupo de fora
+      def construir(model, grupo, trechos, es, op)
+        prf = anti_horario(perfil(es['perfil'], es['altura'], es['espessura']))
+        pontas = contornos(trechos, prf)
+        cor = CORES[es['cor']]
+        tag = model.layers['planê.mob · rodapé'] || model.layers.add('planê.mob · rodapé')
+        antes = dados(grupo)
+        grupo.entities.clear!
+        total = 0.0
+        trechos.each_with_index do |t, i|
+          sub = grupo.entities.add_group
+          sub.name = "Trecho #{i + 1}"
+          montar(sub.entities, pontas[i], prf, t)
+          # comprimento real da peça (a linha mais comprida, já com os cantos)
+          total += pontas[i][0].zip(pontas[i][1]).map { |q, w| Math.hypot(w[0] - q[0], w[1] - q[1]) }.max
+        end
+        # acabamento: troca quando muda na janela; se você pintou o grupo com outro material, ele fica
+        nossa = grupo.material.nil? || grupo.material.name.to_s.start_with?('planê.mob · rodapé')
+        if nossa || antes['cor'] != es['cor'] || op['forcarCor']
+          mat = model.materials["planê.mob · rodapé #{cor[0]}"] || model.materials.add("planê.mob · rodapé #{cor[0]}")
+          mat.color = Sketchup::Color.new(*cor[1])
+          grupo.material = mat
+        end
+        grupo.layer = tag
+        grupo.name = "Rodapé #{PERFIS[es['perfil']]} #{es['altura'].round} mm"
+        grupo.set_attribute(DICT, 'rodape', Util.json(es.merge('metros' => (total / 1000).round(2),
+                                                               'trechos' => trechos.map { |t| { 'a' => t[:a], 'b' => t[:b], 'n' => t[:n], 'o' => t[:o] } })))
+        total
       end
 
       # sólido de um trecho a partir dos dois contornos (faces montadas uma a uma, normais para fora)

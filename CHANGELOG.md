@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.39.0
+- Rodapé num grupo só, numa etiqueta só: os trechos que você vai fazendo entram no mesmo rodapé (e os cantos entre eles fecham); pintar o grupo troca a cor de todos de uma vez
+- Rodapé editável: selecione o rodapé e abra a janela (ou clique direito, Editar rodapé) para trocar modelo, altura, espessura e acabamento de tudo de uma vez
+- Quer rodapés separados, um por ambiente? Desmarque juntar no rodapé que já existe
+
 ## 1.38.1
 - Rodapé refeito: dá para selecionar várias arestas, o piso inteiro ou as paredes de uma vez; os cantos (de dentro e de fora, como pilares) fecham sozinhos em meia-esquadria e cada trecho sai como peça separada
 - O rodapé agora encosta na parede pelo lado do ambiente, sem entrar nela; se o piso passa por baixo da parede, ele é puxado para a face de dentro. Se ainda assim sair do lado errado, marque inverter o lado

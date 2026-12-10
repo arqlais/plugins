@@ -479,6 +479,15 @@ class TesteDobradicaBloco < Minitest::Test
     assert rc[0][0].map { |q| q[1] }.minmax.map(&:round) == [150, 165]
   end
 
+  def test_rodape_acrescentar_trecho_sem_duplicar
+    r = ArqLais::Marce::Rodape
+    velho = [{ a: [0, 0, 0], b: [1000, 0, 0], n: [0, 1], o: 0 }, { a: [1000, 0, 0], b: [1000, 800, 0], n: [-1, 0], o: 0 }]
+    novo = [{ a: [1000, 0, 0], b: [0, 0, 0], n: [0, 1], o: 0 }, { a: [1000, 800, 0], b: [0, 800, 0], n: [0, -1], o: 0 }]
+    j = r.juntar_trechos(velho, novo)
+    assert_equal 3, j.length, 'a mesma aresta (em qualquer sentido) entra uma vez só'
+    assert_equal({ a: [1, 2, 3], b: [4, 5, 6], n: [0, 1], o: 12.0 }, r.simbolos('a' => [1, 2, 3], 'b' => [4, 5, 6], 'n' => [0, 1], 'o' => 12))
+  end
+
   def test_muxarabi_furado_fura_a_chapa
     ents = Sketchup::Entities.new
     p = { 'nome' => 'Porta', 'dx' => 400, 'dy' => 18, 'dz' => 600, 'furos' => { 'formato' => 'quadrado', 'tam' => 20, 'passo' => 30, 'x0' => 70, 'z0' => 70, 'nx' => 3, 'nz' => 4 } }

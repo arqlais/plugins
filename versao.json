@@ -1,10 +1,10 @@
 {
-  "versao": "1.38.1",
+  "versao": "1.39.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "b725fff99a9f902235a87cb9e18dd93c735b6679c93014ce7999c50a39abdd0e",
+  "sha256": "b5a82337b5ec0d09462ef274e2511dc3c9e5696f8d9b9590c2da7c0c02e2891d",
   "notas": [
-    "Rodapé refeito: dá para selecionar várias arestas, o piso inteiro ou as paredes de uma vez; os cantos (de dentro e de fora, como pilares) fecham sozinhos em meia-esquadria e cada trecho sai como peça separada",
-    "O rodapé agora encosta na parede pelo lado do ambiente, sem entrar nela; se o piso passa por baixo da parede, ele é puxado para a face de dentro. Se ainda assim sair do lado errado, marque inverter o lado",
-    "A metragem do rodapé conta o comprimento real das peças, já com os cantos"
+    "Rodapé num grupo só, numa etiqueta só: os trechos que você vai fazendo entram no mesmo rodapé (e os cantos entre eles fecham); pintar o grupo troca a cor de todos de uma vez",
+    "Rodapé editável: selecione o rodapé e abra a janela (ou clique direito, Editar rodapé) para trocar modelo, altura, espessura e acabamento de tudo de uma vez",
+    "Quer rodapés separados, um por ambiente? Desmarque juntar no rodapé que já existe"
   ]
 }

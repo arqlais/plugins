@@ -166,6 +166,8 @@ module ArqLais
           sub.add_item(c_rel)
         elsif Volume.provavel?(model)
           ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_novo }
+        elsif model.selection.any? { |e| Rodape.rodape?(e) }
+          ctx.add_item('Editar rodapé (planê.mob)') { Rodape.abrir }
         elsif model.selection.any? { |e| Recorte.objeto?(e) }
           ctx.add_item(c_cuba)
         end
