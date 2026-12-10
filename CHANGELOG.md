@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.40.0
+- Ícones novos na barra: o botão principal da planê.mob é o único colorido (abre tudo); os atalhos (editar móvel, abrir portas, relatório, furo no tampo, rodapé, atualizar) ficaram em traço fino e neutro, cada um com o desenho do que faz
+
 ## 1.39.1
 - Barra de cima do desenho mais delicada: fundo mais leve e contorno fino rosé, com a dica em rosé
 

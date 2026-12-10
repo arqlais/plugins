@@ -1,8 +1,8 @@
 {
-  "versao": "1.39.1",
+  "versao": "1.40.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "05268e9f833306c6879d294efb8404020ab2c2e263e9577cf289211ba6bff801",
+  "sha256": "9e4fabb67498c73b606edc922678858a982304bad745633fa37e520d40f36887",
   "notas": [
-    "Barra de cima do desenho mais delicada: fundo mais leve e contorno fino rosé, com a dica em rosé"
+    "Ícones novos na barra: o botão principal da planê.mob é o único colorido (abre tudo); os atalhos (editar móvel, abrir portas, relatório, furo no tampo, rodapé, atualizar) ficaram em traço fino e neutro, cada um com o desenho do que faz"
   ]
 }

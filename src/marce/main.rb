@@ -113,7 +113,7 @@ module ArqLais
 
     unless file_loaded?(__FILE__) || @menus_criados
       @menus_criados = true
-      c_novo = comando('planê.mob', 'Abre o móvel selecionado para editar, ou mostra os móveis do arquivo e cria um novo (a partir do volume selecionado)', 'novo') { cmd_novo }
+      c_novo = comando('planê.mob', 'Abre a planê.mob: o móvel selecionado para editar, os móveis do arquivo, um móvel novo e as ferramentas', 'novo') { cmd_novo }
       c_editar = comando('Editar móvel', 'Abre o móvel selecionado para editar', 'editar') { cmd_editar }
       c_abrir = comando('Abrir/fechar portas e gavetas', 'Clique numa porta, gaveta ou aramado para abrir/fechar', 'abrir') { cmd_abrir_fechar }
       c_rel = comando('Relatório executivo', 'Gera o relatório executivo do móvel selecionado', 'relatorio') { cmd_relatorio }
@@ -143,7 +143,9 @@ module ArqLais
       menu.add_item('Sobre a planê.mob') { cmd_sobre }
 
       tb = UI::Toolbar.new('planê.mob')
+      # o principal (colorido) abre tudo; depois os atalhos, só traço
       tb.add_item(c_novo)
+      tb.add_separator
       tb.add_item(c_editar)
       tb.add_item(c_abrir)
       tb.add_item(c_rel)

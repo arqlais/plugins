@@ -1,4 +1,6 @@
 // Gera os ícones da barra de ferramentas da planê.mob (SVG + PNG 24/32 px)
+// O principal (planê.mob) é o único colorido: azulejo rosé com o m da planê. Os atalhos são só traço
+// fino e neutro, desenhados na grade de 24 px, cada um mostrando a coisa de verdade.
 // Uso: node tools/gerar_icones.js
 const fs = require('fs');
 const path = require('path');
@@ -7,34 +9,48 @@ const { chromium } = require('playwright');
 const DIR = path.join(__dirname, '..', 'src', 'marce', 'icons');
 fs.mkdirSync(DIR, { recursive: true });
 
-const FUNDO = '#3e4b57', TRACO = '#f5f1ee', ROSE = '#d6b3ab';
+const AZUL = '#3e4b57';
+const TRACO = '#3e4b57';
 const LACO = 'M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77';
-const base = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="24" fill="${FUNDO}"/>${inner}</svg>`;
-const linha = (d, w = 7, cor = TRACO) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${TRACO}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 
 const ICONES = {
-  novo: base(`<g transform="translate(6 10) scale(.72)">${linha(LACO, 10)}</g><circle cx="76" cy="26" r="15" fill="${ROSE}"/>${linha('M76 18v16M68 26h16', 6, FUNDO)}`),
-  editar: base(`<g transform="translate(4 14) scale(.62)">${linha(LACO, 11)}</g>${linha('M58 76l6-18 22-22a6 6 0 0 1 9 9L73 67z', 6, ROSE)}`),
-  abrir: base(`${linha('M26 22h36v58H26z', 6)}${linha('M62 22l18 8v58l-18-8', 6, ROSE)}${linha('M54 50v6', 6)}`),
-  atualizar: base(`${linha('M72 38a24 24 0 1 0 4 22', 7)}${linha('M74 22v17H57', 7, ROSE)}`),
-  relatorio: base(`${linha('M30 18h28l14 14v50H30z', 6)}${linha('M58 18v14h14', 6)}${linha('M39 50h24M39 61h24M39 72h14', 6, ROSE)}`)
+  // principal: abre a planê.mob (móveis, ferramentas, conta)
+  novo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4c0b7"/><stop offset="1" stop-color="#c4958a"/></linearGradient></defs><rect x="1" y="1" width="22" height="22" rx="6" fill="url(#g)"/><g transform="translate(.9 .3) scale(.21)"><path d="${LACO}" fill="none" stroke="${AZUL}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
+  // editar móvel: armário com lápis
+  editar: svg('<rect x="2.5" y="4" width="12" height="16" rx="1"/><path d="M8.5 4v16M7 11.2v1.6M10 11.2v1.6M2.5 18h12"/><path d="M14 20.5l.7-2.8 5.6-5.6a1.3 1.3 0 0 1 1.9 1.9l-5.6 5.6z" fill="#fff"/><path d="M19.4 13l1.9 1.9"/>'),
+  // abrir/fechar: armário com a porta aberta
+  abrir: svg('<rect x="3" y="3" width="11" height="18" rx=".8"/><path d="M3 10h11M3 15.5h11"/><path d="M14 3l6 2.4v17.2L14 21z"/><path d="M18.2 12.4v1.8"/>'),
+  // relatório: prancha com o desenho do móvel e a cota
+  relatorio: svg('<path d="M5 2.5h9.5l4 4v15H5z"/><path d="M14.5 2.5v4h4"/><rect x="8" y="9.5" width="7.5" height="6" rx=".4"/><path d="M11.75 9.5v6M8 18.6h7.5M8 17.8v1.6M15.5 17.8v1.6"/>'),
+  // furo no tampo: pedra com o recorte, cuba embaixo e torneira atrás
+  cuba: svg('<path d="M2 12.5h5M17 12.5h5M2 15h5M17 15h5M7 12.5V15M17 12.5V15"/><path d="M7.8 15v2.7a2.3 2.3 0 0 0 2.3 2.3h3.8a2.3 2.3 0 0 0 2.3-2.3V15"/><path d="M12 12.5V6.2A2.2 2.2 0 0 1 14.2 4h.6a2.2 2.2 0 0 1 2.2 2.2V7.5"/><path d="M10.5 12.5h3"/>'),
+  // rodapé: canto de parede com a faixa do rodapé no pé
+  rodape: svg('<path d="M5 3v17h16"/><path d="M5 20v-7.5h2.8a1.7 1.7 0 0 1 1.7 1.7V20"/><path d="M11.5 15.2H21M11.5 17.6H21" stroke-width=".9" opacity=".6"/>'),
+  // atualizar
+  atualizar: svg('<path d="M19.2 9A7.6 7.6 0 1 0 19.6 15"/><path d="M19.6 4.2V9h-4.8"/>')
 };
 
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
-  for (const [nome, svg] of Object.entries(ICONES)) {
-    fs.writeFileSync(path.join(DIR, nome + '.svg'), svg);
+  for (const [nome, s] of Object.entries(ICONES)) {
+    fs.writeFileSync(path.join(DIR, nome + '.svg'), s);
     for (const px of [24, 32]) {
       await p.setViewportSize({ width: px, height: px });
-      await p.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${px}" height="${px}" `)}</body></html>`);
+      await p.setContent(`<html><body style="margin:0;background:transparent">${s.replace('<svg ', `<svg width="${px}" height="${px}" `)}</body></html>`);
       await p.screenshot({ path: path.join(DIR, `${nome}${px === 24 ? '' : '_32'}.png`), omitBackground: true });
     }
   }
-  // folha de visualização
-  await p.setViewportSize({ width: 520, height: 120 });
-  await p.setContent(`<html><body style="margin:0;padding:20px;background:#f5f1ee;display:flex;gap:20px">${Object.values(ICONES).map((s) => s.replace('<svg ', '<svg width="80" height="80" ')).join('')}</body></html>`);
-  await p.screenshot({ path: path.join(__dirname, 'icones-preview.png') });
+  // folha de visualização: como fica na barra do SketchUp (32 px) e ampliado
+  const ordem = ['novo', '|', 'editar', 'abrir', 'relatorio', 'cuba', 'rodape', '|', 'atualizar'];
+  const barra = (px) => ordem.map((n) => n === '|' ? `<i style="width:1px;height:${px}px;background:#c9c4bf;margin:0 4px"></i>` : ICONES[n].replace('<svg ', `<svg width="${px}" height="${px}" `)).join('');
+  const out = process.argv[2] || path.join(__dirname, 'icones-preview.png');
+  await p.setViewportSize({ width: 760, height: 250 });
+  await p.setContent(`<html><body style="margin:0;padding:22px;background:#f0f0f0;font:12px sans-serif;color:#555">
+    <div style="display:flex;gap:10px;align-items:center;background:#fafafa;border:1px solid #ddd;padding:6px 10px;width:max-content">${barra(32)}</div>
+    <div style="display:flex;gap:26px;align-items:center;margin-top:26px">${barra(64)}</div></body></html>`);
+  await p.screenshot({ path: out });
   await b.close();
   console.log('ícones gerados em', DIR);
 })();
