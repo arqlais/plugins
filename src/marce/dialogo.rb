@@ -187,6 +187,8 @@ module ArqLais
 
         d.add_action_callback('abrirRodape') { |_c, _j| Rodape.abrir }
 
+        d.add_action_callback('abrirDetalhar') { |_c, _j| Detalhar.abrir }
+
         d.add_action_callback('abrirFerramenta') { |_c, j| Ferramentas.abrir((Util.ler_json(j) || {})['ferr']) }
 
         d.add_action_callback('fazerFuro') do |_c, _j|

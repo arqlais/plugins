@@ -686,5 +686,11 @@ class TesteFerramentas < Minitest::Test
     assert $?.success?, saida
     assert_match(/0 failures, 0 errors/, saida)
   end
-end
 
+  # detalhamento (gerar M01/P01 e as cenas), em pastas temporárias
+  def test_detalhamento_no_sketchup_simulado
+    saida = IO.popen(['ruby', File.join(__dir__, 'detalhar_sim.rb'), err: [:child, :out]], &:read).force_encoding('UTF-8')
+    assert $?.success?, saida
+    assert_match(/0 failures, 0 errors/, saida)
+  end
+end

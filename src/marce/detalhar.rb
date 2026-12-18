@@ -1,0 +1,556 @@
+# planê.mob — detalhamento: separa os móveis do M00 em arquivos M01, M02… (marmoraria P01, P02…)
+# e cria as cenas de detalhamento (vistas e cortes) quando o arquivo gerado abre.
+#
+# - O arquivo sai do "salvar como" do próprio componente (definition.save_as): o M00 não é fechado.
+# - Tudo o que muda no M00 (nome do móvel e o vínculo) fica numa operação só; se algo der errado,
+#   a operação é desfeita, os arquivos novos são apagados e os substituídos voltam como estavam.
+# - O vínculo guarda o código e o nome do arquivo (não o caminho inteiro): a pasta do cliente pode
+#   mudar de lugar ou de computador que o vínculo continua.
+# - As cenas só se criam sozinhas nos arquivos que esta função gerou neste computador (lista nas
+#   preferências do SketchUp), um instante depois de abrir: nunca no meio do aviso de abertura.
+module ArqLais
+  module Marce
+    module Detalhar
+      DICT_D = 'marce_detalhe'.freeze
+      PREF = 'ArqLais_Marce_Detalhar'.freeze
+      LIMITE = 15
+      # o gerador antigo (plugin à parte) gravava aqui: os M00 feitos com ele continuam ligados
+      DICT_ANTIGO = 'lavi_marcenaria'.freeze
+      MARMORARIA = /pedra|granito|m[aá]rmore|quartzo|marmoraria|silestone|dekton|nanoglass|travertino|quartzito/i.freeze
+
+      # nome, direção do olhar (do olho para o móvel), cima, corte (nil, :lateral ou :frontal)
+      CENAS = [
+        ['01 Vista frontal', [0, 1, 0], [0, 0, 1], nil],
+        ['02 Vista lateral esquerda', [1, 0, 0], [0, 0, 1], nil],
+        ['03 Vista lateral direita', [-1, 0, 0], [0, 0, 1], nil],
+        ['04 Vista superior', [0, 0, -1], [0, 1, 0], nil],
+        ['05 Corte lateral esquerdo', [1, 0, 0], [0, 0, 1], :lateral],
+        ['06 Corte frontal', [0, 1, 0], [0, 0, 1], :frontal],
+        ['07 Isométrica', [1, 1, -0.8], [0, 0, 1], nil]
+      ].freeze
+
+      module_function
+
+      # ------------------------------------------------------------ nomes, pastas e números
+
+      def normaliza(caminho)
+        File.expand_path(caminho.to_s).tr('\\', '/').downcase
+      end
+
+      def limpa_nome(nome)
+        n = nome.to_s.sub(/\A\s*[MP]\d{2,3}\s*[-–·]\s*/i, '')
+        n = n.gsub(/[\\\/:*?"<>|\x00-\x1f]/, '').gsub(/\s+/, ' ').strip.sub(/[. ]+\z/, '')
+        n = n[0, 80].strip
+        n.empty? ? 'Móvel' : n
+      end
+
+      def nome_padrao(inst)
+        spec = Util.movel_de(inst) ? (Util.ler_json(inst.get_attribute(DICT, 'spec') || '{}') || {}) : {}
+        n = spec['nome'].to_s.strip
+        n = inst.name.to_s.strip if n.empty?
+        if n.empty? && inst.respond_to?(:definition)
+          d = inst.definition.name.to_s
+          n = d unless d =~ /\A(Grupo|Group|Componente|Component)\s*#?\d*\z/i
+        end
+        limpa_nome(n)
+      end
+
+      def codigo_spec(inst)
+        return nil unless Util.movel_de(inst)
+        c = (Util.ler_json(inst.get_attribute(DICT, 'spec') || '{}') || {})['codigo'].to_s.strip.upcase
+        c =~ /\AM\d{2,3}\z/ ? c : nil
+      rescue StandardError
+        nil
+      end
+
+      def codigo(tipo, n) format('%s%02d', tipo, n) end
+
+      def codigo_de_arquivo(nome)
+        m = File.basename(nome.to_s) =~ /\A([MP])(\d{2,3})(?=\D|\z)/i
+        m ? Regexp.last_match(1).upcase + Regexp.last_match(2) : nil
+      end
+
+      # M fica com o M00; P vai para a pasta Marmoraria (ao lado da pasta do M00 ou dentro dela), se existir
+      def destino(model, tipo)
+        base = File.dirname(model.path.to_s)
+        return base unless tipo == 'P'
+        [File.join(File.dirname(base), 'Marmoraria'), File.join(base, 'Marmoraria')].each do |d|
+          return d if File.directory?(d)
+        end
+        base
+      end
+
+      # .skp da pasta (sem Dir.glob: pastas com [ ] ou { } no nome quebram o glob)
+      def skps(pasta)
+        Dir.entries(pasta, encoding: 'UTF-8').select { |f| f =~ /\.skp\z/i && File.file?(File.join(pasta, f)) }
+      rescue StandardError
+        []
+      end
+
+      def arquivos_com(lista, cod)
+        lista.select { |f| codigo_de_arquivo(f) == cod }
+      end
+
+      def maior_numero(lista, tipo)
+        lista.map { |f| (c = codigo_de_arquivo(f)) && c[0] == tipo ? c[1..-1].to_i : 0 }.max || 0
+      end
+
+      # arquivo já gerado para este móvel (caminho completo) ou nil
+      def vinculado(model, inst, tipo)
+        cod = inst.get_attribute(DICT_D, 'codigo').to_s
+        arq = inst.get_attribute(DICT_D, 'arquivo').to_s
+        if cod.empty?
+          antigo = inst.get_attribute(DICT_ANTIGO, 'arquivo').to_s
+          arq = File.basename(antigo.tr('\\', '/')) unless antigo.empty?
+          cod = codigo_de_arquivo(arq).to_s
+        end
+        return nil if cod.empty? || cod[0] != tipo
+        pasta = destino(model, tipo)
+        direto = File.join(pasta, arq)
+        return direto if !arq.empty? && File.file?(direto)
+        achados = arquivos_com(skps(pasta), cod)
+        achados.size == 1 ? File.join(pasta, achados[0]) : nil
+      end
+
+      # grupos e componentes selecionados (cada um vira um arquivo)
+      def alvos(model)
+        return [] unless model
+        model.selection.to_a.select { |e| (e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)) && e.valid? }
+      end
+
+      def tem_alvo?(model)
+        model.selection.any? { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }
+      rescue StandardError
+        false
+      end
+
+      # O que vai sair de cada móvel: código, nome e se atualiza um arquivo que já existe.
+      # Móvel da planê.mob fica com o código dele (M03 → M03 - Nome.skp) quando o número está livre na pasta;
+      # os outros pegam o próximo número livre, sem repetir código de móvel da planê.mob do projeto.
+      def plano(model, insts, tipo, atualizar, nomes = {})
+        pasta = destino(model, tipo)
+        lista = skps(pasta)
+        maior = maior_numero(lista, tipo)
+        reservados = {}
+        if tipo == 'M'
+          Util.moveis_do_modelo(model).each do |g|
+            c = codigo_spec(g)
+            reservados[c] = g if c
+          end
+        end
+        lote = {}
+        insts.map do |inst|
+          id = inst.persistent_id.to_s
+          nome = limpa_nome(nomes[id].to_s.strip.empty? ? nome_padrao(inst) : nomes[id])
+          antigo = vinculado(model, inst, tipo)
+          cod = nil
+          atualiza = false
+          if antigo && atualizar
+            c = codigo_de_arquivo(antigo)
+            unless lote[c]
+              cod = c
+              atualiza = true
+            end
+          end
+          unless cod
+            c = tipo == 'M' ? codigo_spec(inst) : nil
+            livre = c && !lote[c] && arquivos_com(lista, c).empty?
+            cod = c if livre
+          end
+          unless cod
+            n = maior + 1
+            n += 1 while lote[codigo(tipo, n)] || (reservados[codigo(tipo, n)] && reservados[codigo(tipo, n)] != inst) || !arquivos_com(lista, codigo(tipo, n)).empty?
+            maior = n
+            cod = codigo(tipo, n)
+          end
+          lote[cod] = true
+          { inst: inst, id: id, codigo: cod, nome: nome, arquivo: "#{cod} - #{nome}.skp",
+            caminho: File.join(pasta, "#{cod} - #{nome}.skp"), antigo: (atualiza ? antigo : nil), atualiza: atualiza,
+            vinculo: antigo ? File.basename(antigo) : nil }
+        end
+      end
+
+      # ------------------------------------------------------------ gerar
+
+      def erro(msg) { 'ok' => false, 'msg' => msg } end
+
+      def gerar(model, op)
+        return erro('Salve o M00 primeiro (na pasta de marcenaria do cliente): os M01, M02… são criados na mesma pasta.') if model.path.to_s.empty?
+        insts = alvos(model)
+        return erro('Selecione o móvel (grupo ou componente) que vai virar arquivo. Pode selecionar vários de uma vez.') if insts.empty?
+        return erro("Selecione no máximo #{LIMITE} móveis por vez.") if insts.size > LIMITE
+        tipo = op['tipo'] == 'P' ? 'P' : 'M'
+        pasta = destino(model, tipo)
+        return erro("Não achei a pasta #{pasta}.") unless File.directory?(pasta)
+        itens = plano(model, insts, tipo, op['atualizar'] != false, op['nomes'].is_a?(Hash) ? op['nomes'] : {})
+        if itens.any? { |it| normaliza(it[:caminho]) == normaliza(model.path) }
+          return erro('Um dos nomes daria o mesmo arquivo deste M00. Troque o nome do móvel.')
+        end
+
+        movidos = []   # [final, backup_ou_nil]
+        temps = []
+        model.start_operation('planê.mob: gerar arquivos do móvel', true)
+        begin
+          # 1. salva cada móvel num arquivo temporário (nada muda no M00 ainda)
+          itens.each_with_index do |it, i|
+            tmp = File.join(pasta, "~planemob-#{Process.pid}-#{i}.skp")
+            File.delete(tmp) if File.exist?(tmp)
+            temps << tmp
+            it[:inst].definition.save_as(tmp)
+            raise "não consegui salvar #{it[:arquivo]}" unless File.file?(tmp) && File.size(tmp) > 0
+            it[:tmp] = tmp
+          end
+          # 2. põe os arquivos no lugar (o que for substituído fica guardado até o fim)
+          itens.each do |it|
+            [it[:caminho], it[:antigo]].compact.uniq { |c| normaliza(c) }.each do |c|
+              next unless File.exist?(c)
+              bak = c + '.planemob-antes'
+              File.delete(bak) if File.exist?(bak)
+              File.rename(c, bak)
+              movidos << [c, bak]
+            end
+            File.rename(it[:tmp], it[:caminho])
+            movidos << [it[:caminho], nil] unless movidos.any? { |m| normaliza(m[0]) == normaliza(it[:caminho]) }
+            temps.delete(it[:tmp])
+          end
+          # 3. renomeia o móvel no M00 e guarda o vínculo
+          itens.each do |it|
+            inst = it[:inst]
+            inst.name = "#{it[:codigo]} - #{it[:nome]}"
+            inst.set_attribute(DICT_D, 'codigo', it[:codigo])
+            inst.set_attribute(DICT_D, 'arquivo', it[:arquivo])
+            inst.set_attribute(DICT_D, 'tipo', tipo)
+            inst.set_attribute(DICT_D, 'nome', it[:nome])
+          end
+          model.commit_operation
+        rescue StandardError => e
+          model.abort_operation
+          desfazer_arquivos(movidos, temps)
+          return erro("Não deu para gerar: #{e.message}. Nada mudou no M00 nem na pasta.")
+        end
+        # deu certo: apaga as cópias de segurança e marca os arquivos para as cenas
+        movidos.each { |_c, bak| File.delete(bak) if bak && File.exist?(bak) rescue nil }
+        salvar_pendentes(pendentes + itens.map { |it| normaliza(it[:caminho]) })
+        @ultimos = itens.map { |it| it[:caminho] }
+        novos = itens.count { |it| !it[:atualiza] }
+        partes = []
+        partes << "#{novos} arquivo(s) novo(s)" if novos > 0
+        partes << "#{itens.size - novos} atualizado(s)" if novos < itens.size
+        { 'ok' => true, 'msg' => partes.join(' e ') + '. Ao abrir cada um, as 7 cenas de detalhamento são criadas sozinhas.',
+          'arquivos' => itens.map { |it| { 'codigo' => it[:codigo], 'arquivo' => it[:arquivo], 'atualizado' => it[:atualiza] } } }
+      rescue StandardError => e
+        erro("Não deu para gerar: #{e.message}")
+      end
+
+      def desfazer_arquivos(movidos, temps)
+        movidos.reverse_each do |final, bak|
+          begin
+            if bak
+              File.delete(final) if File.exist?(final)
+              File.rename(bak, final) if File.exist?(bak)
+            elsif File.exist?(final)
+              File.delete(final)
+            end
+          rescue StandardError
+            nil
+          end
+        end
+        temps.each { |t| File.delete(t) if File.exist?(t) rescue nil }
+      end
+
+      # salva o M00 e abre o arquivo gerado (o SketchUp troca de arquivo: por isso o M00 é salvo antes)
+      def abrir_gerado(model, i)
+        caminho = (@ultimos || [])[i.to_i]
+        return erro('Gere o arquivo primeiro.') unless caminho && File.file?(caminho)
+        if model.modified?
+          return erro('Não consegui salvar o M00. Salve com Ctrl+S e tente de novo.') unless model.save
+        end
+        UI.start_timer(0.2, false) { Sketchup.open_file(caminho) }
+        { 'ok' => true, 'msg' => "Abrindo #{File.basename(caminho)}…" }
+      rescue StandardError => e
+        erro("Não deu para abrir: #{e.message}")
+      end
+
+      # ------------------------------------------------------------ cenas de detalhamento
+
+      def nosso?(e)
+        e.get_attribute(DICT_D, 'cena') || e.get_attribute(DICT_ANTIGO, 'lavi_cena')
+      end
+
+      def cortes(model)
+        model.entities.grep(Sketchup::SectionPlane).select { |s| nosso?(s) }
+      end
+
+      def cenas_feitas(model)
+        model.pages.to_a.select { |p| nosso?(p) }
+      end
+
+      def apagar_cenas(model)
+        cenas_feitas(model).each { |p| model.pages.erase(p) }
+        velhos = cortes(model)
+        model.entities.erase_entities(velhos) unless velhos.empty?
+      end
+
+      def vetor(a) Geom::Vector3d.new(a[0].to_f, a[1].to_f, a[2].to_f).normalize end
+
+      def nome_livre(model, nome)
+        return nome unless model.pages[nome]
+        n = "#{nome} (planê.mob)"
+        k = 2
+        while model.pages[n]
+          n = "#{nome} (planê.mob #{k})"
+          k += 1
+        end
+        n
+      end
+
+      # As 7 cenas paralelas. O corte tem a normal no sentido do olhar da câmera: a metade entre a câmera
+      # e o plano some e a câmera vê o corte (o corte lateral esquerdo olha para o mesmo lado da vista
+      # lateral esquerda). Se sair o lado errado, "inverter cortes".
+      def criar_cenas(model, auto: false)
+        bb = model.bounds
+        return erro('Este arquivo está vazio.') if bb.empty?
+        ents = model.entities
+        view = model.active_view
+        centro = bb.center
+        dist = [bb.diagonal * 3, 1000.0].max
+        camera_antes = view.camera
+        model.start_operation('planê.mob: cenas de detalhamento', true)
+        begin
+          apagar_cenas(model)
+          bb = model.bounds
+          centro = bb.center unless bb.empty?
+          planos = {}
+          [[:lateral, [1, 0, 0], 'Corte lateral esquerdo'], [:frontal, [0, 1, 0], 'Corte frontal']].each do |k, n, nome|
+            sp = ents.add_section_plane([centro, vetor(n)])
+            sp.name = nome if sp.respond_to?(:name=)
+            sp.set_attribute(DICT_D, 'cena', true)
+            planos[k] = sp
+          end
+          ents.active_section_plane = nil
+          ro = model.rendering_options
+          ro['DisplaySectionPlanes'] = false
+          ro['DisplaySectionCuts'] = true
+          primeira = nil
+          CENAS.each do |nome, dir, cima, corte|
+            d = vetor(dir)
+            olho = centro.offset(d.reverse, dist)
+            cam = Sketchup::Camera.new(olho, centro, vetor(cima))
+            cam.perspective = false
+            ents.active_section_plane = corte ? planos[corte] : nil
+            view.camera = cam
+            view.zoom_extents
+            pg = model.pages.add(nome_livre(model, nome))
+            pg.use_camera = true if pg.respond_to?(:use_camera=)
+            pg.use_section_planes = true
+            pg.use_rendering_options = true
+            pg.set_attribute(DICT_D, 'cena', true)
+            primeira ||= pg
+          end
+          ents.active_section_plane = nil
+          model.pages.selected_page = primeira if primeira
+          model.commit_operation
+        rescue StandardError => e
+          model.abort_operation
+          begin
+            view.camera = camera_antes
+          rescue StandardError
+            nil
+          end
+          return erro("Não deu para criar as cenas: #{e.message}")
+        end
+        model.save if auto && !model.path.to_s.empty?
+        { 'ok' => true, 'msg' => '7 cenas criadas' + (auto ? ' e arquivo salvo' : '') + '. Se algum corte mostrar o lado errado, use inverter cortes.' }
+      rescue StandardError => e
+        erro("Não deu para criar as cenas: #{e.message}")
+      end
+
+      def inverter_cortes(model)
+        lista = cortes(model)
+        return erro('Este arquivo não tem cortes de detalhamento: crie as cenas primeiro.') if lista.empty?
+        model.start_operation('planê.mob: inverter cortes', true)
+        begin
+          lista.each do |sp|
+            a, b, c, d = sp.get_plane
+            sp.set_plane([-a, -b, -c, -d])
+          end
+          model.commit_operation
+        rescue StandardError => e
+          model.abort_operation
+          return erro("Não deu para inverter: #{e.message}")
+        end
+        { 'ok' => true, 'msg' => "#{lista.size} corte(s) invertido(s)." }
+      end
+
+      # ------------------------------------------------------------ arquivos que esperam as cenas
+
+      def pendentes
+        v = Util.ler_json(Sketchup.read_default(PREF, 'pendentes', '[]').to_s)
+        v.is_a?(Array) ? v : []
+      rescue StandardError
+        []
+      end
+
+      def salvar_pendentes(lista)
+        Sketchup.write_default(PREF, 'pendentes', Util.json(lista.uniq.last(200)))
+      end
+
+      # chamado pelo observador quando um arquivo abre: só age nos que esta função gerou
+      def ao_abrir(model)
+        return if model.nil? || model.path.to_s.empty?
+        caminho = normaliza(model.path)
+        lista = pendentes
+        if lista.include?(caminho)
+          salvar_pendentes(lista - [caminho])
+          UI.start_timer(0.8, false) do
+            m = Sketchup.active_model
+            if m && normaliza(m.path) == caminho
+              r = criar_cenas(m, auto: true)
+              Sketchup.status_text = "planê.mob: #{r['msg']}" if r
+              atualizar_janela
+            end
+          end
+        end
+        UI.start_timer(0.3, false) { religar_janela }
+      rescue StandardError
+        nil
+      end
+
+      class ObservadorApp < Sketchup::AppObserver
+        def onOpenModel(model) Detalhar.ao_abrir(model) end
+        def onNewModel(_model) UI.start_timer(0.3, false) { Detalhar.religar_janela } end
+        def expectsStartupModelNotifications; true; end
+      end
+
+      def observar
+        return if @observando
+        Sketchup.add_observer(ObservadorApp.new)
+        @observando = true
+      end
+
+      # ------------------------------------------------------------ janela
+
+      def estado(model, op = {})
+        tipo = op['tipo'] == 'P' ? 'P' : (op['tipo'] == 'M' ? 'M' : nil)
+        insts = alvos(model)
+        tipo ||= !insts.empty? && insts.all? { |i| nome_padrao(i) =~ MARMORARIA } ? 'P' : 'M'
+        salvo = !model.path.to_s.empty?
+        info = { 'salvo' => salvo, 'tipo' => tipo, 'limite' => LIMITE, 'qtd' => insts.size,
+                 'arquivo_atual' => salvo ? File.basename(model.path) : '', 'itens' => [],
+                 'cenas' => cenas_feitas(model).size, 'cortes' => cortes(model).size }
+        if salvo && !insts.empty? && insts.size <= LIMITE
+          info['pasta'] = destino(model, tipo)
+          info['marmoraria'] = tipo == 'P' && normaliza(info['pasta']) != normaliza(File.dirname(model.path))
+          plano(model, insts, tipo, op['atualizar'] != false, op['nomes'].is_a?(Hash) ? op['nomes'] : {}).each do |it|
+            info['itens'] << { 'id' => it[:id], 'codigo' => it[:codigo], 'nome' => it[:nome], 'atualiza' => it[:atualiza],
+                               'vinculo' => it[:vinculo], 'planemob' => !Util.movel_de(it[:inst]).nil?, 'mesmo_codigo' => it[:codigo] == codigo_spec(it[:inst]) }
+          end
+          info['tem_vinculo'] = info['itens'].any? { |x| x['vinculo'] }
+        end
+        info
+      rescue StandardError => e
+        { 'salvo' => false, 'erro' => e.message, 'itens' => [] }
+      end
+
+      def abrir
+        observar
+        if @dlg && @dlg.visible?
+          @dlg.bring_to_front
+          atualizar_janela
+          return
+        end
+        @dlg = UI::HtmlDialog.new(dialog_title: 'planê.mob · detalhamento', preferences_key: 'ArqLais_Marce_Detalhar', scrollable: true, resizable: false,
+                                  width: 420, height: 820, style: UI::HtmlDialog::STYLE_UTILITY)
+        @dlg.set_file(File.join(PASTA_UI, 'detalhar.html'))
+        @dlg.add_action_callback('pronto') { |_c, j| @op = Util.ler_json(j) || {}; atualizar_janela }
+        @dlg.add_action_callback('estado') { |_c, j| @op = Util.ler_json(j) || {}; atualizar_janela }
+        @dlg.add_action_callback('gerar') do |_c, j|
+          @op = Util.ler_json(j) || {}
+          responder(gerar(Sketchup.active_model, @op))
+          atualizar_janela
+        end
+        @dlg.add_action_callback('abrirGerado') { |_c, j| responder(abrir_gerado(Sketchup.active_model, (Util.ler_json(j) || {})['i'])) }
+        @dlg.add_action_callback('cenas') { |_c, _j| responder(criar_cenas(Sketchup.active_model)); atualizar_janela }
+        @dlg.add_action_callback('inverter') { |_c, _j| responder(inverter_cortes(Sketchup.active_model)) }
+        @dlg.add_action_callback('pasta') { |_c, j| abrir_pasta(Sketchup.active_model, (Util.ler_json(j) || {})['tipo']) }
+        @dlg.set_on_closed { soltar_observador }
+        ligar_observador(Sketchup.active_model)
+        @dlg.show
+      end
+
+      def responder(r)
+        @dlg.execute_script("detalharFeito(#{Util.json(r)})") if @dlg && @dlg.visible?
+      end
+
+      def atualizar_janela
+        return unless @dlg && @dlg.visible?
+        @dlg.execute_script("detalharEstado(#{Util.json(estado(Sketchup.active_model, @op || {}))})")
+      rescue StandardError
+        nil
+      end
+
+      def ligar_observador(model)
+        soltar_observador
+        @obs ||= ObservadorSelecao.new
+        model.selection.add_observer(@obs)
+        @obs_model = model
+      rescue StandardError
+        nil
+      end
+
+      def soltar_observador
+        @obs_model.selection.remove_observer(@obs) if @obs_model && @obs
+      rescue StandardError
+        nil
+      ensure
+        @obs_model = nil
+      end
+
+      # outro arquivo abriu com a janela aberta: a janela passa a olhar para ele
+      def religar_janela
+        return unless @dlg && @dlg.visible?
+        ligar_observador(Sketchup.active_model)
+        atualizar_janela
+      end
+
+      def abrir_pasta(model, tipo)
+        return if model.path.to_s.empty?
+        UI.openURL('file:///' + destino(model, tipo == 'P' ? 'P' : 'M').tr('\\', '/'))
+      end
+
+      # a seleção muda muito (arrastar seleciona dezenas de vezes): a janela atualiza uma vez, logo depois
+      def avisar_selecao
+        return unless @dlg && @dlg.visible?
+        return if @aviso_marcado
+        @aviso_marcado = true
+        UI.start_timer(0.15, false) do
+          @aviso_marcado = false
+          atualizar_janela
+        end
+      end
+
+      class ObservadorSelecao < Sketchup::SelectionObserver
+        def onSelectionBulkChange(_s); Detalhar.avisar_selecao; end
+        def onSelectionCleared(_s); Detalhar.avisar_selecao; end
+        def onSelectionAdded(_s, _e); Detalhar.avisar_selecao; end
+        def onSelectionRemoved(_s, _e); Detalhar.avisar_selecao; end
+      end
+
+      # ------------------------------------------------------------ menu (sem janela)
+
+      def cmd_cenas
+        model = Sketchup.active_model
+        unless cenas_feitas(model).empty?
+          return unless UI.messagebox('Este arquivo já tem as cenas de detalhamento da planê.mob. Refazer? As suas outras cenas ficam.', MB_YESNO) == IDYES
+        end
+        r = criar_cenas(model)
+        UI.messagebox(r['msg'])
+      end
+
+      def cmd_inverter
+        r = inverter_cortes(Sketchup.active_model)
+        r['ok'] ? (Sketchup.status_text = "planê.mob: #{r['msg']}") : UI.messagebox(r['msg'])
+      end
+    end
+  end
+end

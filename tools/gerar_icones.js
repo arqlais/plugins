@@ -28,6 +28,8 @@ const ICONES = {
   cuba: svg('<path d="M2 12.5h5M17 12.5h5M2 15h5M17 15h5M7 12.5V15M17 12.5V15"/><path d="M7.8 15v2.7a2.3 2.3 0 0 0 2.3 2.3h3.8a2.3 2.3 0 0 0 2.3-2.3V15"/><path d="M12 12.5V6.2A2.2 2.2 0 0 1 14.2 4h.6a2.2 2.2 0 0 1 2.2 2.2V7.5"/><path d="M10.5 12.5h3"/>'),
   // rodapé: canto de parede com a faixa do rodapé no pé
   rodape: svg('<path d="M5 3v17h16"/><path d="M5 20v-7.5h2.8a1.7 1.7 0 0 1 1.7 1.7V20"/><path d="M11.5 15.2H21M11.5 17.6H21" stroke-width=".9" opacity=".6"/>'),
+  // detalhamento: o M01 saindo do M00 (folha da frente com o móvel)
+  detalhar: svg('<path d="M9 2.5h7.5l3.5 3.5v10.5"/><path d="M4 6.5h8.5l3 3v12H4z"/><path d="M12.5 6.5v3h3"/><rect x="6.5" y="12.5" width="6.5" height="6.5" rx=".4"/><path d="M9.75 12.5v6.5"/>'),
   // atualizar
   atualizar: svg('<path d="M19.2 9A7.6 7.6 0 1 0 19.6 15"/><path d="M19.6 4.2V9h-4.8"/>')
 };
@@ -44,7 +46,7 @@ const ICONES = {
     }
   }
   // folha de visualização: como fica na barra do SketchUp (32 px) e ampliado
-  const ordem = ['novo', '|', 'editar', 'abrir', 'relatorio', 'cuba', 'rodape', '|', 'atualizar'];
+  const ordem = ['novo', '|', 'editar', 'abrir', 'relatorio', 'cuba', 'rodape', 'detalhar', '|', 'atualizar'];
   const barra = (px) => ordem.map((n) => n === '|' ? `<i style="width:1px;height:${px}px;background:#c9c4bf;margin:0 4px"></i>` : ICONES[n].replace('<svg ', `<svg width="${px}" height="${px}" `)).join('');
   const out = process.argv[2] || path.join(__dirname, 'icones-preview.png');
   await p.setViewportSize({ width: 760, height: 250 });

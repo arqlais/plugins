@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.43.0
+- Gerar arquivo do móvel (M01, M02…; marmoraria P01, P02…): selecione os móveis no M00 e clique no botão novo da barra. Cada móvel vira um arquivo na mesma pasta, com o próximo número livre (o móvel da planê.mob fica com o mesmo código do projeto), e o móvel no M00 ganha o nome do arquivo. Gerar de novo atualiza o mesmo arquivo ou cria um número novo, você escolhe
+- Ao abrir o arquivo gerado, as 7 cenas de detalhamento já aparecem: vista frontal, laterais, superior, corte lateral esquerdo, corte frontal e isométrica, todas paralelas. Se um corte sair do lado errado, inverter cortes
+
 ## 1.42.0
 - Janela nova de ferramentas (botão ferramentas no painel ou menu Extensões): ripado na parede, forro com tabica, cortineiro e sanca, revestimento com paginação e estimativa de compra, copiar em grade (luminárias no forro, por exemplo) e faces e peso do modelo, para limpar e deixar o arquivo leve
 

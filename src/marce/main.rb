@@ -22,6 +22,10 @@ module ArqLais
     require File.join(PASTA, 'rodape')
     require File.join(PASTA, 'recorte')
     require File.join(PASTA, 'ferramentas')
+    require File.join(PASTA, 'detalhar')
+
+    # arquivos M01/P01 gerados aqui ganham as cenas de detalhamento quando abrem (mesmo sem abrir a janela)
+    Detalhar.observar
 
     # sobras de versões anteriores (instaladores .rbz de 18 MB cada) saem da pasta temporária
     UI.start_timer(5, false) { Atualizar.limpar_temporarios } unless @limpou_temp
@@ -128,6 +132,7 @@ module ArqLais
       c_revest = comando('Revestimento (paginação de piso e parede)', 'Paginação de piso e parede: padrões, junta, texturas e estimativa de compra', nil) { Ferramentas.abrir('revestimento') }
       c_grade = comando('Copiar em grade', 'Espalha cópias numa face (luminárias no forro) ou ao longo de linhas (cadeiras, postes)', nil) { Ferramentas.abrir('grade') }
       c_faces = comando('Faces e peso do modelo', 'Vira as faces de costas para fora, mostra o que pesa e limpa o modelo', nil) { Ferramentas.abrir('faces') }
+      c_detalhar = comando('Gerar arquivo do móvel (M01 / P01)', 'Separa os móveis selecionados do M00 em M01, M02… (marmoraria P01, P02…) com as cenas de vistas e cortes', 'detalhar') { Detalhar.abrir }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       menu = UI.menu('Extensions').add_submenu('planê.mob')
@@ -143,6 +148,10 @@ module ArqLais
       menu.add_item(c_cuba)
       menu.add_item(c_rodape)
       menu.add_item(c_lista)
+      menu.add_separator
+      menu.add_item(c_detalhar)
+      menu.add_item('Criar cenas de detalhamento (este arquivo)') { Detalhar.cmd_cenas }
+      menu.add_item('Inverter cortes') { Detalhar.cmd_inverter }
       menu.add_separator
       menu.add_item(c_ripado)
       menu.add_item(c_forro)
@@ -163,6 +172,7 @@ module ArqLais
       tb.add_item(c_rel)
       tb.add_item(c_cuba)
       tb.add_item(c_rodape)
+      tb.add_item(c_detalhar)
       tb.add_separator
       tb.add_item(c_atualizar)
       tb.restore
@@ -178,6 +188,7 @@ module ArqLais
           sub.add_item(c_abrir_tudo)
           sub.add_item(c_fechar_tudo)
           sub.add_item(c_rel)
+          sub.add_item(c_detalhar)
         elsif Volume.provavel?(model)
           ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_novo }
         elsif model.selection.any? { |e| Rodape.rodape?(e) }
@@ -185,6 +196,7 @@ module ArqLais
         elsif model.selection.any? { |e| Recorte.objeto?(e) }
           ctx.add_item(c_cuba)
         end
+        ctx.add_item(c_detalhar) if !grupo && Detalhar.tem_alvo?(model)
       end
 
       file_loaded(__FILE__)

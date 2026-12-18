@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detalhamento</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* janela do detalhamento: mesmos componentes da planê.mob (style.css), num cartão só, como a do rodapé */
+html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
+.folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 16px}
+.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:16px}
+.cab-etapa p{margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
+.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
+.sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tipos button{border:1px solid var(--linha);background:#fff;border-radius:var(--raio-p);padding:9px 8px 8px;color:var(--texto-2);text-align:left;font-size:11.5px;line-height:1.3;transition:border-color .15s}
+.tipos button b{display:block;font-size:12.5px;font-weight:600;color:var(--texto);text-transform:lowercase}
+.tipos button:hover{border-color:var(--linha-forte)}
+.tipos button.ativo{border-color:var(--acento);background:var(--acento);color:rgba(255,255,255,.8);box-shadow:0 6px 14px -8px rgba(62,75,87,.6)}
+.tipos button.ativo b{color:#fff}
+.itens{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.item .cod{font-weight:600;font-size:12px;color:var(--acento);background:#fff;border:1px solid var(--linha-forte);border-radius:8px;padding:5px 8px;min-width:44px;text-align:center;letter-spacing:.02em}
+.item input{width:100%;box-sizing:border-box;border:1px solid var(--linha);background:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:12px;color:var(--texto)}
+.item input:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px var(--acento-claro)}
+.item small{grid-column:2;color:var(--texto-3);font-size:11px;line-height:1.35}
+.item small.atualiza{color:var(--rose-ink)}
+.pasta{margin-top:10px;font-size:11.3px;color:var(--texto-3);line-height:1.45;word-break:break-all}
+.pasta b{color:var(--texto-2);font-weight:600}
+.acoes{margin-top:14px;display:flex;gap:8px}
+.acoes .botao{flex:1}.acoes.segunda{margin-top:8px}
+.botao[disabled]{opacity:.45;pointer-events:none}
+#msg{margin-top:10px;font-size:11.8px;min-height:18px;line-height:1.45;color:var(--texto-2)}
+.feitos{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.feitos button{text-align:left;text-transform:none}
+.cenas{list-style:none;padding:0;margin:0 0 4px;columns:2;column-gap:14px;font-size:11.5px;color:var(--texto-2);line-height:1.75}
+.cenas li::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--rose);margin-right:7px;vertical-align:1px}
+.nota{font-size:11.3px;color:var(--texto-3);line-height:1.45;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="folha">
+<div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · detalhamento</span><h3>o <em>detalhamento</em></h3>
+<p>Selecione no M00 os móveis que vão para o detalhamento. Cada um vira um arquivo na mesma pasta (M01, M02…, ou P01, P02… na marmoraria) e, ao abrir o arquivo, as vistas e os cortes já estão prontos.</p></div>
+<div class="sel" id="sel"></div>
+<div id="corpo">
+<div class="grupo"><h4>tipo</h4><div class="tipos" id="tipos">
+<button data-tipo="M"><b>marcenaria</b>M01, M02… na pasta do M00</button>
+<button data-tipo="P"><b>marmoraria</b>P01, P02… na pasta Marmoraria</button>
+</div></div>
+<div class="grupo" id="g-vinculo" hidden><h4>já tem arquivo</h4>
+<div class="pilulas"><button class="pilula pequena" data-atualizar="1">atualizar o mesmo arquivo</button><button class="pilula pequena" data-atualizar="0">criar com número novo</button></div>
+<p class="nota" id="nota-vinculo"></p></div>
+<div class="grupo"><h4>arquivos</h4><div class="itens" id="itens"></div><div class="pasta" id="pasta"></div></div>
+<div class="acoes"><button class="botao primario" id="gerar">gerar arquivos</button></div>
+<div class="acoes segunda"><button class="botao" id="abrir-pasta">abrir a pasta</button></div>
+</div>
+<div id="msg"></div>
+<div class="feitos" id="feitos"></div>
+<div class="grupo" style="margin-top:16px"><h4>neste arquivo</h4>
+<ul class="cenas"><li>vista frontal</li><li>lateral esquerda</li><li>lateral direita</li><li>vista superior</li><li>corte lateral esquerdo</li><li>corte frontal</li><li>isométrica</li></ul>
+<p class="nota" id="nota-arquivo"></p>
+<div class="acoes"><button class="botao" id="cenas">criar as 7 cenas</button><button class="botao" id="inverter">inverter cortes</button></div></div>
+</div>
+<script>
+(function () {
+  var su = window.sketchup || null;
+  var st = { tipo: null, atualizar: true, nomes: {} };
+  var est = null, ultimo = null;
+  function $(s) { return document.querySelector(s); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function limpa(n) { n = String(n || '').replace(/^\s*[MP]\d{2,3}\s*[-–·]\s*/i, '').replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, ''); return n || 'Móvel'; }
+  function pacote() { var o = { atualizar: st.atualizar, nomes: st.nomes }; if (st.tipo) o.tipo = st.tipo; return o; }
+  function pedir() { if (su && su.estado) su.estado(JSON.stringify(pacote())); }
+
+  function desenhar() {
+    var e = est || { itens: [] }, sel = $('#sel'), corpo = $('#corpo');
+    var tipo = st.tipo || e.tipo || 'M';
+    Array.prototype.forEach.call(document.querySelectorAll('#tipos button'), function (b) { b.classList.toggle('ativo', b.getAttribute('data-tipo') === tipo); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-atualizar]'), function (b) { b.classList.toggle('ativo', (b.getAttribute('data-atualizar') === '1') === st.atualizar); });
+    var bt = $('#gerar');
+    if (!e.salvo) {
+      sel.innerHTML = '<b>Salve o M00 primeiro</b><small>Os arquivos dos móveis são criados na mesma pasta do M00 (Ctrl+S na pasta de marcenaria do cliente).</small>';
+    } else if (!e.qtd && /^[MP]\d{2,3}(?=\D|$)/i.test(e.arquivo_atual || '') && !/^M00/i.test(e.arquivo_atual)) {
+      sel.innerHTML = '<b>Este é o ' + esc(String(e.arquivo_atual).replace(/\.skp$/i, '')) + '</b><small>As vistas e os cortes deste móvel ficam em neste arquivo, logo abaixo. Para gerar outro móvel, volte ao M00.</small>';
+    } else if (!e.qtd) {
+      sel.innerHTML = '<b>Nenhum móvel selecionado</b><small>Selecione o móvel (grupo ou componente) no ' + esc(e.arquivo_atual) + '. Pode selecionar vários de uma vez.</small>';
+    } else if (e.qtd > e.limite) {
+      sel.innerHTML = '<b>' + e.qtd + ' itens selecionados</b><small>Selecione no máximo ' + e.limite + ' móveis por vez.</small>';
+    } else {
+      sel.innerHTML = '<b>' + e.qtd + ' móve' + (e.qtd > 1 ? 'is' : 'l') + ' selecionado' + (e.qtd > 1 ? 's' : '') + '</b> · ' + esc(e.arquivo_atual) + '<small>Confira os nomes: o arquivo e o móvel no M00 ficam com o mesmo nome.</small>';
+    }
+    var pode = e.salvo && e.qtd > 0 && e.qtd <= e.limite && e.itens.length > 0;
+    corpo.style.display = pode ? '' : 'none';
+    bt.disabled = !pode;
+    $('#g-vinculo').hidden = !e.tem_vinculo;
+    if (e.tem_vinculo) {
+      var lig = e.itens.filter(function (x) { return x.vinculo; }).map(function (x) { return x.vinculo; });
+      $('#nota-vinculo').textContent = (lig.length > 1 ? 'Já têm arquivo: ' : 'Já tem arquivo: ') + lig.join(', ') + '. Atualizar substitui o que tem dentro dele (as cenas são refeitas ao abrir).';
+    }
+    $('#itens').innerHTML = e.itens.map(function (x) {
+      var nome = st.nomes[x.id] != null ? st.nomes[x.id] : x.nome;
+      var nota = x.atualiza ? 'atualiza o arquivo que já existe' : (x.vinculo ? 'novo número (o antigo ' + esc(x.vinculo) + ' fica na pasta)' : (x.planemob && x.mesmo_codigo !== false && String(x.codigo).charAt(0) === 'M' ? 'móvel da planê.mob · mesmo código do projeto' : 'arquivo novo'));
+      return '<div class="item"><span class="cod">' + esc(x.codigo) + '</span><input data-id="' + esc(x.id) + '" value="' + esc(nome) + '" spellcheck="false" aria-label="nome do ' + esc(x.codigo) + '"><small class="' + (x.atualiza ? 'atualiza' : '') + '" data-nota="' + esc(x.id) + '">' + nota + ' · <span data-arq="' + esc(x.id) + '">' + esc(x.codigo + ' - ' + limpa(nome)) + '.skp</span></small></div>';
+    }).join('');
+    $('#pasta').innerHTML = e.pasta ? '<b>vai para</b> ' + esc(e.pasta) + (tipo === 'P' && !e.marmoraria ? '<br>(não achei a pasta Marmoraria ao lado do M00: os P ficam junto com o M00)' : '') : '';
+    var na = $('#nota-arquivo');
+    if (!e.salvo) na.textContent = 'Num arquivo gerado (M01, P01…), as cenas já são criadas sozinhas ao abrir. Aqui é para refazer à mão.';
+    else na.textContent = e.cenas ? e.arquivo_atual + ' tem ' + e.cenas + ' cena(s) de detalhamento e ' + e.cortes + ' corte(s). Criar de novo refaz só essas (as suas outras cenas ficam).' : 'Num arquivo gerado (M01, P01…), as cenas são criadas sozinhas ao abrir. Aqui é para criar ou refazer à mão neste arquivo.';
+    $('#inverter').disabled = !e.cortes;
+  }
+
+  document.addEventListener('input', function (ev) {
+    var id = ev.target.getAttribute && ev.target.getAttribute('data-id');
+    if (!id) return;
+    st.nomes[id] = ev.target.value;
+    var s = document.querySelector('[data-arq="' + id + '"]'), cod = ev.target.parentNode.querySelector('.cod').textContent;
+    if (s) s.textContent = cod + ' - ' + limpa(ev.target.value) + '.skp';
+  });
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button'); if (!t) return;
+    var m = $('#msg');
+    if (t.hasAttribute('data-tipo')) { st.tipo = t.getAttribute('data-tipo'); desenhar(); pedir(); return; }
+    if (t.hasAttribute('data-atualizar')) { st.atualizar = t.getAttribute('data-atualizar') === '1'; desenhar(); pedir(); return; }
+    if (t.hasAttribute('data-abrir')) { m.textContent = 'salvando o M00 e abrindo…'; if (su) su.abrirGerado(JSON.stringify({ i: +t.getAttribute('data-abrir') })); return; }
+    var semSu = 'Isto funciona dentro do SketchUp: Extensões → planê.mob → Gerar arquivo do móvel.';
+    if (t.id === 'gerar') { m.style.color = 'var(--texto-2)'; m.textContent = 'gerando…'; $('#feitos').innerHTML = ''; if (su) su.gerar(JSON.stringify(Object.assign(pacote(), { tipo: st.tipo || (est && est.tipo) || 'M' }))); else m.textContent = semSu; return; }
+    if (t.id === 'abrir-pasta') { if (su) su.pasta(JSON.stringify({ tipo: st.tipo || (est && est.tipo) || 'M' })); return; }
+    if (t.id === 'cenas') { m.textContent = 'criando as cenas…'; if (su) su.cenas('{}'); else m.textContent = semSu; return; }
+    if (t.id === 'inverter') { if (su) su.inverter('{}'); return; }
+  });
+  window.detalharEstado = function (e) { est = e; desenhar(); };
+  window.detalharFeito = function (r) {
+    var m = $('#msg'); m.textContent = r.msg; m.style.color = r.ok ? 'var(--texto)' : 'var(--rose-ink)';
+    if (r.arquivos) {
+      st.nomes = {};
+      ultimo = r.arquivos;
+      $('#feitos').innerHTML = r.arquivos.map(function (a, i) { return '<button class="botao" data-abrir="' + i + '">salvar o M00 e abrir o ' + esc(a.codigo) + '</button>'; }).join('');
+    } else if (!r.ok) { /* mantém a lista */ }
+  };
+  // fora do SketchUp (prints): exemplo
+  if (!su) {
+    var ex = location.hash.slice(1);
+    var base = { salvo: true, tipo: 'M', limite: 15, arquivo_atual: 'M00 - Apto 82 Morumbi.skp', cenas: 0, cortes: 0, pasta: 'C:\\Projetos\\Apto 82 Morumbi\\Marcenaria', qtd: 3, tem_vinculo: false,
+      itens: [{ id: '1', codigo: 'M01', nome: 'Cozinha', planemob: true }, { id: '2', codigo: 'M02', nome: 'Painel TV', planemob: true }, { id: '3', codigo: 'M06', nome: 'Banco do hall', planemob: false }] };
+    if (ex === 'vinculo') { base.qtd = 2; base.tem_vinculo = true; base.itens = [{ id: '1', codigo: 'M01', nome: 'Cozinha', planemob: true, vinculo: 'M01 - Cozinha.skp', atualiza: true }, { id: '4', codigo: 'M04', nome: 'Lavanderia', planemob: true }]; }
+    if (ex === 'pedra') { base.tipo = 'P'; base.pasta = 'C:\\Projetos\\Apto 82 Morumbi\\Marmoraria'; base.marmoraria = true; base.qtd = 2; base.itens = [{ id: '5', codigo: 'P01', nome: 'Bancada cozinha' }, { id: '6', codigo: 'P02', nome: 'Lavatório suíte' }]; }
+    if (ex === 'vazio') { base.qtd = 0; base.itens = []; }
+    if (ex === 'm01') { base = { salvo: true, tipo: 'M', limite: 15, arquivo_atual: 'M01 - Cozinha.skp', cenas: 7, cortes: 2, qtd: 0, itens: [] }; }
+    detalharEstado(base);
+    if (ex === 'feito') detalharFeito({ ok: true, msg: '3 arquivo(s) novo(s). Ao abrir cada um, as 7 cenas de detalhamento são criadas sozinhas.', arquivos: [{ codigo: 'M01' }, { codigo: 'M02' }, { codigo: 'M06' }] });
+  } else if (su.pronto) su.pronto(JSON.stringify(pacote()));
+  desenhar();
+})();
+</script>
+</body>
+</html>

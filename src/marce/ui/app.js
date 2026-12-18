@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.42.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.43.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -40,6 +40,7 @@
     var velho = document.querySelector('.menu-ferr');
     if (velho) { velho.remove(); return; }
     var RODAPE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg>';
+    var DETALHAR_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5h7.5l3.5 3.5v10.5"/><path d="M4 6.5h8.5l3 3v12H4z"/><path d="M12.5 6.5v3h3"/><rect x="6.5" y="12.5" width="6.5" height="6.5" rx=".4"/><path d="M9.75 12.5v6.5"/></svg>';
     // as mesmas da janela das ferramentas (ferramentas.html)
     var KIT_IC = {
       ripado: '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="1"/><path d="M7.5 3v18M10.5 3v18M13.5 3v18M16.5 3v18"/></svg>',
@@ -59,6 +60,8 @@
       item('ferramenta:revestimento', KIT_IC.revestimento, 'revestimento', 'paginação de piso e parede') +
       item('ferramenta:grade', KIT_IC.grade, 'copiar em grade', 'luminárias no forro, cadeiras na linha') +
       item('ferramenta:faces', KIT_IC.faces, 'faces e peso do modelo', 'faces de costas, limpar, aliviar') +
+      '<p class="mf-sec">detalhamento</p>' +
+      item('detalhar', DETALHAR_IC, 'gerar M01 do móvel', 'arquivo do móvel com vistas e cortes') +
       item('bibGerenciar', IC.abaBib, 'minha biblioteca', 'ferragens, cubas e eletros (.skp)') +
       '<p class="mf-sec">janela</p>' +
       (emSketchUp ? item('telaCheia', st.telaCheia ? IC.janela : IC.telaCheia, st.telaCheia ? 'tamanho normal' : 'tela cheia', st.telaCheia ? 'volta a caber na tela' : 'ocupa a tela toda') : '') +
@@ -1350,6 +1353,7 @@
       case 'fazerFuro': if (!enviar('fazerFuro', {})) toast('O furo no tampo funciona dentro do SketchUp'); else toast('Selecione o bloco no SketchUp, se ainda não selecionou'); return;
       case 'telaCheia': st.telaCheia = !st.telaCheia; try { localStorage.setItem('marce-tela-cheia', st.telaCheia ? '1' : '0'); } catch (e) { /* */ } janelaAjustar(true); renderMenu(); return;
       case 'ferramenta': if (!enviar('abrirFerramenta', { ferr: p[1] })) toast('As ferramentas funcionam dentro do SketchUp: Extensões → planê.mob'); return;
+      case 'detalhar': if (!enviar('abrirDetalhar', {})) toast('O M01 é gerado dentro do SketchUp: selecione o móvel e use Extensões → planê.mob'); return;
       case 'rodape': if (!enviar('abrirRodape', {})) toast('O rodapé de parede funciona dentro do SketchUp: selecione o piso e use Extensões → planê.mob → Rodapé'); return;
       case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 5 passos' : 'Modo completo: todas as etapas e opções'); return;
       case 'maisOpcoes': st.maisAberto = !st.maisAberto; try { localStorage.setItem('marce-mais', st.maisAberto ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
