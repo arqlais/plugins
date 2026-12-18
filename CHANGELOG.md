@@ -1,7 +1,11 @@
 # Novidades da planê.mob
 
-## 1.44.2
+## 1.44.3
 - Autoteste confere as vistas e cortes no seu SketchUp: num arquivo novo, monta um armário de teste, cria as cenas e confere pela imagem se cada corte mostra o lado de dentro (e avisa se precisar inverter). Desfaz tudo no fim
+
+## 1.44.2
+- Arquivo do móvel (M01, M02…): ao abrir o arquivo gerado, as 7 cenas de detalhamento agora aparecem sozinhas de verdade (antes não saíam no Windows)
+- O M01 guarda o móvel inteiro da planê.mob: dá para abrir e editar o móvel pela planê.mob dentro do M01
 
 ## 1.44.1
 - Móvel com fundo duplo (ilha, estante dupla face): o corte frontal não cai mais dentro da chapa do meio, passa no vão do módulo da frente, e o corte de trás passa no módulo de trás
