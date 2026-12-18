@@ -1,8 +1,8 @@
 {
-  "versao": "1.44.3",
+  "versao": "1.44.4",
   "rbz": "dist/marce.rbz",
-  "sha256": "4bfe6381550c286bf040441d123d5a03a5380fa3932a0a90df39bfd1b56f405c",
+  "sha256": "8659968bdf40f799e497e8c16dbae35931f737cb6334c841982ad2da44c32aa9",
   "notas": [
-    "Autoteste confere as vistas e cortes no seu SketchUp: num arquivo novo, monta um armário de teste, cria as cenas e confere pela imagem se cada corte mostra o lado de dentro (e avisa se precisar inverter). Desfaz tudo no fim"
+    "Autoteste: texto do resultado das vistas e cortes mais claro"
   ]
 }

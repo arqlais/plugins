@@ -245,10 +245,10 @@ module ArqLais
             if certo.nil? || outro.nil?
               ok.call("corte #{tipo} mostra o lado de dentro", false, 'não deu para ler a imagem da vista neste SketchUp (mande este resultado)')
             elsif certo < 0.01 && outro > 0.04
-              ok.call("corte #{tipo} mostra o lado de dentro", true, "#{some} somem no corte (#{pct(certo)} da imagem; do outro lado seriam #{pct(outro)})")
+              ok.call("corte #{tipo} mostra o lado de dentro", true, "#{some}: #{pct(certo)} da imagem no corte (do outro lado, #{pct(outro)})")
             elsif outro < 0.01 && certo > 0.04
               dica = Detalhar.sentido.negative? ? 'você tinha usado inverter cortes antes: use de novo uma vez' : 'use inverter cortes uma vez: os próximos arquivos já saem certos'
-              ok.call("corte #{tipo} mostra o lado de dentro", false, "está mostrando o lado de fora (#{some} aparecem em #{pct(certo)} da imagem): #{dica}")
+              ok.call("corte #{tipo} mostra o lado de dentro", false, "está mostrando o lado de fora (#{some}: #{pct(certo)} da imagem): #{dica}")
             else
               ok.call("corte #{tipo} mostra o lado de dentro", false, "imagem inconclusiva (#{pct(certo)} e #{pct(outro)}): mande este resultado")
             end

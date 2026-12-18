@@ -1,5 +1,11 @@
 [
   {
+    "versao": "1.44.4",
+    "notas": [
+      "Autoteste: texto do resultado das vistas e cortes mais claro"
+    ]
+  },
+  {
     "versao": "1.44.3",
     "notas": [
       "Autoteste confere as vistas e cortes no seu SketchUp: num arquivo novo, monta um armário de teste, cria as cenas e confere pela imagem se cada corte mostra o lado de dentro (e avisa se precisar inverter). Desfaz tudo no fim"
