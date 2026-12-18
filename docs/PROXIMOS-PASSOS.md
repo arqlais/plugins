@@ -69,3 +69,34 @@ Dúvidas para a Laís (segui o padrão enquanto isso):
 - Corrediças: confirmar se ela compra 550 como maior (antes o plugin usava até 600) e de qual marca.
 
 Pendente (próximo da lista): 2 · fábrica de conteúdo completa (precisa decidir onde construir: app no Claude ou web app; ver BRIEFING). Depois 1c detalhamento no LayOut, 1d decoração por IA, 1e render por IA.
+
+## Madrugada de 18/12, rodada 08:58
+Os bugs do M01 (1.44.2) e as ferragens (1.45.0 a 1.47.0) já estavam feitos por outra sessão minutos antes, então não mexi nesses assuntos. O item 2 (fábrica de conteúdo) não fica neste repositório e depende de a Laís escolher onde construir (app no Claude ou web app) e do código da v1 que está só no PC dela; pulei para o próximo do plugin, **1c detalhamento**, primeira parte.
+
+Feito (`npm test` e `npm run test:ui` passando: 57 do motor, 43 + 8 do Ruby, 39 do detalhamento simulado):
+- **1.48.0 · cotas no próprio móvel do M01** (arquivo novo `src/marce/cotas.rb`, só matemática, e a parte do SketchUp em `detalhar.rb`). As cotas ficam no modelo, não na janela do LayOut:
+  - vista frontal (de cada braço, no L): largura total e de cada módulo embaixo; corrente de alturas à direita (piso → móvel suspenso, cada bloco, vão bancada → aéreo) e altura total por fora quando há mais de um bloco
+  - cada gaveta cotada (altura de cada frente; gaveta interna fica de fora), do lado do móvel mais perto do gaveteiro, numa fileira própria
+  - ripas: largura de cada uma alternando em cima e embaixo, mais o vão entre as duas primeiras
+  - vistas laterais (esquerda e direita): profundidade embaixo, profundidade do aéreo em cima, alturas do lado da parede
+  - nada sobreposto: cada fileira tem a sua distância do móvel (passo = 5% do móvel, entre 6 e 20 cm); `CotasPlano.sobrepostas` confere nos testes
+  - cada vista numa etiqueta ("planê.mob · cotas vista frontal", "… lateral esquerda"…) e cada cena mostra só as dela; isométrica, superior e cortes ficam sem cotas
+  - as cotas saem junto com as cenas (automático ao abrir o M01 ou "Criar cenas"); menu novo Detalhamento › **Refazer as cotas do móvel** (e na Central, "cotas do móvel") para depois de mexer no móvel, que também vale para cenas feitas em versões antigas
+- O corte frontal agora passa no balcão **e** no aéreo quando os dois estão no mesmo arquivo (fica no meio da profundidade que os dois têm em comum).
+- Autoteste do detalhamento ganhou 2 linhas: "cotas no móvel" e "cada cena mostra só as cotas dela".
+
+Versão lançada: **1.48.0** (SHA no `versao.json` confere com `dist/marce.rbz`).
+
+Para a Laís testar (botão "Atualizar planê.mob" na barra, reiniciar o SketchUp, num arquivo de teste, nunca de cliente):
+1. Autoteste num arquivo novo: as linhas novas "cotas no móvel" e "cada cena mostra só as cotas dela" devem sair ok.
+2. Num M00 de teste, gerar um M01 de um balcão com gaveteiro: ao abrir, a vista frontal deve mostrar largura, módulos, altura e cada gaveta; a lateral, a profundidade.
+3. Mandar o M01 para o LayOut e conferir se o tamanho do texto das cotas ficou bom na escala da prancha (se ficar grande ou pequeno, dá para ajustar o estilo das cotas no SketchUp em Janela › Informações do modelo › Cotas).
+
+Dúvidas para a Laís (segui o padrão enquanto isso):
+- Largura dos módulos: medi de eixo a eixo das laterais (a medida do módulo). Se ela preferir o vão livre interno, é uma troca pequena.
+- Cotas internas nos cortes (prateleiras, vãos internos) ainda não: os cortes ficam sem cotas por enquanto.
+
+Pendente (próximo da lista):
+- 1c, segunda parte: cotas internas nos cortes (prateleiras, vãos, gavetas por dentro), cota da iluminação sem sobrepor, e a montagem das pranchas no LayOut (a API do LayOut no Ruby permite criar o .layout com as cenas; fazer numa rodada própria).
+- 2 · fábrica de conteúdo: precisa da decisão dela (app no Claude ou web app) e do `fabrica-v1-index.html`, que está só no PC dela.
+- 1d decoração por IA, 1e render por IA.
