@@ -447,6 +447,7 @@ class TesteDetalharSim < Minitest::Test
     assert_includes nomes, 'lado padrão dos cortes da planê.mob'
     assert_includes nomes, 'cotas no móvel (largura, módulos, altura e profundidade)'
     assert_includes nomes, 'cada cena mostra só as cotas dela'
+    assert_includes nomes, 'cotas internas nos cortes (vão livre)'
     assert_empty D.tags_cotas(m), 'as etiquetas das cotas também saem'
     assert_equal 0, m.open_ops
     assert_equal 0, m.entities.size, 'o arquivo volta vazio'
@@ -523,7 +524,8 @@ class TesteDetalharSim < Minitest::Test
     iso = m.pages.find { |p| p.name.include?('Isométrica') }
     assert tags.values.all? { |n| iso.layers_state[n] == false }, 'a isométrica fica sem cotas'
     corte = m.pages.find { |p| p.name.include?('Corte lateral A') }
-    assert tags.values.all? { |n| corte.layers_state[n] == false }, 'os cortes ficam sem cotas'
+    assert_equal true, corte.layers_state['planê.mob · cotas corte A'], 'o corte mostra as cotas dele'
+    assert tags.reject { |k, _| k == 'corte_A' }.values.all? { |n| corte.layers_state[n] == false }, 'e só as dele'
     assert frente.use_hidden_layers
   end
 
@@ -630,5 +632,38 @@ class TesteDetalharSim < Minitest::Test
   def test_cotar_arquivo_vazio_avisa
     r = D.cotar(m)
     refute r['ok']
+  end
+
+  def test_cotas_internas_nos_cortes
+    mov = armario(0, 180, 3)
+    # duas prateleiras rasas (50 cm) no módulo 1
+    [30, 50].each { |z| caixa('Prateleira', 0.9, 58.2, 50, 1.8, z: z, ents: mov.entities) }
+    D.criar_cenas(m)
+    assert_equal [164, 182, 282], medidas('vao', 'corte_A'), 'vão livre entre as prateleiras do módulo 1'
+    assert_equal [550], medidas('profundidade', 'corte_A')
+    assert_equal [500], medidas('profundidade_prateleira', 'corte_A')
+    assert_equal [664], medidas('vao', 'corte_B'), 'módulo 2 sem prateleira: base até o tampo'
+    fr = D.tags_cotas(m).map { |l| l.get_attribute(D::DICT_D, 'cotas') }.find { |k| k == 'corte_D' }
+    assert fr, 'corte frontal com cotas'
+    assert_equal [582, 582, 582], medidas('vao_modulo', 'corte_D')
+    assert_equal [164, 182, 282, 664, 664], medidas('vao', 'corte_D')
+    assert_equal [1818], medidas('largura', 'corte_D')
+    # as cotas ficam no plano do corte, do lado da câmera
+    pg = m.pages.find { |p| p.name.include?('Corte frontal D') }
+    a, b, c, d = pg.section_on.get_plane
+    do_tipo('vao', 'corte_D').each do |dm|
+      lado = dm.start[1].x * a + dm.start[1].y * b + dm.start[1].z * c + d
+      assert lado.abs < 5.mm, 'perto do plano do corte'
+      assert dm.start[1].y.to_mm < (-d / b).to_mm, 'entre a câmera e o corte'
+    end
+    lista = cotas.map { |dm| { 'vista' => dm.layer.get_attribute(D::DICT_D, 'cotas'), 'a' => dm.start[1].to_a.map(&:to_mm), 'b' => dm.end[1].to_a.map(&:to_mm), 'off' => dm.offset_vector.to_a.map(&:to_mm) } }
+    assert_empty C.sobrepostas(lista)
+  end
+
+  def test_corte_sem_prateleira_de_gaveta
+    mov = armario(0, 60, 1)
+    caixa('Fundo da gaveta', 2, 50, 45, 1.2, z: 20, ents: mov.entities)
+    D.criar_cenas(m)
+    assert_equal [664], medidas('vao', 'corte_A'), 'o fundo da gaveta não é prateleira'
   end
 end

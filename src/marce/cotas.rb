@@ -8,11 +8,12 @@
 # - cada gaveta cotada (a altura de cada frente), do lado do móvel mais perto do gaveteiro.
 # - ripas: a largura de cada ripa, alternando uma em cima e outra embaixo, e o vão entre as duas primeiras.
 # Vistas laterais (esquerda e direita): profundidade de baixo e do aéreo, e as alturas do lado da parede.
+# Cortes: vão livre entre prateleiras, vão de cada módulo e profundidades (cotas internas).
 # Nada sobreposto: cada fileira de cotas tem a sua distância do móvel.
 module ArqLais
   module Marce
     module CotasPlano
-      MAX = 400
+      MAX = 800
       MIN_MM = 1.0
       RIPA_MAX = 80.0       # mm: ripa mais larga que isto não é ripa
       FOLGA_FAIXA = 5.0     # mm: blocos mais perto que isto são o mesmo bloco
@@ -77,6 +78,7 @@ module ArqLais
           out.concat(lateral(pecas, b0, :esq))
           out.concat(lateral(pecas, b0, :dir))
         end
+        out.concat(cortes(pecas, plano))
         out.reject { |c| dist(c['a'], c['b']) < MIN_MM }.first(MAX)
       end
 
@@ -200,6 +202,92 @@ module ArqLais
         end
         if fx.size > 1
           out << cota(vista, 'altura_total', mundo(b, s, t1, zb), mundo(b, s, t1, zt), b['d'].map { |v| v * 2 * k } + [0])
+        end
+        out
+      end
+
+      # ------------------------------------------------------------ cotas internas nos cortes
+      # Corte lateral: o vão livre entre cada prateleira (na frente, por fora), a profundidade no corte
+      # embaixo e a das prateleiras mais rasas em cima.
+      # Corte frontal: o vão livre de cada módulo embaixo e a largura total; dentro de cada módulo, o vão
+      # entre as prateleiras; a altura à direita. As cotas ficam no plano do corte, do lado da câmera.
+      VAO_MIN = 30.0       # mm: vão menor que isto não ganha cota
+      CHAPA = 40.0         # mm: peça mais fina que isto é chapa
+
+      def interna?(p) p['nome'] !~ /gaveta|corredi|dobradi|puxador|led|fita|perfil/i end
+
+      def horizontal?(p, largo) p['z1'] - p['z0'] <= CHAPA && largo >= 100 && interna?(p) end
+
+      # vãos entre chapas horizontais (intervalos de z que se cobrem viram uma chapa só)
+      def vaos_z(hs)
+        jz = []
+        hs.map { |p| [p['z0'], p['z1']] }.sort.each { |a, z| jz.empty? || a > jz[-1][1] + 1 ? jz << [a, z] : jz[-1][1] = [jz[-1][1], z].max }
+        jz.each_cons(2).map { |x, y| [x[1], y[0]] }.select { |a, z| z - a >= VAO_MIN }
+      end
+
+      def cortes(pecas, plano)
+        out = []
+        DetalharPlano.cenas(plano).each do |c|
+          ct = c['corte']
+          next unless ct && ct['tipo']
+          b = plano['bracos'][ct['braco'].to_i]
+          next unless b
+          ps = pecas_do_braco(pecas, b)
+          olhar = c['dir'][0] * b['u'][0] + c['dir'][1] * b['u'][1]
+          if ct['tipo'] == 'lateral'
+            out.concat(corte_lateral(ps, b, c['cotas'], ct['pos'].to_f, olhar.positive? ? 1 : -1))
+          else
+            olhar = c['dir'][0] * b['d'][0] + c['dir'][1] * b['d'][1]
+            out.concat(corte_frontal(ps, b, c['cotas'], ct['pos'].to_f, olhar.positive? ? 1 : -1))
+          end
+        end
+        out
+      end
+
+      def corte_lateral(ps, b, vista, pos, sinal)
+        cruza = ps.select { |p| p['s0'] < pos && p['s1'] > pos }
+        return [] if cruza.empty?
+        s = pos - sinal * 2.0
+        t0 = cruza.map { |p| p['t0'] }.min
+        t1 = cruza.map { |p| p['t1'] }.max
+        zb = cruza.map { |p| p['z0'] }.min
+        zt = cruza.map { |p| p['z1'] }.max
+        k = passo(t1 - t0, zt - zb)
+        out = []
+        hs = cruza.select { |p| horizontal?(p, p['t1'] - p['t0']) }
+        vaos_z(hs).each { |za, zz| out << cota(vista, 'vao', mundo(b, s, t0, za), mundo(b, s, t0, zz), b['d'].map { |v| -v * k } + [0]) }
+        out << cota(vista, 'profundidade', mundo(b, s, t0, zb), mundo(b, s, t1, zb), [0, 0, -k])
+        rasas = hs.select { |p| p['t1'] - p['t0'] < t1 - t0 - 5 }.group_by { |p| (p['t1'] - p['t0']).round }
+        rasas.keys.sort.reverse.first(2).each_with_index do |prof, i|
+          p = rasas[prof].max_by { |q| q['z1'] }
+          out << cota(vista, 'profundidade_prateleira', mundo(b, s, p['t0'], p['z1']), mundo(b, s, p['t1'], p['z1']), [0, 0, zt + k * (i + 1) - p['z1']])
+        end
+        out
+      end
+
+      def corte_frontal(ps, b, vista, pos, sinal)
+        cruza = ps.select { |p| p['t0'] < pos && p['t1'] > pos }
+        return [] if cruza.empty?
+        t = pos - sinal * 2.0
+        s0 = cruza.map { |p| p['s0'] }.min
+        s1 = cruza.map { |p| p['s1'] }.max
+        zb = cruza.map { |p| p['z0'] }.min
+        zt = cruza.map { |p| p['z1'] }.max
+        k = passo(s1 - s0, zt - zb)
+        out = []
+        vs = cruza.select { |p| p['s1'] - p['s0'] <= CHAPA && p['z1'] - p['z0'] >= (zt - zb) * 0.4 && interna?(p) }
+        js = []
+        vs.map { |p| [p['s0'], p['s1']] }.sort.each { |a, z| js.empty? || a > js[-1][1] + 1 ? js << [a, z] : js[-1][1] = [js[-1][1], z].max }
+        mods = js.each_cons(2).map { |x, y| [x[1], y[0]] }.select { |a, z| z - a >= 100 }
+        mods = [[s0, s1]] if mods.empty?
+        mods.each { |a, z| out << cota(vista, 'vao_modulo', mundo(b, a, t, zb), mundo(b, z, t, zb), [0, 0, -k]) } if js.size >= 2
+        out << cota(vista, 'largura', mundo(b, s0, t, zb), mundo(b, s1, t, zb), [0, 0, -k * (js.size >= 2 ? 2 : 1)])
+        out << cota(vista, 'altura', mundo(b, s1, t, zb), mundo(b, s1, t, zt), b['u'].map { |v| v * k } + [0])
+        hs = cruza.select { |p| horizontal?(p, p['s1'] - p['s0']) }
+        mods.each do |a, z|
+          w = z - a
+          dentro = hs.select { |p| [p['s1'], z].min - [p['s0'], a].max >= w * 0.5 }
+          vaos_z(dentro).each { |za, zz| out << cota(vista, 'vao', mundo(b, a, t, za), mundo(b, a, t, zz), b['u'].map { |v| v * w / 2.0 } + [0]) }
         end
         out
       end

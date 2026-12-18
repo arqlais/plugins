@@ -299,8 +299,8 @@ module ArqLais
           n = b['u'].map { |v| c['virar'] ? -v : v }
           tc = (t0 + t1) / 2.0
           p = [b['u'][0] * c['pos'] + b['d'][0] * tc, b['u'][1] * c['pos'] + b['d'][1] * tc, zc]
-          out << { 'nome' => "Corte lateral #{letra}#{nb.call(c['braco'].to_i)} · #{c['rotulo']}", 'dir' => n + [0], 'cima' => [0, 0, 1],
-                   'corte' => { 'ponto' => p, 'normal' => n + [0], 'nome' => "Corte #{letra}", 'simbolo' => letra } }
+          out << { 'nome' => "Corte lateral #{letra}#{nb.call(c['braco'].to_i)} · #{c['rotulo']}", 'dir' => n + [0], 'cima' => [0, 0, 1], 'cotas' => "corte_#{letra}",
+                   'corte' => { 'ponto' => p, 'normal' => n + [0], 'nome' => "Corte #{letra}", 'simbolo' => letra, 'tipo' => 'lateral', 'braco' => c['braco'].to_i, 'pos' => c['pos'] } }
           letra = letra.next
           _ = [s0, s1]
         end
@@ -315,8 +315,8 @@ module ArqLais
           lados.each do |sinal, extra, pos|
             p = [b['d'][0] * pos + b['u'][0] * sc, b['d'][1] * pos + b['u'][1] * sc, zc]
             n = b['d'].map { |v| v * sinal }
-            out << { 'nome' => "Corte frontal #{letra}#{nb.call(c['braco'].to_i)}#{extra}", 'dir' => n + [0], 'cima' => [0, 0, 1],
-                     'corte' => { 'ponto' => p, 'normal' => n + [0], 'nome' => "Corte #{letra}", 'simbolo' => letra } }
+            out << { 'nome' => "Corte frontal #{letra}#{nb.call(c['braco'].to_i)}#{extra}", 'dir' => n + [0], 'cima' => [0, 0, 1], 'cotas' => "corte_#{letra}",
+                     'corte' => { 'ponto' => p, 'normal' => n + [0], 'nome' => "Corte #{letra}", 'simbolo' => letra, 'tipo' => 'frontal', 'braco' => c['braco'].to_i, 'pos' => pos } }
             letra = letra.next
           end
         end

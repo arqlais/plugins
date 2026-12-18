@@ -224,9 +224,12 @@ module ArqLais
           ok.call('cria as cenas do móvel', r['ok'] && model.pages.size == lista.size && lista.size.positive?, r['msg'])
           ok.call('todas as cenas em vista paralela', model.pages.size.positive? && model.pages.all? { |pg| !pg.camera.perspective? }, "#{model.pages.size} cenas")
           cot = Detalhar.cotas_feitas(model)
-          med = ->(t) { cot.select { |d| d.get_attribute(Detalhar::DICT_D, 'cota') == t }.map { |d| d.length.to_mm.round }.sort }
+          no_corte = ->(d) { d.layer.get_attribute(Detalhar::DICT_D, 'cotas').to_s.start_with?('corte_') }
+          med = ->(t, corte = false) { cot.select { |d| d.get_attribute(Detalhar::DICT_D, 'cota') == t && no_corte.call(d) == corte }.map { |d| d.length.to_mm.round }.sort }
           ok.call('cotas no móvel (largura, módulos, altura e profundidade)', med.call('largura') == [1218] && med.call('modulo') == [600, 600] && med.call('altura') == [800, 800, 800] && med.call('profundidade') == [518, 518],
                   "largura #{med.call('largura').join(', ')} · módulos #{med.call('modulo').join(', ')} · altura #{med.call('altura').join(', ')} · profundidade #{med.call('profundidade').join(', ')} mm (esperado 1218 · 600, 600 · 800 nas 3 vistas · 518, com as laterais e as portas)")
+          ok.call('cotas internas nos cortes (vão livre)', med.call('vao_modulo', true) == [582, 582] && med.call('vao', true).uniq == [764],
+                  "vão dos módulos #{med.call('vao_modulo', true).join(', ')} · vão entre base e tampo #{med.call('vao', true).uniq.join(', ')} mm (esperado 582, 582 · 764)")
           frente = model.pages.find { |pg| pg.name.include?('Vista frontal') }
           tags = Detalhar.tags_cotas(model)
           so_dela = frente && !tags.empty? && tags.all? { |l| (frente.layers.include?(l)) == (l.get_attribute(Detalhar::DICT_D, 'cotas') != 'frontal') }

@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.49.0
+- Cotas internas nos cortes do M01: no corte lateral, o vão livre entre cada prateleira, a profundidade no corte e a das prateleiras mais rasas; no corte frontal, o vão livre de cada módulo, a largura total, a altura e o vão entre as prateleiras dentro de cada módulo
+- Cada corte mostra só as cotas dele; fundo de gaveta e ferragens não contam como prateleira
+- Autoteste confere as cotas internas no armário de teste
+
 ## 1.48.0
 - Cotas no próprio móvel do M01, prontas para o LayOut: largura total e de cada módulo, altura, profundidade nas laterais e a altura de cada gaveta (do lado do gaveteiro)
 - Móvel suspenso ganha a cota do piso até ele; balcão e aéreo no mesmo arquivo ganham a distância entre a bancada e o aéreo e a profundidade do aéreo

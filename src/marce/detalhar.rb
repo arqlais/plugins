@@ -480,12 +480,14 @@ module ArqLais
 
       # ------------------------------------------------------------ cotas no móvel
       # As cotas ficam no modelo (aparecem no LayOut como parte da vista, na escala certa), cada vista
-      # na sua etiqueta; cada cena mostra só as cotas dela (a isométrica e os cortes ficam sem cotas).
+      # e cada corte na sua etiqueta; cada cena mostra só as cotas dela (a isométrica fica sem cotas).
 
       ROTULO_COTAS = { 'lateral_esq' => 'lateral esquerda', 'lateral_dir' => 'lateral direita' }.freeze
 
       def nome_tag_cotas(chave)
-        r = ROTULO_COTAS[chave] || (chave =~ /\Afrontal(\d+)\z/ ? "vista frontal · braço #{Regexp.last_match(1).to_i + 1}" : 'vista frontal')
+        r = ROTULO_COTAS[chave]
+        r ||= "corte #{Regexp.last_match(1)}" if chave =~ /\Acorte_(\w+)\z/
+        r ||= chave =~ /\Afrontal(\d+)\z/ ? "vista frontal · braço #{Regexp.last_match(1).to_i + 1}" : 'vista frontal'
         "planê.mob · cotas #{r}"
       end
 
@@ -532,6 +534,7 @@ module ArqLais
         return (n =~ /braço (\d+)/ ? "frontal#{Regexp.last_match(1).to_i - 1}" : 'frontal') if n.start_with?('Vista frontal')
         return 'lateral_esq' if n.start_with?('Vista lateral esquerda')
         return 'lateral_dir' if n.start_with?('Vista lateral direita')
+        return "corte_#{Regexp.last_match(1)}" if n =~ /\ACorte (?:lateral|frontal) ([A-Z]+)\b/
         ''
       end
 

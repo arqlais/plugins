@@ -1,12 +1,10 @@
 {
-  "versao": "1.48.0",
+  "versao": "1.49.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "52a96d05b80c98d25c70d2426b569bfdf82dfe759ea038a7be749abc2ae31aa3",
+  "sha256": "450c433973b655bb529fcee81a6987cc7119e682e07f997d61d286d2db57dcad",
   "notas": [
-    "Cotas no próprio móvel do M01, prontas para o LayOut: largura total e de cada módulo, altura, profundidade nas laterais e a altura de cada gaveta (do lado do gaveteiro)",
-    "Móvel suspenso ganha a cota do piso até ele; balcão e aéreo no mesmo arquivo ganham a distância entre a bancada e o aéreo e a profundidade do aéreo",
-    "Ripas cotadas alternando uma em cima e outra embaixo, com o vão entre elas: nada fica sobreposto, cada fileira de cotas tem a sua distância",
-    "Cada vista mostra só as cotas dela (a isométrica e os cortes ficam limpos). As cotas vêm junto com as cenas; mexeu no móvel, use Extensões › planê.mob › Detalhamento › Refazer as cotas e atualize a referência no LayOut",
-    "O corte frontal passa no balcão e no aéreo quando os dois estão no mesmo arquivo"
+    "Cotas internas nos cortes do M01: no corte lateral, o vão livre entre cada prateleira, a profundidade no corte e a das prateleiras mais rasas; no corte frontal, o vão livre de cada módulo, a largura total, a altura e o vão entre as prateleiras dentro de cada módulo",
+    "Cada corte mostra só as cotas dele; fundo de gaveta e ferragens não contam como prateleira",
+    "Autoteste confere as cotas internas no armário de teste"
   ]
 }
