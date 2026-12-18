@@ -1,12 +1,8 @@
 {
-  "versao": "1.52.1",
+  "versao": "1.53.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "b153a0f63f6be2935d04f4da711127481fb65070567569dd83e3c39c10c5922a",
+  "sha256": "5354b126c044e241ad67b3a1f33e9abd5e4da87e05a225e8a1ca45b6c19136a7",
   "notas": [
-    "Dobradiça da biblioteca encaixa no lugar: o caneco é achado mesmo quando o fabricante desenha em arcos ou em escala, o caneco fica no furo da porta e anda com ela, e a chapa e o braço ficam presos na face de dentro da lateral (antes o bloco saía para fora do móvel ou nem entrava)",
-    "Furo do caneco a 4,5 mm da borda da porta (centro a 22 mm), como no desenho de detalhe; antes ficava a 22 mm da borda",
-    "Basculante agora tem dobradiças no 3D (no alto, presas embaixo do tampo), com o bloco da biblioteca; o puxador vai na borda de baixo",
-    "Bloco da biblioteca que não tem forma de perfil (kit de porta de correr com chapa de exemplo, par de corrediças) não é mais esticado como trilho ou corrediça: fica o desenho da planê.mob, com uma dica na conferência",
-    "Empacotar o plugin (npm run empacotar) funciona no Windows só com o Node, sem Python nem zip"
+    "Horas do projeto: a planê.mob conta sozinha o tempo em que você está mexendo no SketchUp (pausa quando você para) e separa em modelagem, marcenaria e detalhamento, somando o M00 com os M01, M02… da mesma pasta. A janela mostra o total, hoje, os últimos 7 dias, cada arquivo e o dia a dia; tem relatório completo para salvar em PDF e o botão mandar para a planê, que lança as horas no projeto do cliente. Fica em Extensões › planê.mob › Modelo e plugin › Horas do projeto, na central e no menu do painel"
   ]
 }

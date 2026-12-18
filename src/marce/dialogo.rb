@@ -191,6 +191,7 @@ module ArqLais
         d.add_action_callback('abrirRodape') { |_c, _j| Rodape.abrir }
 
         d.add_action_callback('abrirCentral') { |_c, _j| Central.abrir }
+        d.add_action_callback('abrirHoras') { |_c, _j| Horas.abrir }
 
         d.add_action_callback('abrirDetalhar') { |_c, _j| Detalhar.abrir }
 

@@ -24,9 +24,12 @@ module ArqLais
     require File.join(PASTA, 'ferramentas')
     require File.join(PASTA, 'detalhar')
     require File.join(PASTA, 'central')
+    require File.join(PASTA, 'horas')
 
     # arquivos M01/P01 gerados aqui ganham as cenas de detalhamento quando abrem (mesmo sem abrir a janela)
     Detalhar.observar
+    # horas de cada projeto: conta sozinho enquanto você mexe no arquivo (só anota, não mexe no modelo)
+    Horas.observar
 
     # sobras de versões anteriores (instaladores .rbz de 18 MB cada) saem da pasta temporária
     UI.start_timer(5, false) { Atualizar.limpar_temporarios } unless @limpou_temp
@@ -175,6 +178,7 @@ module ArqLais
       m_mod = menu.add_submenu('Modelo e plugin')
       m_mod.add_item(c_faces)
       m_mod.add_separator
+      m_mod.add_item('Horas do projeto') { Horas.abrir }
       m_mod.add_item('Autoteste (confere o plugin neste SketchUp)') { Autoteste.abrir }
       m_mod.add_item(c_atualizar)
       m_mod.add_item('Sobre a planê.mob') { cmd_sobre }

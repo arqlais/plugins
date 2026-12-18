@@ -29,6 +29,7 @@ module ArqLais
         'faces' => -> { Ferramentas.abrir('faces') },
         'nome' => -> { Ferramentas.abrir('nome') },
         'acervo' => -> { Ferramentas.abrir('acervo') },
+        'horas' => -> { Horas.abrir },
         'autoteste' => -> { Autoteste.abrir },
         'atualizar' => -> { Atualizar.botao },
         'sobre' => -> { Marce.cmd_sobre }

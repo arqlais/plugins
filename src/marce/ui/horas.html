@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horas</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* janela das horas: mesmos componentes da planê.mob (style.css), num cartão só, como a do detalhamento */
+html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
+.folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 16px}
+.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:16px}
+.cab-etapa p{margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
+.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
+.sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
+.sel .pulso{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose-ink);margin-right:7px;vertical-align:1px;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.35}}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.num{border:1px solid var(--linha);border-radius:var(--raio-p);padding:9px 10px 8px;background:#fff}
+.num small{display:block;font-size:10.8px;color:var(--texto-3);text-transform:lowercase}
+.num b{display:block;font-size:17px;font-weight:600;color:var(--texto);margin-top:2px;letter-spacing:-.01em}
+.barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--linha);margin:2px 0 8px}
+.barra span{display:block;height:100%}
+.leg{display:flex;flex-direction:column;gap:4px;font-size:11.8px;color:var(--texto-2)}
+.leg div{display:flex;align-items:center;gap:8px}.leg i{width:9px;height:9px;border-radius:3px;flex:none}
+.leg b{margin-left:auto;font-weight:600;color:var(--texto)}.leg em{font-style:normal;color:var(--texto-3);min-width:34px;text-align:right}
+.lista{display:flex;flex-direction:column;gap:2px}
+.lin{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--linha);font-size:12px;color:var(--texto)}
+.lin:last-child{border-bottom:0}
+.lin small{grid-column:1/-1;color:var(--texto-3);font-size:10.8px}
+.lin b{font-weight:600}
+.lin .mini{grid-column:1/-1;height:5px;margin:2px 0 0}
+button.lin{background:none;border:0;border-bottom:1px solid var(--linha);text-align:left;font:inherit;font-size:12px;cursor:pointer;border-radius:0}
+button.lin:hover{background:#faf8f6}
+button.lin.ativo{background:var(--acento-claro);border-radius:8px}
+.dia{display:grid;grid-template-columns:72px 1fr 52px;gap:8px;align-items:center;font-size:11.5px;color:var(--texto-2);padding:3px 0}
+.dia .barra{margin:0;height:8px;background:transparent}
+.dia b{text-align:right;font-weight:600;color:var(--texto)}
+.acoes{margin-top:14px;display:flex;gap:8px}.acoes .botao{flex:1}
+.pilulas{display:flex;gap:6px;flex-wrap:wrap}
+.nota{font-size:11.3px;color:var(--texto-3);line-height:1.45;margin:8px 0 0}
+.link{background:none;border:0;padding:0;font:inherit;font-size:11.3px;color:var(--rose-ink);text-decoration:underline;cursor:pointer}
+.vazio{font-size:12px;color:var(--texto-2);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="folha">
+<div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · horas</span><h3>as <em>horas</em></h3>
+<p>Conta sozinho o tempo em que você está mexendo no SketchUp e pausa quando você para. Separa por etapa e soma o M00 com os M01, M02… do mesmo projeto.</p></div>
+<div class="sel" id="agora"></div>
+<div id="proj"></div>
+<div class="grupo" id="g-todos"><h4>todos os projetos</h4><div class="lista" id="todos"></div></div>
+<div class="grupo"><h4>pausa</h4>
+<div class="pilulas" id="ocioso"></div>
+<p class="nota">Parou de mexer por mais tempo que isso (café, ligação, reunião), o tempo parado não conta. As horas ficam guardadas neste computador, não dentro do arquivo.</p></div>
+</div>
+<script>
+(function () {
+  var naSketchUp = !!(window.sketchup && window.sketchup.pronto);
+  var ETAPAS = [['modelagem', 'modelagem', '#3e4b57'], ['marcenaria', 'marcenaria', '#c9a59c'], ['detalhamento', 'detalhamento', '#9fb0bf']];
+  var st = null, escolhido = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(s) {
+    s = Math.round(s || 0);
+    if (s < 60) return s ? '< 1 min' : '0 min';
+    var m = Math.round(s / 60);
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    return h + ' h' + (r ? ' ' + (r < 10 ? '0' : '') + r : '');
+  }
+  function data(d) { var p = d.split('-'); return p[2] + '/' + p[1]; }
+  function dataLonga(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function soma(o) { var t = 0; ETAPAS.forEach(function (e) { t += (o && o[e[0]]) || 0; }); return t; }
+  function somar(a, b) { ETAPAS.forEach(function (e) { a[e[0]] = (a[e[0]] || 0) + ((b && b[e[0]]) || 0); }); return a; }
+  function enviar(acao, dados) { if (naSketchUp) window.sketchup[acao](JSON.stringify(dados || {})); }
+  function barra(o, total, classe) {
+    if (!total) return '<div class="barra ' + (classe || '') + '"></div>';
+    return '<div class="barra ' + (classe || '') + '">' + ETAPAS.map(function (e) { var v = (o && o[e[0]]) || 0; return v ? '<span style="width:' + (100 * v / total) + '%;background:' + e[2] + '"></span>' : ''; }).join('') + '</div>';
+  }
+
+  // projetos = pastas: junta os arquivos de cada uma
+  function projetos() {
+    var ps = {};
+    Object.keys(st.arquivos || {}).forEach(function (k) {
+      var a = st.arquivos[k], chave = a.pasta || '';
+      var p = ps[chave] || (ps[chave] = { chave: chave, nome: a.projeto || 'sem projeto', arquivos: [], etapas: {}, dias: {}, ultimo: '' });
+      var tot = {};
+      Object.keys(a.dias || {}).forEach(function (d) { somar(tot, a.dias[d]); somar(p.dias[d] || (p.dias[d] = {}), a.dias[d]); });
+      somar(p.etapas, tot);
+      p.arquivos.push({ chave: k, nome: a.nome, etapas: tot, total: soma(tot), ultimo: a.ultimo || '' });
+      if ((a.ultimo || '') > p.ultimo) p.ultimo = a.ultimo || '';
+    });
+    return Object.keys(ps).map(function (k) { var p = ps[k]; p.total = soma(p.etapas); p.arquivos.sort(function (x, y) { return x.nome < y.nome ? -1 : 1; }); return p; })
+      .sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; });
+  }
+
+  function desenhar() {
+    var lista = projetos();
+    var ag = document.getElementById('agora');
+    if (!st.atual) ag.innerHTML = '<b>Arquivo sem salvar</b><small>As horas já estão contando; quando você salvar, elas vão para o projeto da pasta.</small>';
+    else ag.innerHTML = '<span class="pulso"></span><b>' + esc(st.nome_projeto) + '</b> · contando agora' + (st.etapa ? ': ' + esc(st.etapa) : '') + '<small>' + esc(((st.arquivos[st.atual] || {}).nome) || 'este arquivo') + ' · pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada</small>';
+    if (escolhido == null || !lista.some(function (p) { return p.chave === escolhido; })) escolhido = st.projeto_atual && lista.some(function (p) { return p.chave === st.projeto_atual; }) ? st.projeto_atual : (lista[0] ? lista[0].chave : null);
+    var p = lista.filter(function (x) { return x.chave === escolhido; })[0];
+    document.getElementById('proj').innerHTML = p ? projetoHtml(p) : '<div class="grupo"><h4>este projeto</h4><p class="vazio">Ainda não tem horas contadas. Elas aparecem aqui assim que você começar a mexer num arquivo salvo.</p></div>';
+    document.getElementById('g-todos').hidden = lista.length < 2;
+    document.getElementById('todos').innerHTML = lista.map(function (x) {
+      return '<button class="lin' + (x.chave === escolhido ? ' ativo' : '') + '" data-proj="' + esc(x.chave) + '"><span><b>' + esc(x.nome) + '</b></span><b>' + fmt(x.total) + '</b><small>' + x.arquivos.length + ' arquivo(s) · último dia ' + (x.ultimo ? data(x.ultimo) : '—') + '</small></button>';
+    }).join('');
+    document.getElementById('ocioso').innerHTML = [3, 5, 10, 15].map(function (m) { return '<button class="pilula pequena' + (Math.round(st.ocioso / 60) === m ? ' ativo' : '') + '" data-ocioso="' + m + '">' + m + ' min</button>'; }).join('');
+  }
+
+  function projetoHtml(p) {
+    var hoje = (p.dias[st.hoje] && soma(p.dias[st.hoje])) || 0;
+    var sete = 0, lim = new Date(st.hoje + 'T12:00:00'); lim.setDate(lim.getDate() - 6);
+    var limS = lim.toISOString().slice(0, 10);
+    Object.keys(p.dias).forEach(function (d) { if (d >= limS) sete += soma(p.dias[d]); });
+    var dias = Object.keys(p.dias).sort().reverse();
+    var maxDia = Math.max.apply(null, dias.map(function (d) { return soma(p.dias[d]); }).concat([1]));
+    var h = '<div class="grupo"><h4>' + (p.chave === st.projeto_atual ? 'este projeto' : 'projeto') + ' · ' + esc(p.nome) + '</h4>';
+    h += '<div class="nums"><div class="num"><small>total</small><b>' + fmt(p.total) + '</b></div><div class="num"><small>hoje</small><b>' + fmt(hoje) + '</b></div><div class="num"><small>últimos 7 dias</small><b>' + fmt(sete) + '</b></div></div>';
+    h += barra(p.etapas, p.total);
+    h += '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(v) + '</b><em>' + (p.total ? Math.round(100 * v / p.total) : 0) + '%</em></div>'; }).join('') + '</div></div>';
+    h += '<div class="grupo"><h4>por arquivo</h4><div class="lista">' + p.arquivos.map(function (a) {
+      return '<div class="lin"><span>' + esc(a.nome) + '</span><b>' + fmt(a.total) + '</b>' + barra(a.etapas, a.total, 'mini') + '</div>';
+    }).join('') + '</div></div>';
+    h += '<div class="grupo"><h4>por dia</h4>' + dias.slice(0, 14).map(function (d) {
+      var o = p.dias[d], t = soma(o);
+      return '<div class="dia"><span>' + data(d) + '</span><div style="width:' + Math.max(4, 100 * t / maxDia) + '%">' + barra(o, t) + '</div><b>' + fmt(t) + '</b></div>';
+    }).join('') + (dias.length > 14 ? '<p class="nota">e mais ' + (dias.length - 14) + ' dia(s) no relatório completo</p>' : '') + '</div>';
+    h += '<div class="acoes"><button class="botao primario" id="relatorio">relatório completo</button></div>';
+    h += '<div class="acoes" style="margin-top:8px"><button class="botao" id="plane">mandar para a planê</button></div>';
+    h += '<p class="nota">Na planê você escolhe o projeto e as horas entram como trabalho feito, dia a dia. Mandar de novo só atualiza, não duplica. <button class="link" id="apagar">apagar as horas deste projeto</button></p>';
+    return h;
+  }
+
+  function atual() { return projetos().filter(function (x) { return x.chave === escolhido; })[0]; }
+
+  // relatório: página que abre no navegador (dá para imprimir em PDF)
+  function relatorio(p) {
+    var dias = Object.keys(p.dias).sort();
+    var cor = {}; ETAPAS.forEach(function (e) { cor[e[0]] = e[2]; });
+    function f0(v) { return v >= 30 ? fmt(v) : '—'; }
+    function bar(o, t) { return '<div class="b">' + ETAPAS.map(function (e) { var v = o[e[0]] || 0; return v && t ? '<span style="width:' + (100 * v / t) + '%;background:' + e[2] + '"></span>' : ''; }).join('') + '</div>'; }
+    var css = 'body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;color:#3e4b57;background:#f5f1ee;margin:0;padding:40px}main{max-width:820px;margin:0 auto;background:#fff;border-radius:18px;padding:36px 40px}' +
+      '.ey{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a88a80}h1{font-family:"The Seasons","Cormorant Garamond",Georgia,serif;font-weight:400;font-size:34px;margin:6px 0 2px}.sub{color:#8b939a;font-size:13px}' +
+      '.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}.nums div{border:1px solid #ebe1dc;border-radius:12px;padding:12px 14px}.nums small{color:#8b939a;font-size:11px}.nums b{display:block;font-size:22px;margin-top:2px}' +
+      'h2{font-size:12px;letter-spacing:.1em;text-transform:lowercase;color:#a88a80;margin:28px 0 10px}table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#8b939a;font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid #ddcfc8}td{padding:7px 8px;border-bottom:1px solid #ebe1dc}td.n,th.n{text-align:right;white-space:nowrap}tr.t td{font-weight:600;border-bottom:0}' +
+      '.b{display:flex;height:9px;border-radius:99px;overflow:hidden;background:#ebe1dc;min-width:80px}.b span{display:block}.leg{display:flex;gap:16px;font-size:12px;color:#66717b;margin-top:8px}.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}' +
+      '.rod{margin-top:28px;font-size:11px;color:#8b939a}@media print{body{background:#fff;padding:0}main{padding:0}}';
+    var h = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horas · ' + esc(p.nome) + '</title><style>' + css + '</style></head><body><main>';
+    h += '<div class="ey">planê.mob · relatório de horas</div><h1>' + esc(p.nome) + '</h1><div class="sub">' + (dias.length ? dataLonga(dias[0]) + ' a ' + dataLonga(dias[dias.length - 1]) + ' · ' + dias.length + ' dia(s) de trabalho' : '') + '</div>';
+    h += '<div class="nums"><div><small>total</small><b>' + fmt(p.total) + '</b></div><div><small>média por dia trabalhado</small><b>' + fmt(dias.length ? p.total / dias.length : 0) + '</b></div><div><small>arquivos</small><b>' + p.arquivos.length + '</b></div></div>';
+    h += '<h2>por etapa</h2>' + bar(p.etapas, p.total) + '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<span><i style="background:' + e[2] + '"></i>' + e[1] + ' · ' + fmt(v) + ' (' + (p.total ? Math.round(100 * v / p.total) : 0) + '%)</span>'; }).join('') + '</div>';
+    var cab = '<tr><th></th>' + ETAPAS.map(function (e) { return '<th class="n">' + e[1] + '</th>'; }).join('') + '<th class="n">total</th></tr>';
+    h += '<h2>por arquivo</h2><table>' + cab + p.arquivos.map(function (a) { return '<tr><td>' + esc(a.nome) + '</td>' + ETAPAS.map(function (e) { return '<td class="n">' + f0(a.etapas[e[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + fmt(a.total) + '</b></td></tr>'; }).join('') +
+      '<tr class="t"><td>total</td>' + ETAPAS.map(function (e) { return '<td class="n">' + fmt(p.etapas[e[0]]) + '</td>'; }).join('') + '<td class="n">' + fmt(p.total) + '</td></tr></table>';
+    h += '<h2>por dia</h2><table>' + cab.replace('<th></th>', '<th>dia</th>') + dias.map(function (d) { var o = p.dias[d]; return '<tr><td>' + dataLonga(d) + '</td>' + ETAPAS.map(function (e) { return '<td class="n">' + f0(o[e[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + fmt(soma(o)) + '</b></td></tr>'; }).join('') + '</table>';
+    h += '<div class="rod">Tempo contado pela planê.mob enquanto o arquivo estava em uso (pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada). Gerado em ' + dataLonga(st.hoje) + '.</div></main></body></html>';
+    return h;
+  }
+
+  // para a planê: compacto e sem acento quebrado (base64 de UTF-8, seguro na URL)
+  function pacote(p) {
+    var dias = Object.keys(p.dias).sort().slice(-120);
+    var o = { v: 1, p: p.nome, k: p.chave, e: {}, d: dias.map(function (d) { var x = p.dias[d]; return [d.replace(/-/g, ''), Math.round(x.modelagem || 0), Math.round(x.marcenaria || 0), Math.round(x.detalhamento || 0)]; }) };
+    ETAPAS.forEach(function (e) { o.e[e[0]] = Math.round(p.etapas[e[0]] || 0); });
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button');
+    if (!t) return;
+    if (t.dataset.proj != null) { escolhido = t.dataset.proj; desenhar(); window.scrollTo(0, 0); return; }
+    if (t.dataset.ocioso) { enviar('ocioso', { segundos: +t.dataset.ocioso * 60 }); if (!naSketchUp) { st.ocioso = +t.dataset.ocioso * 60; desenhar(); } return; }
+    var p = atual();
+    if (!p) return;
+    if (t.id === 'relatorio') { var h = relatorio(p); if (naSketchUp) enviar('relatorio', { projeto: p.nome, html: h }); else { window.__relatorio = h; } }
+    if (t.id === 'plane') { var d = pacote(p); if (naSketchUp) enviar('plane', { dados: d }); else window.__plane = d; }
+    if (t.id === 'apagar') enviar('apagar', { chave: p.chave, tipo: 'projeto', nome: p.nome });
+  });
+
+  window.Horas = {
+    receber: function (s) { st = s; desenhar(); },
+    relatorio: function () { return relatorio(atual()); },
+    pacote: function () { return pacote(atual()); }
+  };
+
+  if (naSketchUp) {
+    window.sketchup.pronto('');
+    setInterval(function () { if (!document.hidden) window.sketchup.estado(''); }, 30000);
+  } else {
+    // exemplo para conferir a janela fora do SketchUp
+    var hoje = new Date(), dd = function (n) { var x = new Date(hoje); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+    var dias = function (lista) { var o = {}; lista.forEach(function (l) { o[dd(l[0])] = { modelagem: l[1] * 60, marcenaria: l[2] * 60, detalhamento: l[3] * 60 }; }); return o; };
+    var base = 'c:/projetos/apto 82 morumbi';
+    window.Horas.receber({
+      hoje: dd(0), ocioso: 300, etapa: 'marcenaria', atual: base + '/marcenaria/m00 - apto 82 morumbi.skp', projeto_atual: base, nome_projeto: 'Apto 82 Morumbi',
+      arquivos: {
+        [base + '/marcenaria/m00 - apto 82 morumbi.skp']: { nome: 'M00 - Apto 82 Morumbi', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 48, 72, 0], [1, 95, 130, 0], [2, 140, 60, 0], [4, 180, 20, 0], [5, 75, 0, 0]]) },
+        [base + '/marcenaria/m01 - cozinha.skp']: { nome: 'M01 - Cozinha', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 5, 0, 64], [1, 0, 0, 38]]) },
+        [base + '/marcenaria/m02 - painel tv.skp']: { nome: 'M02 - Painel TV', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(1), dias: dias([[1, 3, 0, 41]]) },
+        'c:/projetos/casa lago/m00 - casa lago.skp': { nome: 'M00 - Casa Lago', projeto: 'Casa Lago', pasta: 'c:/projetos/casa lago', ultimo: dd(8), dias: dias([[8, 210, 95, 0], [9, 160, 40, 0]]) },
+        'c:/projetos/studio vila/m00.skp': { nome: 'M00', projeto: 'Studio Vila', pasta: 'c:/projetos/studio vila', ultimo: dd(15), dias: dias([[15, 90, 30, 0]]) }
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

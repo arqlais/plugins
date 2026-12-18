@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.53.0
+- Horas do projeto: a planê.mob conta sozinha o tempo em que você está mexendo no SketchUp (pausa quando você para) e separa em modelagem, marcenaria e detalhamento, somando o M00 com os M01, M02… da mesma pasta. A janela mostra o total, hoje, os últimos 7 dias, cada arquivo e o dia a dia; tem relatório completo para salvar em PDF e o botão mandar para a planê, que lança as horas no projeto do cliente. Fica em Extensões › planê.mob › Modelo e plugin › Horas do projeto, na central e no menu do painel
+
 ## 1.52.1
 - Dobradiça da biblioteca encaixa no lugar: o caneco é achado mesmo quando o fabricante desenha em arcos ou em escala, o caneco fica no furo da porta e anda com ela, e a chapa e o braço ficam presos na face de dentro da lateral (antes o bloco saía para fora do móvel ou nem entrava)
 - Furo do caneco a 4,5 mm da borda da porta (centro a 22 mm), como no desenho de detalhe; antes ficava a 22 mm da borda

@@ -411,6 +411,8 @@ module Sketchup
   class AppObserver; end
   class ModelObserver; end
   class SelectionObserver; end
+  class ViewObserver; end
+  class ToolsObserver; end
   def self.install_from_archive(path, *_a) (@installed ||= []) << path; true end
   def self.find_support_file(*_a) nil end
   def self.require(f) Kernel.require(f) end
@@ -1353,6 +1355,7 @@ module Sketchup
 
     def initialize(m) @model = m; @camera = Camera.new; @images = []; @vpw = 1600; @vph = 900 end
     def camera; @camera; end
+    def add_observer(o) (@observers ||= []) << o; true end
 
     def camera=(c)
       c = c[0] if c.is_a?(Array)
@@ -1466,6 +1469,8 @@ module Sketchup
     include Enumerable
     def initialize; @list = []; end
     def each(&b) @list.select(&:valid?).each(&b) end
+    def add_observer(o) (@observers ||= []) << o; true end
+    def model; Sketchup.active_model; end
     def to_a; @list.select(&:valid?); end
     def size; to_a.size; end
     alias length size
