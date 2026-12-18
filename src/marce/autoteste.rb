@@ -215,7 +215,11 @@ module ArqLais
       # portas, cria as cenas como no M01 e confere pela imagem se cada corte mostra o lado de dentro.
       # Tudo dentro de uma operação desfeita no fim; câmera e estilo voltam como estavam.
       COR_FRENTE = [235, 40, 235].freeze  # portas do armário de teste
-      COR_LATERAL = [40, 215, 235].freeze # lateral esquerda do armário de teste
+      # lateral esquerda do armário de teste: amarelo, porque o céu azul do estilo padrão parecia o ciano
+      # de antes e deixava o corte lateral "inconclusivo"
+      COR_LATERAL = [240, 200, 20].freeze
+      # durante as fotos do teste: sem céu e sem chão, fundo branco (nada no fundo parece a cor da peça)
+      FUNDO_TESTE = { 'DrawHorizon' => false, 'DrawGround' => false }.freeze
       NOME_DET = 'detalhamento (vistas e cortes)'.freeze
 
       def testar_detalhamento
@@ -230,7 +234,7 @@ module ArqLais
         cam_antes = copiar_camera(view.camera)
         ro = model.rendering_options
         estilo = {}
-        %w[RenderMode ModelTransparency DisplayColorByLayer DisplaySectionPlanes DisplaySectionCuts].each { |k| estilo[k] = ro[k] }
+        %w[RenderMode ModelTransparency DisplayColorByLayer DisplaySectionPlanes DisplaySectionCuts DrawHorizon DrawGround BackgroundColor].each { |k| estilo[k] = ro[k] }
         pasta = File.join(Sketchup.temp_dir, "planemob-autoteste-#{Time.now.to_i}")
         Dir.mkdir(pasta) unless File.directory?(pasta)
         model.start_operation('planê.mob: autoteste do detalhamento', true)
@@ -267,6 +271,8 @@ module ArqLais
           ro['DisplayColorByLayer'] = false
           ro['DisplaySectionPlanes'] = false
           ro['DisplaySectionCuts'] = true
+          FUNDO_TESTE.each { |k, v| ro[k] = v }
+          ro['BackgroundColor'] = Sketchup::Color.new(255, 255, 255)
           medidas = []
           [['frontal', COR_FRENTE, 'as portas'], ['lateral', COR_LATERAL, 'a lateral esquerda']].each do |tipo, cor, some|
             i = lista.index { |c| c["corte"] && c["nome"].sub(/\A\d+ /, "").start_with?("Corte #{tipo}") }
@@ -296,8 +302,10 @@ module ArqLais
               ok.call("corte #{tipo} mostra o lado de dentro", false, "imagem inconclusiva (#{pct(certo)} e #{pct(outro)}): mande este resultado")
             end
           end
-          padrao = medidas.map { |_t, _s, certo, outro| certo && outro && (certo < 0.01 && outro > 0.04) == Detalhar.sentido.positive? }
-          unless medidas.empty? || padrao.include?(nil)
+          # só as medidas claras contam: imagem inconclusiva não diz nada sobre o lado padrão
+          claras = medidas.select { |_t, _s, certo, outro| certo && outro && ((certo < 0.01 && outro > 0.04) || (outro < 0.01 && certo > 0.04)) }
+          padrao = claras.map { |_t, _s, certo, _o| (certo < 0.01) == Detalhar.sentido.positive? }
+          unless padrao.empty?
             ok.call('lado padrão dos cortes da planê.mob', padrao.all?, padrao.all? ? 'o padrão (olhar da câmera) está certo neste SketchUp' : 'o padrão está ao contrário neste SketchUp: mande este resultado')
           end
         rescue StandardError => e

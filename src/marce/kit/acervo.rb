@@ -73,7 +73,7 @@ module ArqLais
           itens.select { |fi| File.exist?(caminho(fi)) }.map do |fi|
             png = caminho(fi, 'png')
             fi.merge('miniatura' => File.exist?(png) ? png.tr('\\', '/') : nil)
-          end.sort_by { |fi| fi['criado'].to_s }.reverse
+          end.each_with_index.sort_by { |fi, i| [fi['criado'].to_s, i] }.reverse.map(&:first) # no mesmo segundo, o último guardado vem antes
         end
 
         def novo_id

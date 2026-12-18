@@ -465,6 +465,32 @@ class TesteDetalharSim < Minitest::Test
     refute r['itens'].find { |i| i['nome'] == 'lado padrão dos cortes da planê.mob' }['ok']
   end
 
+  # imagem inconclusiva (as duas fotos com a cor) não pode virar "padrão ao contrário"
+  def test_autoteste_inconclusivo_nao_acusa_lado_padrao
+    a = ArqLais::Marce::Autoteste
+    a.singleton_class.send(:alias_method, :fracao_cor_real, :fracao_cor) unless a.respond_to?(:fracao_cor_real)
+    a.define_singleton_method(:fracao_cor) do |view, _arq, cor|
+      sp = Sketchup.active_model.entities.active_section_plane
+      x, y, z, = sp.get_plane
+      dentro = Geom::Vector3d.new(x, y, z).dot(view.camera.direction) > 0
+      next(dentro ? 0.664 : 0.944) if cor == a::COR_LATERAL
+      dentro ? 0.0 : 0.67
+    end
+    m.rendering_options['DrawHorizon'] = true
+    m.rendering_options['DrawGround'] = true
+    r = a.testar_detalhamento
+    lat = r['itens'].find { |i| i['nome'] == 'corte lateral mostra o lado de dentro' }
+    refute lat['ok']
+    assert_match(/inconclusiva/, lat['detalhe'])
+    pad = r['itens'].find { |i| i['nome'] == 'lado padrão dos cortes da planê.mob' }
+    assert pad['ok'], pad.inspect
+    ro = m.rendering_options
+    assert_equal true, ro['DrawHorizon'], 'o céu volta como estava'
+    assert_equal true, ro['DrawGround'], 'o chão volta como estava'
+  ensure
+    a.singleton_class.send(:alias_method, :fracao_cor, :fracao_cor_real)
+  end
+
   def test_autoteste_do_detalhamento_nao_roda_no_projeto
     caixa('Balcão')
     r = ArqLais::Marce::Autoteste.testar_detalhamento
@@ -485,8 +511,14 @@ class TesteDetalharSim < Minitest::Test
     refute a.parecida?(cor.call(200, 200, 200), mag), 'chapa cinza'
     refute a.parecida?(cor.call(196, 138, 149), mag), 'rosé do estilo'
     refute a.parecida?(cor.call(0, 0, 0), mag), 'preenchimento do corte'
-    assert a.parecida?(cor.call(20, 100, 112), cia)
+    assert a.parecida?(cor.call(240, 200, 20), cia)
+    assert a.parecida?(cor.call(120, 100, 10), cia), 'lateral na sombra'
     refute a.parecida?(cor.call(235, 40, 235), cia)
+    # o céu do estilo padrão do SketchUp 2027 (medido na tela da Laís) não pode contar como a peça
+    [[88, 190, 230], [78, 185, 227], [133, 207, 236], [192, 229, 247], [190, 191, 196]].each do |c|
+      refute a.parecida?(cor.call(*c), cia), "céu/chão #{c.inspect}"
+      refute a.parecida?(cor.call(*c), mag), "céu/chão #{c.inspect}"
+    end
   end
 
   # ------------------------------------------------------------ cotas do móvel (1.48.0)

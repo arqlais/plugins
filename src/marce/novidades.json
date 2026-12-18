@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.53.1",
+    "notas": [
+      "Autoteste do detalhamento: o céu azul do SketchUp era confundido com a peça de teste e o corte lateral saía \"inconclusivo\" e o lado padrão \"ao contrário\". Agora o teste tira céu e chão das fotos e só julga o lado padrão com imagem clara",
+      "Acervo de decoração: o objeto guardado por último aparece primeiro, mesmo quando dois foram guardados no mesmo segundo"
+    ]
+  },
+  {
     "versao": "1.53.0",
     "notas": [
       "Horas do projeto: a planê.mob conta sozinha o tempo em que você está mexendo no SketchUp (pausa quando você para) e separa em modelagem, marcenaria e detalhamento, somando o M00 com os M01, M02… da mesma pasta. A janela mostra o total, hoje, os últimos 7 dias, cada arquivo e o dia a dia; tem relatório completo para salvar em PDF e o botão mandar para a planê, que lança as horas no projeto do cliente. Fica em Extensões › planê.mob › Modelo e plugin › Horas do projeto, na central e no menu do painel"
