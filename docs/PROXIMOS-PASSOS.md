@@ -125,3 +125,34 @@ Pendente (próximo da lista):
 - 1c, acabamento: usar o modelo de prancha dela no LayOut; cotas da iluminação (LED) sem sobrepor; cotas das gavetas por dentro.
 - 2 · fábrica de conteúdo: aguardando a decisão dela e o `fabrica-v1-index.html`.
 - 1d decoração por IA e 1e render por IA (precisam do modelo de cobrança BYOK e de chave de API; fazer numa rodada própria, com o plano curto antes).
+
+## Madrugada de 18/12, rodada 09:20
+Outra sessão tinha lançado a 1.49.0 e a 1.50.0 (detalhamento no LayOut, 1c) cinco minutos antes, então não mexi no 1c. O 2 (fábrica de conteúdo) continua parado esperando a decisão dela e o `fabrica-v1-index.html`. Peguei o próximo da lista, **1d decoração**, pela parte que não depende de IA nem de chave de API: o **nome personalizado** (letras de feltro editáveis em texto e cor, que está no briefing).
+
+Feito (`npm test` e `npm run test:ui` passando: 57 do motor, 43 + 8 do Ruby, 20 das ferramentas no SketchUp simulado, 5 delas novas):
+- **1.51.0 · nome em letras de feltro.** Arquivo novo `src/marce/kit/nome.rb`, dentro da janela das ferramentas (botão novo "nome"). Menu novo Extensões › planê.mob › **Decoração** › Nome em letras de feltro; na Central, grupo novo "decoração"; no botão direito, "Editar nome de feltro" quando um nome está selecionado.
+  - texto até 30 letras; letra reta (Segoe UI), infantil (Comic Sans), cursiva (Segoe Script), clássica (Georgia) ou outra fonte digitada; altura (3 a 150 cm), espessura do feltro e espaço entre as letras
+  - cada letra é um grupo com a cor dela (uma cor, duas alternadas ou colorido), nas 8 cores de feltro: rosé, mostarda, sálvia, terracota, azul-petróleo, rosé claro, cinza e cru; ou a palavra inteira numa peça só (para a cursiva)
+  - clicar na parede (até dentro de um grupo): o meio do nome fica no ponto clicado, de frente para fora, 1 mm afastado da parede (não pisca); com uma face selecionada vai no meio dela; sem nada, em pé na origem
+  - nada sobreposto: cada letra começa depois da anterior, medindo a letra de verdade
+  - editável: selecionar o nome traz as opções de volta para a janela e "atualizar" troca no mesmo lugar; tudo numa operação só (um Ctrl+Z)
+  - etiqueta "planê.mob · decoração"; o resultado mostra largura, altura e quantas peças de cada cor de feltro
+- Autoteste (ambiente): linha nova "nome em letras de feltro (fonte 3D)", monta "Ana" e desfaz.
+
+Versão lançada: **1.51.0** (SHA no `versao.json` confere com `dist/marce.rbz`).
+
+Para a Laís testar (botão "Atualizar planê.mob" na barra, reiniciar o SketchUp, num arquivo novo, nunca de cliente):
+1. Autoteste: a linha "nome em letras de feltro (fonte 3D)" deve sair ok.
+2. Desenhar uma parede, abrir Extensões › planê.mob › Decoração › Nome em letras de feltro, escrever um nome, "clicar na parede": o nome sai em pé, centralizado no clique, letra por letra.
+3. Selecionar o nome, trocar a fonte para cursiva e "palavra inteira", atualizar: troca no mesmo lugar.
+4. Conferir se as fontes ficaram bonitas no SketchUp dela (a prévia da janela é aproximada).
+
+Dúvidas para a Laís (segui o padrão enquanto isso):
+- Fontes: usei as que vêm em todo Windows. Se ela tiver a fonte que usa nos letreiros de feltro, é só escolher "outra fonte" e digitar o nome; se gostar, vira opção fixa.
+- Cores do feltro: usei a paleta laís 3d + mostarda, sálvia, cinza e cru. Trocar ou acrescentar é uma linha no `nome.rb`.
+
+Pendente (próximo da lista):
+- 1d, resto: painel com as abas criar · decorar · acervo · histórico, biblioteca por categoria, variações A/B/C, estilos; a parte de IA (imagem → objeto 3D) precisa do modelo BYOK e de chave de API: fazer com o plano curto antes.
+- 1c, acabamento: modelo de prancha dela no LayOut, cotas da iluminação e das gavetas por dentro.
+- 2 · fábrica de conteúdo: aguardando a decisão dela e o `fabrica-v1-index.html`.
+- 1e render por IA.
