@@ -17,6 +17,7 @@ module ArqLais
         'regras' => -> { Biblioteca.editar_regras },
         'detalhar' => -> { Detalhar.abrir },
         'cenas' => -> { Detalhar.cmd_cenas },
+        'cotas' => -> { Detalhar.cmd_cotas },
         'inverter' => -> { Detalhar.cmd_inverter },
         'rodape' => -> { Rodape.abrir },
         'ripado' => -> { Ferramentas.abrir('ripado') },

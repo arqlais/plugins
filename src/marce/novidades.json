@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.48.0",
+    "notas": [
+      "Cotas no próprio móvel do M01, prontas para o LayOut: largura total e de cada módulo, altura, profundidade nas laterais e a altura de cada gaveta (do lado do gaveteiro)",
+      "Móvel suspenso ganha a cota do piso até ele; balcão e aéreo no mesmo arquivo ganham a distância entre a bancada e o aéreo e a profundidade do aéreo",
+      "Ripas cotadas alternando uma em cima e outra embaixo, com o vão entre elas: nada fica sobreposto, cada fileira de cotas tem a sua distância",
+      "Cada vista mostra só as cotas dela (a isométrica e os cortes ficam limpos). As cotas vêm junto com as cenas; mexeu no móvel, use Extensões › planê.mob › Detalhamento › Refazer as cotas e atualize a referência no LayOut",
+      "O corte frontal passa no balcão e no aéreo quando os dois estão no mesmo arquivo"
+    ]
+  },
+  {
     "versao": "1.47.0",
     "notas": [
       "Puxador pelo tipo de móvel, no seu padrão: cava 45° nos balcões e gaveteiros, porta passante nos aéreos, perfil nas torres e no gabinete do lavabo, toque no rack. Vale para móvel novo; o móvel que você já fez continua com o puxador dele",

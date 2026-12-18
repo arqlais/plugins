@@ -223,6 +223,14 @@ module ArqLais
           lista = pl ? DetalharPlano.cenas(pl) : []
           ok.call('cria as cenas do móvel', r['ok'] && model.pages.size == lista.size && lista.size.positive?, r['msg'])
           ok.call('todas as cenas em vista paralela', model.pages.size.positive? && model.pages.all? { |pg| !pg.camera.perspective? }, "#{model.pages.size} cenas")
+          cot = Detalhar.cotas_feitas(model)
+          med = ->(t) { cot.select { |d| d.get_attribute(Detalhar::DICT_D, 'cota') == t }.map { |d| d.length.to_mm.round }.sort }
+          ok.call('cotas no móvel (largura, módulos, altura e profundidade)', med.call('largura') == [1218] && med.call('modulo') == [600, 600] && med.call('altura') == [800, 800, 800] && med.call('profundidade') == [518, 518],
+                  "largura #{med.call('largura').join(', ')} · módulos #{med.call('modulo').join(', ')} · altura #{med.call('altura').join(', ')} · profundidade #{med.call('profundidade').join(', ')} mm (esperado 1218 · 600, 600 · 800 nas 3 vistas · 518, com as laterais e as portas)")
+          frente = model.pages.find { |pg| pg.name.include?('Vista frontal') }
+          tags = Detalhar.tags_cotas(model)
+          so_dela = frente && !tags.empty? && tags.all? { |l| (frente.layers.include?(l)) == (l.get_attribute(Detalhar::DICT_D, 'cotas') != 'frontal') }
+          ok.call('cada cena mostra só as cotas dela', so_dela, "#{tags.size} etiquetas de cotas")
 
           ro['RenderMode'] = 2
           ro['ModelTransparency'] = false
@@ -351,6 +359,8 @@ module ArqLais
           m = model.materials["planê.mob autoteste #{k}"]
           model.materials.remove(m) if m && model.materials.respond_to?(:remove)
         end
+        # etiquetas das cotas do armário de teste (o desfazer já tira; isto é só se sobrar)
+        Detalhar.tags_cotas(model).each { |l| model.layers.remove(l) if model.layers.respond_to?(:remove) }
         ok.call('o arquivo voltou como estava (sem cenas, cortes nem peças do teste)', model.entities.size.zero? && model.pages.size.zero?, sobra.positive? ? 'o desfazer deixou sobras e elas foram apagadas' : 'ok')
       rescue StandardError => e
         res << { 'nome' => 'o arquivo voltou como estava', 'ok' => false, 'detalhe' => e.message }

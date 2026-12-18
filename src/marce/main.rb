@@ -157,6 +157,7 @@ module ArqLais
       m_det = menu.add_submenu('Detalhamento')
       m_det.add_item(c_detalhar)
       m_det.add_item('Criar cenas de detalhamento (este arquivo)') { Detalhar.cmd_cenas }
+      m_det.add_item('Refazer as cotas do móvel (este arquivo)') { Detalhar.cmd_cotas }
       m_det.add_item('Inverter cortes') { Detalhar.cmd_inverter }
       m_amb = menu.add_submenu('Ambiente')
       m_amb.add_item(c_rodape)

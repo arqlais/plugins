@@ -177,6 +177,32 @@ module ArqLais
         meio.round(1)
       end
 
+      # Profundidade onde o corte frontal passa: no meio do móvel, ou, se ele tem mais de um bloco na altura
+      # (balcão e aéreo no mesmo arquivo), no meio da faixa que os blocos têm em comum, para cortar os dois.
+      def meio_dos_blocos(caixas, b, t0, t1)
+        meio = (t0 + t1) / 2.0
+        ps = caixas.select { |c| dentro?(c, b['rect']) }.map do |c|
+          ts = [[c[0], c[1]], [c[3], c[4]]].map { |p| dot2(p, b['d']) }
+          [c[2], c[5], ts.min, ts.max]
+        end
+        blocos = []
+        ps.sort_by { |p| p[0] }.each do |z0, z1, a, z|
+          if blocos.empty? || z0 > blocos[-1][1] + 5
+            blocos << [z0, z1, a, z]
+          else
+            u = blocos[-1]
+            u[1] = [u[1], z1].max
+            u[2] = [u[2], a].min
+            u[3] = [u[3], z].max
+          end
+        end
+        return meio if blocos.size < 2
+        a = blocos.map { |x| x[2] }.max
+        z = blocos.map { |x| x[3] }.min
+        return meio if z - a < 20 || (meio > a + 5 && meio < z - 5)
+        (a + z) / 2.0
+      end
+
       # plano automático
       def analisar(caixas, dois_lados: false)
         caixas = caixas.select { |c| c[3] - c[0] >= 0 && c[4] - c[1] >= 0 && c[5] - c[2] >= 0 }.first(MAX_CAIXAS)
@@ -199,7 +225,7 @@ module ArqLais
                         'min' => s0.round(1), 'max' => s1.round(1), 'ativo' => cortes.size < MAX_CORTES, 'virar' => false, 'rotulo' => rot }
           end
           b['paineis_t'] = paineis_t(caixas, b, altura)
-          cortes << { 'id' => "b#{bi}f", 'tipo' => 'frontal', 'braco' => bi, 'pos' => desviar((t0 + t1) / 2.0, b['paineis_t'], t0, t1).round(1),
+          cortes << { 'id' => "b#{bi}f", 'tipo' => 'frontal', 'braco' => bi, 'pos' => desviar(meio_dos_blocos(caixas, b, t0, t1), b['paineis_t'], t0, t1).round(1),
                       'min' => t0.round(1), 'max' => t1.round(1), 'ativo' => true, 'virar' => false, 'rotulo' => "no meio da profundidade · #{cm(t1 - t0)} cm" }
         end
         { 'versao' => 1, 'forma' => tipo.to_s, 'caixa' => tot.map { |v| v.round(1) }, 'bracos' => lista, 'cortes' => cortes,
@@ -254,9 +280,9 @@ module ArqLais
         nb = ->(i) { varios ? " · braço #{i + 1}" : '' }
         out = []
         b1 = bs[0]
-        bs.each_with_index { |b, i| out << { 'nome' => "Vista frontal#{nb.call(i)}", 'dir' => b['d'] + [0], 'cima' => [0, 0, 1] } }
-        out << { 'nome' => 'Vista lateral esquerda', 'dir' => b1['u'] + [0], 'cima' => [0, 0, 1] }
-        out << { 'nome' => 'Vista lateral direita', 'dir' => b1['u'].map { |v| -v } + [0], 'cima' => [0, 0, 1] }
+        bs.each_with_index { |b, i| out << { 'nome' => "Vista frontal#{nb.call(i)}", 'dir' => b['d'] + [0], 'cima' => [0, 0, 1], 'cotas' => varios ? "frontal#{i}" : 'frontal' } }
+        out << { 'nome' => 'Vista lateral esquerda', 'dir' => b1['u'] + [0], 'cima' => [0, 0, 1], 'cotas' => 'lateral_esq' }
+        out << { 'nome' => 'Vista lateral direita', 'dir' => b1['u'].map { |v| -v } + [0], 'cima' => [0, 0, 1], 'cotas' => 'lateral_dir' }
         if plano['dois_lados']
           bs.each_with_index { |b, i| out << { 'nome' => "Vista posterior#{nb.call(i)}", 'dir' => b['f'] + [0], 'cima' => [0, 0, 1] } }
         end

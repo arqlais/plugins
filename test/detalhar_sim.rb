@@ -445,6 +445,9 @@ class TesteDetalharSim < Minitest::Test
     assert_includes nomes, 'corte frontal mostra o lado de dentro'
     assert_includes nomes, 'corte lateral mostra o lado de dentro'
     assert_includes nomes, 'lado padrão dos cortes da planê.mob'
+    assert_includes nomes, 'cotas no móvel (largura, módulos, altura e profundidade)'
+    assert_includes nomes, 'cada cena mostra só as cotas dela'
+    assert_empty D.tags_cotas(m), 'as etiquetas das cotas também saem'
     assert_equal 0, m.open_ops
     assert_equal 0, m.entities.size, 'o arquivo volta vazio'
     assert_equal 0, m.pages.size
@@ -483,5 +486,149 @@ class TesteDetalharSim < Minitest::Test
     refute a.parecida?(cor.call(0, 0, 0), mag), 'preenchimento do corte'
     assert a.parecida?(cor.call(20, 100, 112), cia)
     refute a.parecida?(cor.call(235, 40, 235), cia)
+  end
+
+  # ------------------------------------------------------------ cotas do móvel (1.48.0)
+  C = ArqLais::Marce::CotasPlano
+
+  def cotas; D.cotas_feitas(m); end
+  def do_tipo(t, vista = nil) cotas.select { |d| d.get_attribute(D::DICT_D, 'cota') == t && (vista.nil? || d.layer.get_attribute(D::DICT_D, 'cotas') == vista) } end
+  def medidas(t, vista = nil) do_tipo(t, vista).map { |d| d.length.to_mm.round }.sort end
+  def peca(nome, x, y, z, l, p, a, ents)
+    g = caixa(nome, x, l, p, a, y: y, z: z, ents: ents)
+    g.set_attribute('marce', 'peca', nome)
+    g
+  end
+
+  def test_cotas_do_movel_reto_em_cada_vista
+    armario(0, 180, 3)
+    r = D.criar_cenas(m)
+    assert r['ok'], r['msg']
+    assert_match(/cotas no móvel/, r['msg'])
+    assert_equal [1818], medidas('largura', 'frontal'), 'as laterais de teste passam 9 mm de cada lado'
+    assert_equal [600, 600, 600], medidas('modulo', 'frontal')
+    assert_equal [700], medidas('altura', 'frontal'), 'móvel no piso: só a altura'
+    assert_equal [550], medidas('profundidade', 'lateral_esq')
+    assert_equal [550], medidas('profundidade', 'lateral_dir')
+    assert_empty C.sobrepostas(cotas.map { |d| { 'vista' => d.layer.get_attribute(D::DICT_D, 'cotas'), 'a' => d.start[1].to_a.map(&:to_mm), 'b' => d.end[1].to_a.map(&:to_mm), 'off' => d.offset_vector.to_a.map(&:to_mm) } })
+    # a cota da largura fica embaixo, mais longe que a dos módulos (nada sobreposto)
+    assert do_tipo('largura').first.offset_vector.z < do_tipo('modulo').first.offset_vector.z
+    # cada cena mostra só as cotas dela
+    tags = D.tags_cotas(m).map { |l| [l.get_attribute(D::DICT_D, 'cotas'), l.name] }.to_h
+    assert_equal 'planê.mob · cotas vista frontal', tags['frontal']
+    frente = m.pages['01 Vista frontal']
+    assert_equal true, frente.layers_state[tags['frontal']]
+    assert_equal false, frente.layers_state[tags['lateral_esq']]
+    assert_equal true, m.pages['02 Vista lateral esquerda'].layers_state[tags['lateral_esq']]
+    iso = m.pages.find { |p| p.name.include?('Isométrica') }
+    assert tags.values.all? { |n| iso.layers_state[n] == false }, 'a isométrica fica sem cotas'
+    corte = m.pages.find { |p| p.name.include?('Corte lateral A') }
+    assert tags.values.all? { |n| corte.layers_state[n] == false }, 'os cortes ficam sem cotas'
+    assert frente.use_hidden_layers
+  end
+
+  def test_cada_gaveta_cotada_do_lado_do_gaveteiro
+    mov = armario(0, 180, 3)
+    # gaveteiro no módulo da direita: 3 frentes de 22,8 cm com 3 mm entre elas
+    3.times { |i| peca('Frente gaveta', 120.2, -1.8, i * 23.1, 59.6, 1.8, 22.8, mov.entities) }
+    # uma gaveta no módulo da esquerda, mais alta
+    peca('Frente gaveta', 0.2, -1.8, 40, 59.6, 1.8, 30, mov.entities)
+    peca('Frente gaveta interna', 60.2, 5, 10, 59.6, 1.8, 15, mov.entities)
+    D.criar_cenas(m)
+    g = do_tipo('gaveta', 'frontal')
+    assert_equal [228, 228, 228, 300], g.map { |d| d.length.to_mm.round }.sort
+    dir = g.select { |d| d.offset_vector.x > 0 }
+    esq = g.select { |d| d.offset_vector.x < 0 }
+    assert_equal 3, dir.size, 'as do gaveteiro da direita ficam à direita'
+    assert_equal 1, esq.size
+    # do lado direito, as gavetas ficam por fora da cota da altura
+    alt = do_tipo('altura', 'frontal').first
+    assert dir.all? { |d| d.offset_vector.x > alt.offset_vector.x }
+    assert dir.all? { |d| (d.start[1].x.to_mm - 1809).abs < 1 }, 'medida na beira do móvel'
+  end
+
+  def test_bancada_e_aereo_no_mesmo_arquivo
+    mov = m.entities.add_group
+    # balcão de 60 cm de fundo até 90 cm; aéreo de 35 cm encostado na parede, de 150 a 220 cm
+    caixa('Lateral', 0, 1.8, 60, 90, ents: mov.entities)
+    caixa('Lateral', 118.2, 1.8, 60, 90, ents: mov.entities)
+    caixa('Tampo', 0, 120, 60, 2, z: 88, ents: mov.entities)
+    aereo = m.entities.add_group
+    caixa('Lateral', 0, 1.8, 35, 70, y: 25, z: 150, ents: aereo.entities)
+    caixa('Lateral', 118.2, 1.8, 35, 70, y: 25, z: 150, ents: aereo.entities)
+    caixa('Base', 0, 120, 35, 1.8, y: 25, z: 150, ents: aereo.entities)
+    r = D.criar_cenas(m)
+    assert r['ok'], r['msg']
+    assert_equal [600], medidas('bancada_aereo', 'frontal'), 'distância bancada → aéreo'
+    assert_equal [700, 900], medidas('altura', 'frontal')
+    assert_equal [2200], medidas('altura_total', 'frontal')
+    assert_equal [600], medidas('profundidade', 'lateral_esq')
+    assert_equal [350], medidas('profundidade_aereo', 'lateral_esq')
+    # o corte frontal passa no balcão e no aéreo (entre 25 e 60 cm de fundo)
+    pos = D.plano_movel(m)['cortes'].find { |c| c['tipo'] == 'frontal' }['pos']
+    assert pos > 250 && pos < 600, "corte frontal em #{pos} mm não pega o aéreo"
+  end
+
+  def test_movel_suspenso_cota_do_piso
+    mov = m.entities.add_group
+    caixa('Lateral', 0, 1.8, 35, 70, z: 150, ents: mov.entities)
+    caixa('Lateral', 78.2, 1.8, 35, 70, z: 150, ents: mov.entities)
+    D.criar_cenas(m)
+    assert_equal [1500], medidas('piso', 'frontal')
+    assert_equal [700], medidas('altura', 'frontal')
+  end
+
+  def test_ripas_alternadas_em_cima_e_embaixo
+    mov = armario(0, 60, 1)
+    9.times { |i| peca('Ripa', 3 + i * 6, -3.8, 0, 3, 2, 70, mov.entities) }
+    D.criar_cenas(m)
+    r = do_tipo('ripa', 'frontal')
+    assert_equal 9, r.size
+    assert(r.all? { |d| (d.length.to_mm - 30).abs < 1 })
+    cima = r.select { |d| d.offset_vector.z > 0 }
+    baixo = r.select { |d| d.offset_vector.z < 0 }
+    assert_equal [5, 4], [cima.size, baixo.size], 'uma em cima, outra embaixo'
+    xs = r.sort_by { |d| d.start[1].x }.map { |d| d.offset_vector.z > 0 }
+    assert_equal [true, false, true, false, true, false, true, false, true], xs
+    assert_equal [30], medidas('vao_ripa', 'frontal')
+    # embaixo, as ripas ficam mais perto do móvel que os módulos e a largura
+    larg = do_tipo('largura').first
+    assert baixo.all? { |d| d.start[1].z + d.offset_vector.z > larg.start[1].z + larg.offset_vector.z }
+  end
+
+  def test_movel_em_l_cotas_de_cada_braco
+    armario(0, 240, 4, 60, 70, y0: 120)
+    perna = m.entities.add_group
+    (0..2).each { |i| caixa("Lateral perna #{i}", 180, 60, 1.8, 70, y: i * 60 - 0.9, ents: perna.entities) }
+    caixa('Base perna', 180, 60, 120, 1.8, ents: perna.entities)
+    D.criar_cenas(m)
+    tags = D.tags_cotas(m).map { |l| l.get_attribute(D::DICT_D, 'cotas') }
+    assert_includes tags, 'frontal0'
+    assert_includes tags, 'frontal1'
+    f2 = m.pages['02 Vista frontal · braço 2']
+    nome2 = D.nome_tag_cotas('frontal1')
+    assert_equal 'planê.mob · cotas vista frontal · braço 2', nome2
+    assert_equal true, f2.layers_state[nome2]
+    assert_equal false, f2.layers_state[D.nome_tag_cotas('frontal0')]
+  end
+
+  def test_refazer_cotas_nao_duplica_e_vale_para_cenas_antigas
+    armario(0, 120, 2)
+    D.criar_cenas(m)
+    n = cotas.size
+    assert n.positive?
+    # cena feita por uma versão antiga (sem a chave das cotas)
+    m.pages['01 Vista frontal'].delete_attribute(D::DICT_D, 'cotas')
+    r = D.cotar(m)
+    assert r['ok'], r['msg']
+    assert_equal n, cotas.size
+    assert_equal true, m.pages['01 Vista frontal'].layers_state[D.nome_tag_cotas('frontal')]
+    # um ctrl+z desfaz tudo de uma vez
+    assert_equal 0, m.open_ops
+  end
+
+  def test_cotar_arquivo_vazio_avisa
+    r = D.cotar(m)
+    refute r['ok']
   end
 end

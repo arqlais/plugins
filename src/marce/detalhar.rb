@@ -9,6 +9,7 @@
 # - As cenas só se criam sozinhas nos arquivos que esta função gerou neste computador (lista nas
 #   preferências do SketchUp), um instante depois de abrir: nunca no meio do aviso de abertura.
 require File.join(ArqLais::Marce::PASTA, 'detalhar_plano')
+require File.join(ArqLais::Marce::PASTA, 'cotas')
 
 module ArqLais
   module Marce
@@ -322,6 +323,11 @@ module ArqLais
 
       # caixa (mm, coordenadas do modelo) de cada peça: componentes/grupos sem grupos dentro e faces soltas
       def caixas(model)
+        pecas(model).map { |p| p['c'] }
+      end
+
+      # peças com nome (para as cotas: frentes de gaveta, ripas…) e caixa em mm
+      def pecas(model)
         out = []
         max = DetalharPlano::MAX_CAIXAS
         visitar = lambda do |ents, tr|
@@ -329,7 +335,8 @@ module ArqLais
             break if out.size >= max
             next if e.respond_to?(:hidden?) && e.hidden?
             if e.is_a?(Sketchup::Face)
-              out << caixa_mm(e.bounds, tr)
+              c = caixa_mm(e.bounds, tr)
+              out << { 'nome' => '', 'c' => c } if c
             elsif e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
               t = tr * e.transformation
               dents = e.definition.entities
@@ -337,13 +344,23 @@ module ArqLais
                 visitar.call(dents, t)
               else
                 bb = e.definition.bounds
-                out << caixa_mm(bb, t) unless bb.empty?
+                c = bb.empty? ? nil : caixa_mm(bb, t)
+                out << { 'nome' => nome_peca(e), 'c' => c } if c
               end
             end
           end
         end
         visitar.call(model.entities, Geom::Transformation.new)
-        out.compact
+        out
+      end
+
+      def nome_peca(e)
+        n = e.get_attribute(DICT, 'peca').to_s
+        n = e.name.to_s if n.empty?
+        n = e.definition.name.to_s if n.empty? && e.respond_to?(:definition)
+        n
+      rescue StandardError
+        ''
       end
 
       def caixa_mm(bb, t)
@@ -395,6 +412,8 @@ module ArqLais
         model.start_operation('planê.mob: cenas de detalhamento', true) if operacao
         begin
           apagar_cenas(model)
+          apagar_cotas(model)
+          ncotas = por_cotas(model, pl)
           bb = model.bounds
           centro = bb.center
           dist = [bb.diagonal * 3, 1000.mm].max
@@ -423,6 +442,7 @@ module ArqLais
             cam = Sketchup::Camera.new(centro.offset(d.reverse, dist), centro, vetor(c['cima']))
             cam.perspective = false
             ents.active_section_plane = sp
+            mostrar_cotas_no_modelo(model, c['cotas'])
             view.camera = cam
             view.zoom_extents
             pg = model.pages.add(nome_livre(model, c['nome']))
@@ -430,9 +450,12 @@ module ArqLais
             pg.use_section_planes = true
             pg.use_rendering_options = true
             pg.set_attribute(DICT_D, 'cena', true)
+            pg.set_attribute(DICT_D, 'cotas', c['cotas'].to_s)
+            cotas_da_cena(model, pg, c['cotas'])
             primeira ||= pg
           end
           ents.active_section_plane = nil
+          mostrar_cotas_no_modelo(model, lista.first && lista.first['cotas'])
           guardar = { 'caixa' => pl['caixa'], 'dois_lados' => pl['dois_lados'], 'cortes' => pl['cortes'] }
           model.set_attribute(DICT_D, 'plano', Util.json(guardar))
           model.pages.selected_page = primeira if primeira
@@ -449,9 +472,97 @@ module ArqLais
         model.save if auto && !model.path.to_s.empty?
         nc = lista.count { |c| c['corte'] }
         forma = pl['bracos'].size > 1 ? 'móvel em L' : 'móvel reto'
-        { 'ok' => true, 'msg' => "#{lista.size} cenas criadas (#{forma}, #{nc} corte(s))" + (auto ? ' e arquivo salvo' : '') + '. Se algum corte mostrar o lado errado, use inverter cortes.' }
+        cot = ncotas.positive? ? ", #{ncotas} cotas no móvel" : ''
+        { 'ok' => true, 'msg' => "#{lista.size} cenas criadas (#{forma}, #{nc} corte(s)#{cot})" + (auto ? ' e arquivo salvo' : '') + '. Se algum corte mostrar o lado errado, use inverter cortes.' }
       rescue StandardError => e
         erro("Não deu para criar as cenas: #{e.message}")
+      end
+
+      # ------------------------------------------------------------ cotas no móvel
+      # As cotas ficam no modelo (aparecem no LayOut como parte da vista, na escala certa), cada vista
+      # na sua etiqueta; cada cena mostra só as cotas dela (a isométrica e os cortes ficam sem cotas).
+
+      ROTULO_COTAS = { 'lateral_esq' => 'lateral esquerda', 'lateral_dir' => 'lateral direita' }.freeze
+
+      def nome_tag_cotas(chave)
+        r = ROTULO_COTAS[chave] || (chave =~ /\Afrontal(\d+)\z/ ? "vista frontal · braço #{Regexp.last_match(1).to_i + 1}" : 'vista frontal')
+        "planê.mob · cotas #{r}"
+      end
+
+      def tags_cotas(model)
+        model.layers.select { |l| l.get_attribute(DICT_D, 'cotas') }
+      end
+
+      def cotas_feitas(model)
+        model.entities.grep(Sketchup::Dimension).select { |d| d.get_attribute(DICT_D, 'cota') }
+      end
+
+      def apagar_cotas(model)
+        velhas = cotas_feitas(model)
+        model.entities.erase_entities(velhas) unless velhas.empty?
+      end
+
+      # põe as cotas do plano no modelo; devolve quantas
+      def por_cotas(model, pl)
+        lista = CotasPlano.cotas(pecas(model), pl)
+        ents = model.entities
+        tags = {}
+        lista.each do |c|
+          tag = tags[c['vista']] ||= begin
+            l = model.layers[nome_tag_cotas(c['vista'])] || model.layers.add(nome_tag_cotas(c['vista']))
+            l.set_attribute(DICT_D, 'cotas', c['vista'])
+            l
+          end
+          a = Geom::Point3d.new(*c['a'].map { |v| v.to_f.mm })
+          b = Geom::Point3d.new(*c['b'].map { |v| v.to_f.mm })
+          v = Geom::Vector3d.new(*c['off'].map { |x| x.to_f.mm })
+          d = ents.add_dimension_linear(a, b, v)
+          next unless d
+          d.layer = tag
+          d.set_attribute(DICT_D, 'cota', c['tipo'])
+        end
+        lista.size
+      end
+
+      # chave das cotas de uma cena (as cenas de versões antigas não guardavam: sai do nome)
+      def chave_cena(pg)
+        k = pg.get_attribute(DICT_D, 'cotas')
+        return k.to_s unless k.nil?
+        n = pg.name.to_s.sub(/\A\d+ /, '')
+        return (n =~ /braço (\d+)/ ? "frontal#{Regexp.last_match(1).to_i - 1}" : 'frontal') if n.start_with?('Vista frontal')
+        return 'lateral_esq' if n.start_with?('Vista lateral esquerda')
+        return 'lateral_dir' if n.start_with?('Vista lateral direita')
+        ''
+      end
+
+      def cotas_da_cena(model, pg, chave)
+        pg.use_hidden_layers = true if pg.respond_to?(:use_hidden_layers=)
+        tags_cotas(model).each { |l| pg.set_visibility(l, l.get_attribute(DICT_D, 'cotas') == chave.to_s) }
+      end
+
+      def mostrar_cotas_no_modelo(model, chave)
+        tags_cotas(model).each { |l| l.visible = l.get_attribute(DICT_D, 'cotas') == chave.to_s }
+      end
+
+      # refaz só as cotas (o móvel mudou depois das cenas): as cenas ficam e passam a mostrar as cotas novas
+      def cotar(model)
+        pl = plano_movel(model)
+        return erro('Não achei as peças do móvel neste arquivo.') unless pl
+        model.start_operation('planê.mob: cotas do móvel', true)
+        begin
+          apagar_cotas(model)
+          n = por_cotas(model, pl)
+          sel = model.pages.selected_page
+          cenas_feitas(model).each { |pg| cotas_da_cena(model, pg, chave_cena(pg)) }
+          mostrar_cotas_no_modelo(model, sel && nosso?(sel) ? chave_cena(sel) : 'frontal')
+          model.commit_operation
+          return erro('Não achei o que cotar neste móvel.') if n.zero?
+          extra = cenas_feitas(model).empty? ? ' Crie as cenas para cada vista mostrar só as cotas dela.' : ''
+          { 'ok' => true, 'msg' => "#{n} cotas no móvel.#{extra} No LayOut, atualize a referência do arquivo." }
+        rescue StandardError => e
+          model.abort_operation
+          erro("Não deu para cotar: #{e.message}")
+        end
       end
 
       def inverter_cortes(model)
@@ -665,6 +776,11 @@ module ArqLais
           return unless UI.messagebox('Este arquivo já tem as cenas de detalhamento da planê.mob. Refazer? As suas outras cenas ficam.', MB_YESNO) == IDYES
         end
         r = criar_cenas(model)
+        UI.messagebox(r['msg'])
+      end
+
+      def cmd_cotas
+        r = cotar(Sketchup.active_model)
         UI.messagebox(r['msg'])
       end
 
