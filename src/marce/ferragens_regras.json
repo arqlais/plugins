@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "leia": "Regras das ferragens da planê.mob (dobradiças e corrediças). Medidas em mm. Corrediça: o plugin usa sempre o maior comprimento da lista que cabe na gaveta, deixando a folgaFundo atrás. Para mudar do seu jeito: Extensões › planê.mob › Marcenaria › Regras das ferragens. A sua cópia fica na pasta da planê.mob no seu computador e vale para todos os móveis que você gerar ou editar depois. Apagar a sua cópia volta para estas regras.",
+  "leia": "Regras das ferragens da planê.mob (dobradiças, corrediças e puxadores). Medidas em mm. Corrediça: o plugin usa sempre o maior comprimento da lista que cabe na gaveta, deixando a folgaFundo atrás. Puxador: o que cada tipo de móvel novo já vem usando (cava, passante, perfil, toque, alca, barra, botao, testeira, recorte, nenhum); os tipos sem linha usam o de outros. Para mudar do seu jeito: Extensões › planê.mob › Marcenaria › Regras das ferragens. A sua cópia fica na pasta da planê.mob no seu computador e vale para todos os móveis que você gerar ou editar depois. Apagar a sua cópia volta para estas regras.",
   "dobradicas": {
     "quantidadePorAltura": [
       { "ate": 900, "quantidade": 2 },
@@ -26,5 +26,17 @@
   "corredicas": {
     "comprimentos": [250, 300, 350, 400, 450, 500, 550],
     "folgaFundo": 10
+  },
+  "puxadores": {
+    "porTipoDeMovel": {
+      "balcao": "cava",
+      "gaveteiro": "cava",
+      "aereo": "passante",
+      "torre": "perfil",
+      "geladeira": "perfil",
+      "gabinete": "perfil",
+      "rack": "toque"
+    },
+    "outros": "cava"
   }
 }

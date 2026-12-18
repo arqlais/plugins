@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.44.4', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.47.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -2270,6 +2270,9 @@
     if (padroes && padroes.spec) {
       Object.keys(padroes.spec).forEach(function (k) { spec[k] = E.util.deepMerge(spec[k], padroes.spec[k]); });
     }
+    // o tipo de puxador vem das regras das ferragens (cava nas bases, passante nos aéreos...); medidas e
+    // o puxador da minha biblioteca, se for o padrão salvo, continuam como ela deixou
+    if (E.puxadorDoTipo && spec.puxador && spec.puxador.tipo !== 'meu') spec.puxador.tipo = E.puxadorDoTipo(spec.tipo);
     return spec;
   }
 

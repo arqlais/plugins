@@ -276,7 +276,7 @@ module ArqLais
       def editar_regras
         f = arquivo_regras_usuario
         File.open(f, 'w:UTF-8') { |io| io.write(File.read(File.join(PASTA, 'ferragens_regras.json'), encoding: 'UTF-8')) } unless File.exist?(f)
-        UI.messagebox("Vou abrir as regras das ferragens: dobradiças (quantas por altura de porta, a distância das pontas e o tipo) e corrediças (os comprimentos que você compra e a folga no fundo).\n\n" \
+        UI.messagebox("Vou abrir as regras das ferragens: dobradiças (quantas por altura de porta, a distância das pontas e o tipo) corrediças (os comprimentos que você compra e a folga no fundo) e o puxador de cada tipo de móvel novo.\n\n" \
                       "Troque só os números, salve e abra o móvel de novo na planê.mob para valer.\n" \
                       "Para voltar ao padrão, apague o arquivo:\n#{f}")
         UI.openURL('file:///' + f.tr('\\', '/'))

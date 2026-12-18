@@ -1,10 +1,11 @@
 {
-  "versao": "1.46.0",
+  "versao": "1.47.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "4cf1f2587f06df8a8e943223bffb48e1cbf2f02771403a7edf430f91ddb2124f",
+  "sha256": "97cfa3eb4d5e4c3ef5a694a34a1274ef158af81fbc86af7132b0a5418d2173b9",
   "notas": [
-    "Corrediças pela tabela de regras: o plugin usa sempre o maior comprimento comercial que cabe na gaveta (250, 300, 350, 400, 450, 500 ou 550 mm), com 10 mm de folga no fundo. Vale para gavetas, gavetas internas, bandejas, sapateiras e calceiro",
-    "Nas regras das ferragens você deixa só os comprimentos que você compra e muda a folga do fundo",
-    "Conferência técnica explica quando a gaveta é rasa demais para a menor corrediça, e o Autoteste confere as corrediças de todos os móveis"
+    "Puxador pelo tipo de móvel, no seu padrão: cava 45° nos balcões e gaveteiros, porta passante nos aéreos, perfil nas torres e no gabinete do lavabo, toque no rack. Vale para móvel novo; o móvel que você já fez continua com o puxador dele",
+    "Trocar o tipo do móvel troca o puxador junto, a não ser que você tenha escolhido outro",
+    "Nas regras das ferragens você muda o puxador de cada tipo de móvel",
+    "Conferência técnica avisa quando o puxador encosta no da frente vizinha, e o Autoteste confere"
   ]
 }

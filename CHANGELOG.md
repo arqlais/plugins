@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.47.0
+- Puxador pelo tipo de móvel, no seu padrão: cava 45° nos balcões e gaveteiros, porta passante nos aéreos, perfil nas torres e no gabinete do lavabo, toque no rack. Vale para móvel novo; o móvel que você já fez continua com o puxador dele
+- Trocar o tipo do móvel troca o puxador junto, a não ser que você tenha escolhido outro
+- Nas regras das ferragens você muda o puxador de cada tipo de móvel
+- Conferência técnica avisa quando o puxador encosta no da frente vizinha, e o Autoteste confere
+
 ## 1.46.0
 - Corrediças pela tabela de regras: o plugin usa sempre o maior comprimento comercial que cabe na gaveta (250, 300, 350, 400, 450, 500 ou 550 mm), com 10 mm de folga no fundo. Vale para gavetas, gavetas internas, bandejas, sapateiras e calceiro
 - Nas regras das ferragens você deixa só os comprimentos que você compra e muda a folga do fundo

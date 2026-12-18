@@ -941,3 +941,47 @@ test('conferência das corrediças passa em todos os cenários', () => {
     assert.ok(r.ok, nome + ': ' + r.detalhe);
   });
 });
+
+// ------------------------------------------------------------------ ferragens por tabela (1.47.0): puxadores
+test('puxador pelo tipo de móvel: cava nas bases, passante nos aéreos, perfil nas torres e no lavabo, toque no rack', () => {
+  E.definirRegras(null);
+  const esperado = { balcao: 'cava', gaveteiro: 'cava', aereo: 'passante', torre: 'perfil', geladeira: 'perfil', gabinete: 'perfil', rack: 'toque', roupeiro: 'cava', estante: 'cava' };
+  Object.keys(esperado).forEach((t) => {
+    const s = E.specPadrao(t);
+    assert.strictEqual(s.puxador.tipo, esperado[t], t);
+    s.colunas = E.autoColunas(s);
+    const M = E.calcular(s);
+    assert.ok(M.ok, t + ' gera sem erro');
+    assert.ok(E.conferirPuxadores(M)[0].ok, t + ': ' + E.conferirPuxadores(M)[0].detalhe);
+  });
+  // trocar o tipo: o padrão acompanha; o que ela escolheu fica
+  let s = E.specPadrao('balcao');
+  assert.strictEqual(E.aplicarTipo(s, 'aereo').puxador.tipo, 'passante');
+  s.puxador.tipo = 'barra';
+  assert.strictEqual(E.aplicarTipo(s, 'aereo').puxador.tipo, 'barra');
+  // móvel salvo com outro puxador não muda ao abrir de novo
+  const salvo = E.specPadrao('aereo'); salvo.puxador.tipo = 'cava';
+  assert.strictEqual(E.normalizar(JSON.parse(JSON.stringify(salvo))).puxador.tipo, 'cava');
+});
+
+test('puxadores editados pela Laís; tipo que não existe volta para o padrão', () => {
+  try {
+    E.definirRegras({ puxadores: { porTipoDeMovel: { aereo: 'perfil', rack: 'xpto', gabinete: 'meu' }, outros: 'alca' } });
+    assert.strictEqual(E.specPadrao('aereo').puxador.tipo, 'perfil');
+    assert.strictEqual(E.specPadrao('rack').puxador.tipo, 'alca', 'tipo inválido: usa o de outros');
+    assert.strictEqual(E.specPadrao('gabinete').puxador.tipo, 'alca', '"da minha biblioteca" não vale como padrão');
+    assert.strictEqual(E.specPadrao('roupeiro').puxador.tipo, 'alca');
+    assert.strictEqual(E.specPadrao('balcao').puxador.tipo, 'cava', 'o que ela não mexeu continua de fábrica');
+  } finally {
+    E.definirRegras(null);
+  }
+});
+
+test('conferência: puxadores de frentes vizinhas que se encostam', () => {
+  const pux = (conj, col, x, z) => ({ nome: 'Puxador alça', grupo: 'ferragem', conj, col, x, y: -28, z, dx: 160, dy: 28, dz: 12 });
+  assert.deepStrictEqual(E.conflitosPuxadores([pux('C1', 0, 100, 500), pux('C2', 1, 270, 500)]), [{ colA: 1, colB: 2, vao: 10 }]);
+  assert.strictEqual(E.conflitosPuxadores([pux('C1', 0, 100, 500), pux('C2', 1, 300, 500)]).length, 0, '4 cm: ok');
+  assert.strictEqual(E.conflitosPuxadores([pux('C1', 0, 100, 500), pux('C1', 0, 200, 500)]).length, 0, 'mesma frente: ok');
+  assert.strictEqual(E.conflitosPuxadores([{ nome: 'Perfil testeira 45°', grupo: 'ferragem', conj: 'C1', col: 0, x: 0, y: -18, z: 0, dx: 600, dy: 18, dz: 18 }, { nome: 'Perfil testeira 45°', grupo: 'ferragem', conj: 'C2', col: 1, x: 603, y: -18, z: 0, dx: 600, dy: 18, dz: 18 }]).length, 0, 'perfil contínuo é de propósito');
+  cenarios().forEach(([nome, s]) => { const r = E.conferirPuxadores(E.calcular(s))[0]; assert.ok(r.ok, nome + ': ' + r.detalhe); });
+});

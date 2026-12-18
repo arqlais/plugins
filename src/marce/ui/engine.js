@@ -431,7 +431,7 @@
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
       frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', vidroForma: '', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30, canelado: 'roma' } },
-      puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
+      puxador: { tipo: puxadorDoTipo(tipo), tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
       divisorias: 'par',      // cada | par | nenhuma (padrão: portas em par, divisória a cada par)
@@ -455,6 +455,8 @@
   function aplicarTipo(spec, tipo) {
     var novo = specPadrao(tipo, spec.ambiente);
     ['materiais', 'chapa', 'esp', 'puxador', 'caixaInternaBranca', 'prancha', 'codigo'].forEach(function (k) { if (spec[k] !== undefined) novo[k] = clone(spec[k]); });
+    // trocou o tipo e o puxador era o padrão do tipo antigo: vem o padrão do tipo novo (escolha dela fica)
+    if (spec.puxador && spec.puxador.tipo === puxadorDoTipo(spec.tipo)) novo.puxador.tipo = puxadorDoTipo(tipo);
     novo.frentes.montagem = spec.frentes ? spec.frentes.montagem : novo.frentes.montagem;
     novo.frentes.veio = spec.frentes ? spec.frentes.veio : novo.frentes.veio;
     if (spec.origemVolume) {
@@ -776,6 +778,11 @@
     corredicas: {
       comprimentos: [250, 300, 350, 400, 450, 500, 550],
       folgaFundo: 10
+    },
+    // puxador de cada tipo de móvel novo (o padrão da Laís); o que ela escolher no móvel continua valendo
+    puxadores: {
+      porTipoDeMovel: { balcao: 'cava', gaveteiro: 'cava', aereo: 'passante', torre: 'perfil', geladeira: 'perfil', gabinete: 'perfil', rack: 'toque' },
+      outros: 'cava'
     }
   };
   var TIPOS_DOBRADICA = ['reta', 'curva', 'superCurva'];
@@ -821,9 +828,22 @@
         basculante: faixasOk(d.basculante, P.basculante),
         tipoPorMontagem: tpm
       },
-      corredicas: limparCorredicas(r && typeof r === 'object' && r.corredicas && typeof r.corredicas === 'object' ? r.corredicas : {})
+      corredicas: limparCorredicas(r && typeof r === 'object' && r.corredicas && typeof r.corredicas === 'object' ? r.corredicas : {}),
+      puxadores: limparPuxadores(r && typeof r === 'object' && r.puxadores && typeof r.puxadores === 'object' ? r.puxadores : {})
     };
   }
+  // puxadores: só tipos que o plugin desenha sozinho (o "da minha biblioteca" precisa de um modelo escolhido)
+  function puxadorValido(v) { return typeof v === 'string' && v !== 'meu' && Object.prototype.hasOwnProperty.call(PUXADORES, v); }
+  function limparPuxadores(x) {
+    var P = REGRAS_PADRAO.puxadores, por = {};
+    Object.keys(TIPOS).forEach(function (t) {
+      var v = x.porTipoDeMovel && x.porTipoDeMovel[t];
+      if (puxadorValido(v)) por[t] = v;
+      else if (P.porTipoDeMovel[t] && !(x.porTipoDeMovel && t in x.porTipoDeMovel)) por[t] = P.porTipoDeMovel[t];
+    });
+    return { porTipoDeMovel: por, outros: puxadorValido(x.outros) ? x.outros : P.outros };
+  }
+  function puxadorDoTipo(tipo) { var P = REGRAS.puxadores; return P.porTipoDeMovel[tipo] || P.outros; }
   // corrediças: só os comprimentos comerciais (mm, sem repetir, em ordem) e a folga do fundo
   function limparCorredicas(c) {
     var P = REGRAS_PADRAO.corredicas;
@@ -896,6 +916,28 @@
     });
     return [{ nome: 'corrediças pela tabela (comprimento comercial, folga de ' + C.folgaFundo + ' mm no fundo, a maior que cabe)', ok: !falhas.length,
       detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (trilhos.length ? trilhos.length + ' corrediça(s) conferida(s)' : 'sem gavetas') }];
+  }
+  // Puxadores salientes (alça, barra, botão, da biblioteca) de frentes diferentes a menos de 2 cm um do
+  // outro: um par de colunas por aviso. Perfis contínuos (testeira, perfil puxador) são assim de propósito.
+  function conflitosPuxadores(pecas) {
+    var pxs = (pecas || []).filter(function (p) { return p.grupo === 'ferragem' && p.conj && /^Puxador /.test(p.nome); });
+    var vistos = {}, out = [];
+    for (var a = 0; a < pxs.length; a++) for (var b = a + 1; b < pxs.length; b++) {
+      var A = pxs[a], B = pxs[b];
+      if (A.conj === B.conj || Math.abs(A.y - B.y) > 30) continue;
+      var vao = Math.max(B.x - (A.x + A.dx), A.x - (B.x + B.dx), B.z - (A.z + A.dz), A.z - (B.z + B.dz));
+      if (vao >= 20) continue;
+      var cA = (A.col || 0) + 1, cB = (B.col || 0) + 1, chave = Math.min(cA, cB) + '-' + Math.max(cA, cB);
+      if (vistos[chave]) continue;
+      vistos[chave] = true;
+      out.push({ colA: Math.min(cA, cB), colB: Math.max(cA, cB), vao: Math.round(vao * 10) / 10 });
+    }
+    return out;
+  }
+  function conferirPuxadores(M) {
+    var c = conflitosPuxadores(M.pecas);
+    return [{ nome: 'puxadores sem encostar no da frente vizinha', ok: !c.length,
+      detalhe: c.length ? c.map(function (x) { return 'colunas ' + x.colA + ' e ' + x.colB + ' (' + fmtNum(x.vao / 10, 1) + ' cm)'; }).slice(0, 4).join(' | ') : 'puxador ' + (PUXADORES[(M.spec && M.spec.puxador || {}).tipo] || '').toLowerCase() }];
   }
   function nDobradicasBasculante(largura) { return pelaFaixa(REGRAS.dobradicas.basculante, largura); }
   // peso aproximado da porta (kg): MDF ~750 kg/m³; vidro 4 mm ~10 kg/m²; quadro de alumínio ~0,6 kg/m
@@ -2937,6 +2979,11 @@
     fer.push({ item: 'Parafuso 4,0 × 40 mm (estimativa)', qtd: Math.ceil(nCx * 6 / 10) * 10, un: 'un' });
     R.ferragens = fer;
 
+    // conferência: puxador saliente de uma frente não pode encostar no da frente vizinha
+    conflitosPuxadores(fab.lista).forEach(function (c) {
+      aviso((c.colA === c.colB ? 'Coluna ' + c.colA : 'Colunas ' + c.colA + ' e ' + c.colB) + ': puxadores de frentes vizinhas ' + (c.vao <= 0 ? 'se encostam' : 'a só ' + fmtNum(c.vao / 10, 1) + ' cm um do outro') + '. Por quê: prensa o dedo e um bate no outro ao abrir. Use puxador menor, mude a posição ou troque por cava ou perfil.', null);
+    });
+
     return fim();
 
     function fim() {
@@ -3133,7 +3180,7 @@
     autoColunas: autoColunas, composicao: composicao, novaColuna: novaColuna, novaSecao: novaSecao, itensGaveta: itensGaveta,
     calcular: calcular, listaDePecas: listaDePecas, estimativaChapas: estimativaChapas,
     totaisMateriais: totaisMateriais, orcamento: orcamento, csvCorte: csvCorte, PRECOS_PADRAO: PRECOS_PADRAO, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
-    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas, conferirCorredicas: conferirCorredicas,
+    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas, conferirCorredicas: conferirCorredicas, puxadorDoTipo: puxadorDoTipo, conflitosPuxadores: conflitosPuxadores, conferirPuxadores: conferirPuxadores,
     fmt: { num: fmtNum, m: fmtM, cm: fmtCm, mm: fmtMm },
     util: { clone: clone, deepMerge: deepMerge }
   };

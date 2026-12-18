@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.47.0",
+    "notas": [
+      "Puxador pelo tipo de móvel, no seu padrão: cava 45° nos balcões e gaveteiros, porta passante nos aéreos, perfil nas torres e no gabinete do lavabo, toque no rack. Vale para móvel novo; o móvel que você já fez continua com o puxador dele",
+      "Trocar o tipo do móvel troca o puxador junto, a não ser que você tenha escolhido outro",
+      "Nas regras das ferragens você muda o puxador de cada tipo de móvel",
+      "Conferência técnica avisa quando o puxador encosta no da frente vizinha, e o Autoteste confere"
+    ]
+  },
+  {
     "versao": "1.46.0",
     "notas": [
       "Corrediças pela tabela de regras: o plugin usa sempre o maior comprimento comercial que cabe na gaveta (250, 300, 350, 400, 450, 500 ou 550 mm), com 10 mm de folga no fundo. Vale para gavetas, gavetas internas, bandejas, sapateiras e calceiro",
