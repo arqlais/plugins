@@ -8,7 +8,7 @@
 <style>
 /* janela das ferramentas: mesmos componentes da planê.mob (style.css) e do rodapé */
 html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:auto;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
-.ferrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;margin-bottom:12px}
+.ferrs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;margin-bottom:12px}
 .ferrs button{border:1px solid transparent;background:transparent;border-radius:var(--raio-p);padding:8px 2px 7px;font-size:10.5px;font-weight:500;color:var(--texto-2);display:flex;flex-direction:column;align-items:center;gap:5px;text-transform:lowercase;line-height:1.15;transition:border-color .15s,background .15s}
 .ferrs button:hover{border-color:var(--linha)}
 .ferrs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -26,6 +26,8 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
 .pilula i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block;margin-right:5px;vertical-align:-1px}
 .chips{margin:-2px 0 8px}
 .campo input[type=number]{width:78px}
+.campo input[type=text]{flex:1;min-width:0;width:auto}
+.prev svg.nome-prev{max-height:120px}
 .rot-pil{color:var(--texto-2);font-size:12px;text-transform:lowercase;margin:8px 0 6px}
 .prev{background:#faf8f6;border:1px solid var(--linha);border-radius:var(--raio-p);padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .prev svg{width:100%;height:auto;max-height:190px}
@@ -84,6 +86,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     forro: SVG('<path d="M4 3v18"/><path d="M4 6.5h17"/><path d="M7 10.5h14"/><path d="M7 12.5h14"/><path d="M7 10.5v2M4 10.5h1.6"/><path d="M14 12.5v2.2M12.6 16.6a1.4 1.4 0 0 0 2.8 0z"/>'),
     revestimento: SVG('<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>'),
     grade: SVG('<rect x="3.5" y="3.5" width="4" height="4" rx=".8"/><rect x="10" y="3.5" width="4" height="4" rx=".8"/><rect x="16.5" y="3.5" width="4" height="4" rx=".8"/><rect x="3.5" y="10" width="4" height="4" rx=".8"/><rect x="10" y="10" width="4" height="4" rx=".8"/><rect x="16.5" y="10" width="4" height="4" rx=".8"/><rect x="3.5" y="16.5" width="4" height="4" rx=".8"/><rect x="10" y="16.5" width="4" height="4" rx=".8"/><rect x="16.5" y="16.5" width="4" height="4" rx=".8"/>'),
+    nome: SVG('<path d="M3 18l4-12 4 12M4.6 14h4.8"/><path d="M13.5 18v-6.5a3.2 3.2 0 0 1 6.4 0V18"/><path d="M2.5 21h19"/>'),
     faces: SVG('<path d="M4 6h10v12H4z"/><path d="M17.5 8a4.5 4.5 0 0 1 0 8"/><path d="M17.5 16l-2.2-.4M17.5 16l.6-2.1"/>')
   };
 
@@ -256,6 +259,30 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     return /^#?[0-9a-f]{6}$/i.test(String(v || '')) ? (String(v).charAt(0) === '#' ? v : '#' + v) : lista[0][2];
   }
 
+  // nome em letras de feltro: as mesmas cores e fontes do kit/nome.rb
+  var CORES_FELTRO = [['rose', 'rosé', '#D1ADA4'], ['mostarda', 'mostarda', '#D4A24C'], ['salvia', 'sálvia', '#9FAE94'], ['terracota', 'terracota', '#B5674A'], ['petroleo', 'azul-petróleo', '#3E4D59'], ['rose_claro', 'rosé claro', '#E1CAC4'], ['cinza', 'cinza', '#A7A39E'], ['cru', 'cru', '#F2EFE8']];
+  var FONTES_NOME = { reta: "'Segoe UI', 'Poppins', Arial, sans-serif", infantil: "'Comic Sans MS', 'Comic Neue', cursive", cursiva: "'Segoe Script', 'Brush Script MT', cursive", serifa: "Georgia, 'Times New Roman', serif" };
+  function prevNome(p) {
+    var t = String(p.texto || '').replace(/\s+/g, ' ').trim(), alt = Math.max(3, Math.min(150, num(p.alt, 20))), esp = Math.max(0, num(p.espaco, 2));
+    if (!t) return '<span class="leg">escreva o nome acima</span>';
+    var fam = p.fonte === 'outra' && p.fonte_nome ? "'" + String(p.fonte_nome).replace(/'/g, '') + "', sans-serif" : (FONTES_NOME[p.fonte] || FONTES_NOME.reta);
+    var c1 = CORES_FELTRO.findIndex(function (c) { return c[0] === p.cor1; }); if (c1 < 0) c1 = 0;
+    var c2 = corDe(CORES_FELTRO, p.cor2 || 'petroleo'), k = 0, inteiro = p.pecas === 'inteiro';
+    var spans = t.split('').map(function (ch) {
+      if (ch === ' ') return '<tspan> </tspan>';
+      var cor = CORES_FELTRO[c1][2];
+      if (!inteiro && p.cores === 'alternar' && k % 2) cor = c2;
+      if (!inteiro && p.cores === 'colorido') cor = CORES_FELTRO[(c1 + k) % CORES_FELTRO.length][2];
+      k++;
+      return '<tspan fill="' + cor + '">' + esc(ch) + '</tspan>';
+    }).join('');
+    // tamanho na tela: o nome cabe na largura; o espaço entre letras fica na mesma proporção da altura
+    var rel = inteiro ? 0 : esp / alt, fs = Math.min(78, 276 / Math.max(1, t.length * (0.6 + rel))), ls = rel * fs;
+    return '<svg class="nome-prev" viewBox="0 0 300 110"><rect x="0" y="0" width="300" height="110" rx="10" fill="#f5f2ee"/>' +
+      '<text x="' + (150 + ls / 2).toFixed(1) + '" y="58" text-anchor="middle" dominant-baseline="middle" font-family="' + esc(fam) + '" font-weight="700" font-size="' + fs.toFixed(1) + '" letter-spacing="' + ls.toFixed(1) + '" stroke="rgba(0,0,0,.18)" stroke-width="1" paint-order="stroke" style="white-space:pre">' + spans + '</text></svg>' +
+      '<span class="leg">letras de ' + br(alt, 0) + ' cm · ' + (inteiro ? 'uma peça só' : k + ' letras soltas') + '</span>';
+  }
+
   // ---------------------------------------------------------------- formulários
   // tipos: pil (pílulas), num (campo), chave (interruptor), cor (pílulas com amostra), cartoes, botoes, html
   var CM = 'cm';
@@ -403,6 +430,32 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
         return '<b>Só o objeto</b><small>Em grade: copia em colunas e linhas a partir dele.</small>';
       }
     },
+    nome: {
+      nome: 'nome', titulo: 'nome em <em>feltro</em>',
+      intro: 'O nome da criança (ou uma palavra) em letras de feltro na parede. Clique na parede no meio de onde ele fica. Cada letra é uma peça com a sua cor; depois é só selecionar o nome e mudar o texto, a fonte ou as cores.',
+      grupos: [
+        { h: 'nome', campos: [
+          { t: 'txt', k: 'texto', rot: 'nome ou palavra', d: 'Laura', max: 30 },
+          { t: 'pil', k: 'fonte', rot: 'letra', d: 'reta', ops: [['reta', 'reta'], ['infantil', 'infantil'], ['cursiva', 'cursiva'], ['serifa', 'clássica'], ['outra', 'outra fonte']] },
+          { t: 'txt', k: 'fonte_nome', rot: 'nome da fonte', d: '', max: 60, se: function (p) { return p.fonte === 'outra'; } },
+          { t: 'pil', k: 'pecas', rot: 'peças', d: 'letras', ops: [['letras', 'letras soltas'], ['inteiro', 'palavra inteira']] }] },
+        { h: 'prévia', prev: prevNome },
+        { h: 'medidas', campos: [
+          { t: 'num', k: 'alt', rot: 'altura da letra', un: CM, d: 20, chips: [10, 15, 20, 30, 40] },
+          { t: 'num', k: 'esp', rot: 'espessura do feltro', un: CM, d: 1, passo: 0.5, chips: [0.5, 1, 2, 3] },
+          { t: 'num', k: 'espaco', rot: 'espaço entre letras', un: CM, d: 2, passo: 0.5, chips: [0, 1, 2, 4], se: function (p) { return p.pecas !== 'inteiro'; } }] },
+        { h: 'cores', campos: [
+          { t: 'pil', k: 'cores', d: 'uma', ops: [['uma', 'uma cor'], ['alternar', 'alternar duas'], ['colorido', 'colorido']], se: function (p) { return p.pecas !== 'inteiro'; } },
+          { t: 'cor', k: 'cor1', rot: 'cor', d: 'rose', ops: CORES_FELTRO },
+          { t: 'cor', k: 'cor2', rot: 'segunda cor', d: 'petroleo', ops: CORES_FELTRO, se: function (p) { return p.pecas !== 'inteiro' && p.cores === 'alternar'; } }] }
+      ],
+      acoes: function (sel) { return sel && sel.nome ? [['update', 'atualizar o nome selecionado'], ['pick', 'fazer outro: clicar na parede']] : [['pick', 'clicar na parede'], ['build', sel && sel.faces ? 'fazer no meio da face' : 'fazer na origem']]; },
+      sel: function (s) {
+        if (s && s.nome) return '<b>Nome selecionado</b><small>As opções dele estão abaixo. Mude o que quiser e clique em atualizar: ele fica no mesmo lugar.</small>';
+        if (s && s.faces) return '<b>' + s.faces + ' face(s) selecionada(s)</b><small>O nome vai no meio da face, de frente para fora.</small>';
+        return '<b>Nada selecionado</b><small>Clique em "clicar na parede" e depois no ponto onde fica o meio do nome.</small>';
+      }
+    },
     faces: {
       nome: 'faces e peso', titulo: 'faces e <em>peso</em>',
       intro: 'Antes do render: vira para fora as faces de costas (azuis) e passa a pintura do verso para a frente. Sem nada selecionado, vale para o modelo inteiro. Abaixo, o que deixa o arquivo pesado e como aliviar.',
@@ -428,7 +481,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
       }
     }
   };
-  var ORDEM = ['ripado', 'forro', 'revestimento', 'grade', 'faces'];
+  var ORDEM = ['ripado', 'forro', 'revestimento', 'grade', 'nome', 'faces'];
 
   function texHtml(p) {
     var tx = p.texturas || [];
@@ -473,6 +526,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
       return '<div class="campo"><label for="f-' + c.k + '">' + c.rot + '</label><input type="number" id="f-' + c.k + '" data-num="' + c.k + '" value="' + esc(v) + '" step="' + (c.passo || 1) + '" min="0"><span class="un">' + (c.un || '') + '</span></div>' +
         (c.chips ? '<div class="pilulas chips">' + c.chips.map(function (x) { return '<button class="pilula pequena' + (num(v, NaN) === x ? ' ativo' : '') + '" data-k="' + c.k + '" data-v="' + x + '">' + String(x).replace('.', ',') + '</button>'; }).join('') + '</div>' : '');
     }
+    if (c.t === 'txt') return '<div class="campo"><label for="f-' + c.k + '">' + c.rot + '</label><input type="text" id="f-' + c.k + '" data-txt="' + c.k + '" value="' + esc(v) + '" maxlength="' + (c.max || 60) + '" autocomplete="off"></div>';
     if (c.t === 'chave') return '<label class="interruptor"><input type="checkbox" data-chave="' + c.k + '"' + (v !== false && v ? ' checked' : '') + '><span class="trilho"></span><span class="txt">' + c.rot + '</span></label>';
     if (c.t === 'pronto') return '<div class="rot-pil">' + c.rot + '</div><div class="pilulas" style="margin-bottom:6px">' + c.ops.map(function (o, i) { return '<button class="pilula pequena" data-pronto="' + esc(c.rot) + ':' + i + '">' + o[0] + '</button>'; }).join('') + '</div>';
     if (c.t === 'botoes') return '<div class="linha-bt">' + c.itens.map(function (b) { return '<button class="botao' + (b[2] ? ' primario' : '') + ' pequeno" data-acao="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div>';
@@ -585,6 +639,8 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     }
   });
   document.addEventListener('input', function (ev) {
+    var kt = ev.target.getAttribute('data-txt');
+    if (kt) { params(S.ferr)[kt] = ev.target.value; guardar(); desenharPrev(); return; }
     var k = ev.target.getAttribute('data-num'); if (!k) return;
     params(S.ferr)[k] = num(ev.target.value, 0);
     guardar(); desenharPrev(); estimar();
@@ -602,7 +658,12 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     abrir: function (f) { if (f && FERR[f]) { S.ferr = f; mostrar(null); desenhar(); estimar(true); } },
     resposta: function (r, res) { var cb = espera[r]; delete espera[r]; if (cb) cb(res); },
     resultado: function (f, res) { if (f && FERR[f] && f !== S.ferr) { S.ferr = f; desenhar(); } receber(res); },
-    selecao: function (info) { S.sel = info; desenharSel(); desenharAcoes(); estimar(); }
+    selecao: function (info) {
+      var antes = S.sel && S.sel.nome;
+      S.sel = info; desenharSel(); desenharAcoes(); estimar();
+      // selecionou um nome feito aqui: as opções dele vêm para a janela
+      if (S.ferr === 'nome' && info && info.nome && !antes) chamar('edit', {}, receber);
+    }
   };
   desenhar();
   if (window.sketchup && window.sketchup.pronto) window.sketchup.pronto('{}');

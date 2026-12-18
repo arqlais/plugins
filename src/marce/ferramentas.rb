@@ -1,17 +1,17 @@
 # planê.mob — janela "ferramentas" (fora da marcenaria): ripado, forro e tabica, revestimento,
-# copiar em grade e faces e peso do modelo. Uma janela só; cada ferramenta tem o seu formulário.
+# copiar em grade, faces e peso do modelo e o nome em letras de feltro (decoração). Uma janela só; cada ferramenta tem o seu formulário.
 #
 # JS -> Ruby : sketchup.acao(JSON {req, ferr, acao, p}) · sketchup.pronto()
 # Ruby -> JS : Kit.resposta(req, res) · Kit.resultado(ferr, res) (depois de um clique no modelo)
 #              Kit.selecao(info) (a seleção mudou) · Kit.abrir(ferr)
 module ArqLais
   module Marce
-    %w[base ripado forro faces revestimento grade].each { |f| require File.join(PASTA, 'kit', f) }
+    %w[base ripado forro faces revestimento grade nome].each { |f| require File.join(PASTA, 'kit', f) }
 
     module Ferramentas
       LISTA = {
         'ripado' => Kit::Ripado, 'forro' => Kit::Forro, 'revestimento' => Kit::Revestimento,
-        'grade' => Kit::Grade, 'faces' => Kit::Faces
+        'grade' => Kit::Grade, 'faces' => Kit::Faces, 'nome' => Kit::Nome
       }.freeze
       @dlg = nil unless instance_variable_defined?(:@dlg)
 
@@ -83,7 +83,8 @@ module ArqLais
           'faces' => sel.grep(Sketchup::Face).length,
           'arestas' => sel.grep(Sketchup::Edge).length,
           'objetos' => sel.count { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) },
-          'paginacao' => !Kit::Revestimento.grupo_paginacao(sel.to_a).nil?
+          'paginacao' => !Kit::Revestimento.grupo_paginacao(sel.to_a).nil?,
+          'nome' => !Kit::Nome.selecionado(sel.to_a).nil?
         }
       end
 

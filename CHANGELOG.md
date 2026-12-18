@@ -1,5 +1,12 @@
 # Novidades da planê.mob
 
+## 1.51.0
+- Decoração, primeira parte: nome em letras de feltro. Extensões › planê.mob › Decoração › Nome em letras de feltro (ou pela Central, ou na janela das ferramentas, botão "nome")
+- Escreva o nome, escolha a letra (reta, infantil, cursiva, clássica ou outra fonte do seu computador), a altura, a espessura do feltro e o espaço entre as letras, e clique na parede no meio de onde ele fica
+- Cada letra é uma peça com a sua cor: uma cor só, duas alternadas ou colorido, nas cores de feltro da laís 3d. Ou a palavra inteira numa peça só, bom para a letra cursiva
+- Para mudar depois, é só selecionar o nome: as opções voltam para a janela e "atualizar" troca no mesmo lugar (botão direito › Editar nome de feltro também abre)
+- Autoteste confere se as letras 3D saem neste SketchUp
+
 ## 1.50.0
 - Pranchas no LayOut: no arquivo do móvel (M01) com as cenas, Extensões › planê.mob › Detalhamento › Montar as pranchas no LayOut (ou pela Central). Sai um .layout A3 na pasta do móvel, com as vistas numa folha, os cortes na seguinte e a isométrica no fim, cada uma com o nome e a escala embaixo
 - A escala é escolhida sozinha: a maior em que as vistas cabem juntas (1:10, 1:20, 1:25…); nada fica sobreposto nem para fora da folha

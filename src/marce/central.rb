@@ -27,6 +27,7 @@ module ArqLais
         'grade' => -> { Ferramentas.abrir('grade') },
         'furo' => -> { Recorte.executar },
         'faces' => -> { Ferramentas.abrir('faces') },
+        'nome' => -> { Ferramentas.abrir('nome') },
         'autoteste' => -> { Autoteste.abrir },
         'atualizar' => -> { Atualizar.botao },
         'sobre' => -> { Marce.cmd_sobre }

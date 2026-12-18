@@ -1,4 +1,4 @@
-# Testa as ferramentas (kit/: ripado, forro, revestimento, copiar em grade, faces e peso) num
+# Testa as ferramentas (kit/: ripado, forro, revestimento, copiar em grade, faces e peso, nome) num
 # SketchUp simulado com geometria de verdade (test/sim/su_sim.rb, veio do plugin antigo).
 # Roda cada ação como a janela chamaria (Ferramentas.executar) e confere o que foi criado.
 # Uso: ruby test/ferramentas_sim.rb   (o ruby_test.rb também roda este arquivo)
@@ -352,6 +352,95 @@ class TesteFerramentasSim < Minitest::Test
     refute r['ok']
     assert_match(/planê\.mob/, r['msg'])
     assert m.entities.to_a.include?(g)
+  end
+
+  # ------------------------------------------------------------------ nome em letras de feltro
+  def letras_de(g) g.definition.entities.grep(Sketchup::ComponentInstance) end
+
+  def test_nome_na_origem_letras_soltas_alternando
+    r = ok!(run_kit('nome', 'build', 'texto' => '  Ana  Lu ', 'alt' => 20, 'esp' => 1, 'espaco' => 2, 'cores' => 'alternar', 'cor1' => 'rose', 'cor2' => 'salvia'))
+    g = grupos(/\ANome/)
+    assert_equal 1, g.size
+    assert_equal 'Nome · Ana Lu', g[0].name
+    assert_equal 'planê.mob · decoração', g[0].layer.name
+    assert_equal ['planê.mob · nome em letras de feltro', :ok], ultima_op
+    letras = letras_de(g[0])
+    assert_equal 5, letras.size, 'uma peça por letra (os espaços não viram peça)'
+    assert_equal '5', r['stats'][0][1]
+    nomes = letras.sort_by { |l| l.bounds.min.x }.map { |l| l.material.name }
+    assert_equal ['planê.mob · feltro rosé', 'planê.mob · feltro sálvia'] * 2 + ['planê.mob · feltro rosé'], nomes
+    # nada sobreposto: cada letra começa depois da anterior, com o espaço pedido
+    caixas = letras.map(&:bounds).sort_by { |b| b.min.x }
+    caixas.each_cons(2) { |a, b| assert_operator b.min.x, :>=, a.max.x + 2.cm - 0.001, 'letras encostadas ou sobrepostas' }
+    # no grupo: meio do nome na origem e o fundo das letras na parede (z = 0)
+    xs = caixas.map { |b| [b.min.x, b.max.x] }.flatten
+    assert_in_delta 0, (xs.min + xs.max) / 2, 0.001
+    assert caixas.all? { |b| b.min.z.abs < 0.001 }, 'letra fora do plano da parede'
+    # no modelo: em pé, de frente (para -y), com a altura e a espessura pedidas
+    bb = g[0].bounds
+    assert_in_delta 20.cm, bb.depth, 0.01
+    assert_in_delta 1.cm + 1.mm, -bb.min.y, 0.01, 'o feltro devia sair 1 mm da parede, para a frente'
+    assert m.selection.to_a.include?(g[0]), 'o nome feito fica selecionado'
+  end
+
+  def test_nome_clicando_na_parede_dentro_de_grupo
+    w = m.entities.add_group
+    f = w.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
+    r = ok!(run_kit('nome', 'pick', 'texto' => 'Bia', 'alt' => 30))
+    assert r['clicando']
+    assert_kind_of K::Pickers::FacePicker, m.tool
+    m.tool.instance_variable_get(:@ao_clicar).call(f, w.transformation, pt(150, 0, 140))
+    assert_equal 'nome', @avisos.last[0]
+    assert @avisos.last[1]['ok'], @avisos.last[1]['msg']
+    g = grupos(/\ANome/)[0]
+    c = g.bounds.center
+    assert_in_delta 150.cm, c.x, 0.01, 'o meio do nome devia ficar no ponto clicado'
+    assert_in_delta 140.cm, c.z, 0.01
+    lado = f.normal.y
+    assert_operator c.y * lado, :>, 0, 'nome atrás da parede'
+  end
+
+  def test_nome_selecionado_atualiza_no_mesmo_lugar
+    ok!(run_kit('nome', 'build', 'texto' => 'Leo', 'alt' => 20))
+    g = grupos(/\ANome/)[0]
+    g.transformation = Geom::Transformation.translation(Geom::Vector3d.new(50.cm, 0, 120.cm))
+    sel(g)
+    assert F.resumo_selecao(m)['nome'], 'a janela devia saber que é um nome'
+    v = ok!(run_kit('nome', 'edit'))['valores']
+    assert_equal 'Leo', v['texto']
+    ok!(run_kit('nome', 'update', v.merge('texto' => 'Leonardo', 'cores' => 'colorido', 'cor1' => 'mostarda')))
+    assert_equal 1, grupos(/\ANome/).size, 'atualizar não pode criar outro nome'
+    assert_equal 'Nome · Leonardo', g.name
+    assert_equal 8, letras_de(g).size
+    cores = letras_de(g).sort_by { |l| l.bounds.min.x }.map { |l| l.material.name.sub('planê.mob · feltro ', '') }
+    assert_equal %w[mostarda sálvia terracota azul-petróleo], cores.first(4)
+    assert_in_delta 50.cm, g.transformation.origin.x, 0.001, 'saiu do lugar'
+    assert_equal ['planê.mob · atualizar nome', :ok], ultima_op
+    # build com o nome selecionado também atualiza (não duplica)
+    ok!(run_kit('nome', 'build', v.merge('texto' => 'Léo', 'pecas' => 'inteiro')))
+    assert_equal 1, grupos(/\ANome/).size
+    assert_equal 1, letras_de(g).size, 'palavra inteira é uma peça só'
+  end
+
+  def test_nome_no_meio_da_face_selecionada
+    f = m.entities.add_face(pt(0, 0, 0), pt(200, 0, 0), pt(200, 0, 100), pt(0, 0, 100))
+    sel(f)
+    ok!(run_kit('nome', 'build', 'texto' => 'Sol'))
+    c = grupos(/\ANome/)[0].bounds.center
+    assert_in_delta 100.cm, c.x, 0.01
+    assert_in_delta 50.cm, c.z, 0.01
+  end
+
+  def test_nome_vazio_ou_comprido_avisa_e_nao_mexe
+    r = run_kit('nome', 'build', 'texto' => '   ')
+    refute r['ok']
+    assert_match(/Escreva o nome/, r['msg'])
+    r = run_kit('nome', 'build', 'texto' => 'a' * 31)
+    refute r['ok']
+    assert_match(/até 30/, r['msg'])
+    assert_empty grupos(/\ANome/)
+    r = run_kit('nome', 'update', 'texto' => 'Ana')
+    refute r['ok']
   end
 
   # ------------------------------------------------------------------ janela

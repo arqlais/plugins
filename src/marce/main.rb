@@ -134,6 +134,7 @@ module ArqLais
       c_grade = comando('Copiar em grade', 'Espalha cópias numa face (luminárias no forro) ou ao longo de linhas (cadeiras, postes)', nil) { Ferramentas.abrir('grade') }
       c_faces = comando('Faces e peso do modelo', 'Vira as faces de costas para fora, mostra o que pesa e limpa o modelo', nil) { Ferramentas.abrir('faces') }
       c_detalhar = comando('Gerar arquivo do móvel (M01 / P01)', 'Separa os móveis selecionados do M00 em M01, M02… (marmoraria P01, P02…) com as cenas de vistas e cortes', 'detalhar') { Detalhar.abrir }
+      c_nome = comando('Nome em letras de feltro', 'Nome personalizado na parede: letras de feltro com fonte, cor e medidas que você muda depois', nil) { Ferramentas.abrir('nome') }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       c_central = comando('Central da planê.mob', 'Todas as funções da planê.mob num lugar só, com como usar', nil) { Central.abrir }
@@ -167,6 +168,8 @@ module ArqLais
       m_amb.add_item(c_revest)
       m_amb.add_item(c_grade)
       m_amb.add_item(c_cuba)
+      m_dec = menu.add_submenu('Decoração')
+      m_dec.add_item(c_nome)
       m_mod = menu.add_submenu('Modelo e plugin')
       m_mod.add_item(c_faces)
       m_mod.add_separator
@@ -204,6 +207,8 @@ module ArqLais
           ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_novo }
         elsif model.selection.any? { |e| Rodape.rodape?(e) }
           ctx.add_item('Editar rodapé (planê.mob)') { Rodape.abrir }
+        elsif Kit::Nome.selecionado(model.selection.to_a)
+          ctx.add_item('Editar nome de feltro (planê.mob)') { Ferramentas.abrir('nome') }
         elsif model.selection.any? { |e| Recorte.objeto?(e) }
           ctx.add_item(c_cuba)
         end

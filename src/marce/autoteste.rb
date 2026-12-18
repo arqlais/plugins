@@ -79,8 +79,28 @@ module ArqLais
         dob = regras['dobradicas'].is_a?(Hash) ? regras['dobradicas'] : {}
         ok.call('regras das ferragens (tabela)', erro_r.nil? && dob['quantidadePorAltura'].is_a?(Array),
                 erro_r ? "sua cópia tem erro de digitação: #{erro_r}" : (File.exist?(Biblioteca.arquivo_regras_usuario) ? 'usando a sua cópia' : 'regras de fábrica'))
+        ok.call(*teste_nome_feltro)
         ok.call("versão da planê.mob #{VERSAO}", true, PASTA)
         { 'versao' => VERSAO, 'itens' => itens, 'regras' => regras }
+      end
+
+      # nome em letras de feltro: monta "Ana" num grupo dentro de uma operação desfeita no fim
+      # (o arquivo aberto não muda)
+      def teste_nome_feltro
+        rot = 'nome em letras de feltro (fonte 3D)'
+        model = Sketchup.active_model
+        return [rot, false, 'decoração não carregou'] unless defined?(Kit::Nome)
+        letras = 0
+        model.start_operation('planê.mob: autoteste do nome', true)
+        begin
+          g = model.entities.add_group
+          letras = Kit::Nome.montar(g, 'texto' => 'Ana', 'alt' => 10, 'esp' => 1, 'cores' => 'alternar')[:pecas]
+        ensure
+          model.abort_operation
+        end
+        [rot, letras == 3, letras == 3 ? '3 letras de 3' : "saíram #{letras} letras de 3"]
+      rescue StandardError => e
+        [rot, false, "#{e.class}: #{e.message}"]
       end
 
       # ------------------------------------------------------------ um móvel
