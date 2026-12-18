@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.44.2",
+    "notas": [
+      "Arquivo do móvel (M01, M02…): ao abrir o arquivo gerado, as 7 cenas de detalhamento agora aparecem sozinhas de verdade (antes não saíam no Windows)",
+      "O M01 guarda o móvel inteiro da planê.mob: dá para abrir e editar o móvel pela planê.mob dentro do M01"
+    ]
+  },
+  {
     "versao": "1.44.1",
     "notas": [
       "Móvel com fundo duplo (ilha, estante dupla face): o corte frontal não cai mais dentro da chapa do meio, passa no vão do módulo da frente, e o corte de trás passa no módulo de trás"

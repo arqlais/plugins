@@ -1,7 +1,7 @@
 # planê.mob — detalhamento: separa os móveis do M00 em arquivos M01, M02… (marmoraria P01, P02…)
 # e cria as cenas de detalhamento (vistas e cortes) quando o arquivo gerado abre.
 #
-# - O arquivo sai do "salvar como" do próprio componente (definition.save_as): o M00 não é fechado.
+# - O arquivo sai do "salvar como" de um envoltório com o móvel inteiro dentro (o M00 não é fechado e o móvel continua editável no M01).
 # - Tudo o que muda no M00 (nome do móvel e o vínculo) fica numa operação só; se algo der errado,
 #   a operação é desfeita, os arquivos novos são apagados e os substituídos voltam como estavam.
 # - O vínculo guarda o código e o nome do arquivo (não o caminho inteiro): a pasta do cliente pode
@@ -165,6 +165,29 @@ module ArqLais
 
       def erro(msg) { 'ok' => false, 'msg' => msg } end
 
+      # Salva o móvel inteiro (o grupo com os dados da planê.mob), e não só o que tem dentro dele:
+      # assim o M01 continua editável pela planê.mob. O envoltório temporário sai do M00 logo depois.
+      def salvar_com_movel(model, inst, destino, nome)
+        ents = model.active_entities
+        copia = inst.is_a?(Sketchup::Group) ? inst.copy : ents.add_instance(inst.definition, inst.transformation)
+        (inst.attribute_dictionaries || []).each do |dic|
+          dic.each_pair { |k, v| copia.set_attribute(dic.name, k, v) }
+        end
+        copia.name = nome
+        copia.material = inst.material
+        copia.layer = inst.layer
+        envolve = ents.add_group(copia)
+        interno = envolve.entities.find { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }
+        interno.transformation = Geom::Transformation.new if interno # eixos do móvel = eixos do arquivo
+        envolve.definition.save_as(destino)
+      ensure
+        if envolve && envolve.valid?
+          envolve.erase!
+        elsif copia && copia.valid?
+          copia.erase!
+        end
+      end
+
       def gerar(model, op)
         return erro('Salve o M00 primeiro (na pasta de marcenaria do cliente): os M01, M02… são criados na mesma pasta.') if model.path.to_s.empty?
         insts = alvos(model)
@@ -187,7 +210,7 @@ module ArqLais
             tmp = File.join(pasta, "~planemob-#{Process.pid}-#{i}.skp")
             File.delete(tmp) if File.exist?(tmp)
             temps << tmp
-            it[:inst].definition.save_as(tmp)
+            salvar_com_movel(model, it[:inst], tmp, "#{it[:codigo]} - #{it[:nome]}")
             raise "não consegui salvar #{it[:arquivo]}" unless File.file?(tmp) && File.size(tmp) > 0
             it[:tmp] = tmp
           end
@@ -451,15 +474,27 @@ module ArqLais
 
       # ------------------------------------------------------------ arquivos que esperam as cenas
 
+      # A lista fica num .json próprio: no Windows o read_default do SketchUp tenta executar o
+      # texto guardado e quebra (SyntaxError) com caminhos como C:/Users/..., e as cenas não saíam.
+      def arquivo_pendentes
+        base = ENV['APPDATA'].to_s.empty? ? Sketchup.temp_dir.to_s : File.join(ENV['APPDATA'], 'planemob')
+        Dir.mkdir(base) unless File.directory?(base)
+        File.join(base, 'pendentes.json')
+      end
+
       def pendentes
-        v = Util.ler_json(Sketchup.read_default(PREF, 'pendentes', '[]').to_s)
+        arq = arquivo_pendentes
+        return [] unless File.file?(arq)
+        v = Util.ler_json(File.read(arq, encoding: 'UTF-8'))
         v.is_a?(Array) ? v : []
-      rescue StandardError
+      rescue StandardError, ScriptError
         []
       end
 
       def salvar_pendentes(lista)
-        Sketchup.write_default(PREF, 'pendentes', Util.json(lista.uniq.last(200)))
+        File.write(arquivo_pendentes, Util.json(lista.uniq.last(200)), encoding: 'UTF-8')
+      rescue StandardError
+        nil
       end
 
       # chamado pelo observador quando um arquivo abre: só age nos que esta função gerou
@@ -479,7 +514,7 @@ module ArqLais
           end
         end
         UI.start_timer(0.3, false) { religar_janela }
-      rescue StandardError
+      rescue StandardError, ScriptError
         nil
       end
 

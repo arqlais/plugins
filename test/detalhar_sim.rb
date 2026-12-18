@@ -49,6 +49,8 @@ class TesteDetalharSim < Minitest::Test
     UI.log = []
     $timers = []
     @raiz = Dir.mktmpdir('planemob-detalhar')
+    ENV['APPDATA'] = File.join(@raiz, 'appdata') # a lista de pendentes fica num .json aqui
+    FileUtils.mkdir_p(ENV['APPDATA'])
     @marc = File.join(@raiz, 'Cliente [2026]', 'Marcenaria')
     FileUtils.mkdir_p(@marc)
     m.path = File.join(@marc, 'M00 - Apto.skp')
@@ -77,6 +79,7 @@ class TesteDetalharSim < Minitest::Test
     assert_equal [:ok], m.ops.map(&:last).uniq
     assert_equal 2, D.pendentes.size
     refute skps.any? { |f| f.include?('~planemob') }, 'sobrou arquivo temporário'
+    assert_equal 2, m.entities.grep(Sketchup::Group).size, 'sobrou o envoltório temporário no M00'
   end
 
   def test_proximo_numero_livre_continua_da_pasta
@@ -200,10 +203,12 @@ class TesteDetalharSim < Minitest::Test
     a.set_attribute(D::DICT_D, 'codigo', 'M01')
     a.set_attribute(D::DICT_D, 'arquivo', 'M01 - Cozinha.skp')
     a.set_attribute(D::DICT_D, 'tipo', 'M')
-    b.definition.define_singleton_method(:save_as) { |_p| raise 'disco cheio' }
+    original = D.method(:salvar_com_movel)
+    D.define_singleton_method(:salvar_com_movel) { |mod, inst, dest, nome| inst == b ? raise('disco cheio') : original.call(mod, inst, dest, nome) }
     sel(a, b)
     r = D.gerar(m, 'tipo' => 'M', 'atualizar' => true)
     refute r['ok']
+    D.define_singleton_method(:salvar_com_movel, original)
     assert_match(/Nada mudou/, r['msg'])
     assert_equal [:desfeita], m.ops.map(&:last)
     assert_equal ['M00 - Apto.skp', 'M01 - Cozinha.skp'], skps
