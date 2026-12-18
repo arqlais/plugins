@@ -105,6 +105,7 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
     var M = E.calcular(c.spec);
     var erros = (M.avisos || []).filter(function (a) { return a.nivel === 'erro'; });
     var motor = [{ nome: 'motor calcula o móvel', ok: M.ok, detalhe: M.ok ? M.pecas.length + ' peças · ' + (M.conjuntos || []).length + ' portas/gavetas' : erros.map(function (a) { return a.msg; }).join(' | ') }];
+    if (M.ok && E.conferirDobradicas) motor = motor.concat(E.conferirDobradicas(M));
     if (!M.ok) { resultados.push({ nome: c.nome, itens: motor }); cartao(id, c.nome, motor); return setTimeout(proximo, 10); }
     cartao(id, c.nome, motor, true);
     var dados = { nome: c.nome, captura: !!c.captura, spec: M.spec, modelo: { pecas: M.pecas, conjuntos: M.conjuntos, resumo: M.resumo }, lista: E.listaDePecas(M.pecas, M.spec.materiais) };
@@ -142,6 +143,7 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
   window.Auto = {
     iniciar: function (amb) {
       ambienteR = amb; versao = (amb && amb.versao) || '';
+      if (amb && amb.regras && E.definirRegras) E.definirRegras(amb.regras); // as regras das ferragens que valem neste PC
       document.getElementById('lista').innerHTML = '<p class="eyebrow">ambiente</p>';
       cartao('c-amb', 'SketchUp e arquivos do plugin', amb ? amb.itens : []);
       var t = document.createElement('p'); t.className = 'eyebrow'; t.textContent = 'móveis gerados de verdade e desfeitos no fim'; document.getElementById('lista').appendChild(t);

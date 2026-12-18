@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.45.0
+- Dobradiças pela tabela de regras: até 90 cm de porta = 2, até 160 cm = 3, até 200 cm = 4 e acima = 5 (porta pesada ou larga ganha mais), sempre a 10 cm das pontas e as do meio distribuídas por igual
+- Tipo da dobradiça pela montagem da porta: reta quando a porta cobre a lateral, curva na divisória e super curva na porta embutida
+- As regras ficam num arquivo que você pode mudar: Extensões › planê.mob › Marcenaria › Regras das ferragens (ou pela Central). Apagar a sua cópia volta ao padrão
+- Conferência técnica avisa porta alta com poucas dobradiças, e o Autoteste confere as dobradiças de todos os móveis
+
 ## 1.44.4
 - Autoteste: texto do resultado das vistas e cortes mais claro
 

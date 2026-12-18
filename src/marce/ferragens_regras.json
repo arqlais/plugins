@@ -1,0 +1,26 @@
+{
+  "versao": 1,
+  "leia": "Regras das ferragens da planê.mob. Medidas em mm. Para mudar do seu jeito: Extensões › planê.mob › Marcenaria › Regras das ferragens. A sua cópia fica na pasta da planê.mob no seu computador e vale para todos os móveis que você gerar ou editar depois. Apagar a sua cópia volta para estas regras.",
+  "dobradicas": {
+    "quantidadePorAltura": [
+      { "ate": 900, "quantidade": 2 },
+      { "ate": 1600, "quantidade": 3 },
+      { "ate": 2000, "quantidade": 4 },
+      { "ate": null, "quantidade": 5 }
+    ],
+    "distanciaDasPontas": 100,
+    "distanciaDoTopoComCava": 140,
+    "pesoPorDobradicaKg": 4,
+    "portaLargaAcimaDe": 600,
+    "maximoPorPorta": 6,
+    "basculante": [
+      { "ate": 900, "quantidade": 2 },
+      { "ate": null, "quantidade": 3 }
+    ],
+    "tipoPorMontagem": {
+      "sobreposta": "reta",
+      "meiaSobreposta": "curva",
+      "embutida": "superCurva"
+    }
+  }
+}

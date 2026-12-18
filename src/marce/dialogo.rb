@@ -106,6 +106,9 @@ module ArqLais
 
       def mostrar(ctx, msg)
         msg = msg.merge('projeto' => ler_projeto(Sketchup.active_model), 'arquivo' => File.basename(Sketchup.active_model.path.to_s))
+        msg = msg.merge('regras' => Biblioteca.regras)
+        erro_regras = Biblioteca.erro_regras_novo
+        msg = msg.merge('avisoRegras' => "Suas regras das ferragens têm um erro de digitação; usei as regras de fábrica até você corrigir (#{erro_regras})") if erro_regras
         novidades = Aviso.nao_vistas
         unless novidades.empty?
           msg = msg.merge('novidades' => novidades)

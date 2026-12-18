@@ -809,3 +809,82 @@ test('varredura: escrivaninha respeita a coluna do gaveteiro, aviso sem "undefin
   const chapas = E.orcamento(E.calcular(s)).linhas.filter((l) => l.grupo === 'chapas' && /^Chapa/.test(l.item));
   assert.ok(chapas.length >= 3 && chapas.some((l) => /Carvalho/.test(l.item)), 'orçamento separa as chapas por material');
 });
+
+// ------------------------------------------------------------------ ferragens por tabela (1.45.0): dobradiças
+const REGRAS_ARQ = require('../src/marce/ferragens_regras.json');
+
+test('ferragens_regras.json é igual às regras de fábrica do motor', () => {
+  const arq = JSON.parse(JSON.stringify(REGRAS_ARQ)); delete arq.leia;
+  assert.deepStrictEqual(arq, E.REGRAS_PADRAO);
+  assert.deepStrictEqual(E.definirRegras(REGRAS_ARQ).dobradicas, E.REGRAS_PADRAO.dobradicas);
+});
+
+test('dobradiças pela tabela: até 90 cm = 2, até 160 = 3, até 200 = 4, acima = 5', () => {
+  E.definirRegras(null);
+  [[1000, 900, 2], [1700, 1600, 3], [1900, 1800, 4], [2100, 2000, 4], [2200, 2100, 5], [2600, 2500, 5]].forEach(([H, alt, n]) => {
+    const s = E.specPadrao('roupeiro'); s.H = H; s.colunas = E.autoColunas(s);
+    const p = E.calcular(s).pecas.find((x) => x.meta && x.meta.tipo === 'porta');
+    assert.strictEqual(p.dz, alt);
+    assert.strictEqual(p.meta.nDobradicas, n, 'porta de ' + alt + ' mm: ' + n + ' dobradiças');
+  });
+});
+
+test('3 móveis padrão (gaveteiro, armário de porta, aéreo): dobradiças a 10 cm das pontas e tipo pela montagem', () => {
+  E.definirRegras(null);
+  const casos = { gaveteiro: E.specPadrao('gaveteiro'), armario: E.specPadrao('balcao'), aereo: E.specPadrao('aereo') };
+  Object.values(casos).forEach((s) => { s.colunas = E.autoColunas(s); });
+  Object.keys(casos).forEach((k) => {
+    const M = E.calcular(casos[k]);
+    const r = E.conferirDobradicas(M)[0];
+    assert.ok(r.ok, k + ': ' + r.detalhe);
+  });
+  // aéreo de 70 cm: 2 dobradiças, a 10 cm de cada ponta; reta na lateral de fora, curva na divisória
+  const A = E.calcular(casos.aereo);
+  const portas = A.pecas.filter((p) => p.meta && p.meta.tipo === 'porta').sort((a, b) => a.x - b.x);
+  portas.forEach((pt) => {
+    const cs = A.pecas.filter((c) => /\(caneco\)$/.test(c.nome) && c.conj === pt.conj).map((c) => c.z + c.dz / 2).sort((a, b) => a - b);
+    assert.strictEqual(cs.length, 2);
+    assert.ok(Math.abs(cs[0] - pt.z - 100) < 0.6 && Math.abs(pt.z + pt.dz - cs[1] - 100) < 0.6, 'a 10 cm das pontas');
+  });
+  assert.strictEqual(portas[0].meta.hinge, 'reta');
+  assert.strictEqual(portas[1].meta.hinge, 'curva');
+  const emb = E.specPadrao('aereo'); emb.frentes.montagem = 'embutida'; emb.colunas = E.autoColunas(emb);
+  assert.ok(E.calcular(emb).pecas.filter((p) => p.meta && p.meta.tipo === 'porta').every((p) => p.meta.hinge === 'superCurva'), 'embutida: super curva');
+  // gaveteiro: nenhuma dobradiça
+  assert.strictEqual(E.calcular(casos.gaveteiro).pecas.filter((p) => /Dobradiça/.test(p.nome)).length, 0);
+});
+
+test('regras editadas pela Laís mudam o móvel; número errado no arquivo volta para o padrão', () => {
+  try {
+    const r = JSON.parse(JSON.stringify(REGRAS_ARQ));
+    r.dobradicas.quantidadePorAltura = [{ ate: 900, quantidade: 3 }, { ate: null, quantidade: 6 }];
+    r.dobradicas.distanciaDasPontas = 80;
+    r.dobradicas.pesoPorDobradicaKg = 'muito'; // inválido: fica 4
+    r.dobradicas.tipoPorMontagem.meiaSobreposta = 'torta'; // inválido: fica curva
+    const ok = E.definirRegras(r);
+    assert.strictEqual(ok.dobradicas.pesoPorDobradicaKg, 4);
+    assert.strictEqual(ok.dobradicas.tipoPorMontagem.meiaSobreposta, 'curva');
+    const s = E.specPadrao('aereo'); s.colunas = E.autoColunas(s);
+    const M = E.calcular(s);
+    const pt = M.pecas.find((p) => p.meta && p.meta.tipo === 'porta');
+    assert.strictEqual(pt.meta.nDobradicas, 3);
+    const cs = M.pecas.filter((c) => /\(caneco\)$/.test(c.nome) && c.conj === pt.conj).map((c) => c.z + c.dz / 2).sort((a, b) => a - b);
+    assert.ok(Math.abs(cs[0] - pt.z - 80) < 0.6, 'a 8 cm da ponta');
+    assert.ok(E.conferirDobradicas(M)[0].ok);
+    // máximo por porta baixo demais: conferência avisa
+    E.definirRegras({ dobradicas: { maximoPorPorta: 3 } });
+    const R = E.calcular(E.specPadrao('roupeiro'));
+    assert.ok(R.avisos.some((a) => /máximo das suas regras/.test(a.msg)), 'avisa porta alta com poucas dobradiças');
+    assert.strictEqual(R.avisos.filter((a) => /máximo das suas regras/.test(a.msg)).length, R.avisos.filter((a) => /máximo das suas regras/.test(a.msg)).map((a) => a.msg.split(':')[0]).filter((v, i, l) => l.indexOf(v) === i).length, 'um aviso por faixa');
+  } finally {
+    E.definirRegras(null);
+  }
+});
+
+test('conferência das dobradiças passa em todos os cenários', () => {
+  E.definirRegras(null);
+  cenarios().forEach(([nome, s]) => {
+    const r = E.conferirDobradicas(E.calcular(s))[0];
+    assert.ok(r.ok, nome + ': ' + r.detalhe);
+  });
+});

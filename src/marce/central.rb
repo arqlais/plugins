@@ -14,6 +14,7 @@ module ArqLais
         'prancha' => -> { Marce.cmd_atualizar_prancha },
         'lista' => -> { Marce.cmd_lista_projeto },
         'biblioteca' => -> { Marce.cmd_novo },
+        'regras' => -> { Biblioteca.editar_regras },
         'detalhar' => -> { Detalhar.abrir },
         'cenas' => -> { Detalhar.cmd_cenas },
         'inverter' => -> { Detalhar.cmd_inverter },

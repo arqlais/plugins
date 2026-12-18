@@ -74,8 +74,13 @@ module ArqLais
         ok.call('download para atualização', defined?(Sketchup::Http::Request) ? true : false, defined?(Sketchup::Http::Request) ? 'Sketchup::Http disponível' : 'sem Sketchup::Http (usa Net::HTTP)')
         fab = Biblioteca.itens.count { |i| i['origem'] == 'fabrica' }
         ok.call('ferragens da planê.mob na biblioteca', !Biblioteca.fabrica_pendente?, Biblioteca.fabrica_pendente? ? 'ainda não baixadas: abra a etapa Ferragens com internet' : "#{fab} ferragens")
+        regras = Biblioteca.regras
+        erro_r = Biblioteca.instance_variable_get(:@erro_regras)
+        dob = regras['dobradicas'].is_a?(Hash) ? regras['dobradicas'] : {}
+        ok.call('regras das ferragens (tabela)', erro_r.nil? && dob['quantidadePorAltura'].is_a?(Array),
+                erro_r ? "sua cópia tem erro de digitação: #{erro_r}" : (File.exist?(Biblioteca.arquivo_regras_usuario) ? 'usando a sua cópia' : 'regras de fábrica'))
         ok.call("versão da planê.mob #{VERSAO}", true, PASTA)
-        { 'versao' => VERSAO, 'itens' => itens }
+        { 'versao' => VERSAO, 'itens' => itens, 'regras' => regras }
       end
 
       # ------------------------------------------------------------ um móvel

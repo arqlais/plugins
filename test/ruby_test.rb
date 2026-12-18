@@ -3,6 +3,7 @@
 # Uso: ruby test/ruby_test.rb
 require_relative 'sketchup_stub'
 require 'minitest/autorun'
+require 'tmpdir'
 
 RAIZ = File.expand_path('..', __dir__)
 
@@ -692,5 +693,37 @@ class TesteFerramentas < Minitest::Test
     saida = IO.popen(['ruby', File.join(__dir__, 'detalhar_sim.rb'), err: [:child, :out]], &:read).force_encoding('UTF-8')
     assert $?.success?, saida
     assert_match(/0 failures, 0 errors/, saida)
+  end
+end
+
+# regras das ferragens: arquivo do plugin + cópia da Laís por cima; erro de digitação não derruba nada
+class TesteRegrasFerragens < Minitest::Test
+  def com_pasta
+    antes = ENV['APPDATA']
+    Dir.mktmpdir do |d|
+      ENV['APPDATA'] = d
+      ArqLais::Marce::Biblioteca.instance_variable_set(:@erro_regras, nil)
+      yield
+    end
+  ensure
+    ENV['APPDATA'] = antes
+  end
+
+  def test_regras_de_fabrica_e_copia_dela
+    com_pasta do
+      b = ArqLais::Marce::Biblioteca
+      r = b.regras
+      assert_equal 2, r['dobradicas']['quantidadePorAltura'][0]['quantidade']
+      assert_equal 100, r['dobradicas']['distanciaDasPontas']
+      File.write(b.arquivo_regras_usuario, "\uFEFF" + JSON.generate('dobradicas' => { 'distanciaDasPontas' => 80 }))
+      r = b.regras
+      assert_equal 80, r['dobradicas']['distanciaDasPontas']
+      assert_equal 'reta', r['dobradicas']['tipoPorMontagem']['sobreposta'], 'o resto continua de fábrica'
+      File.write(b.arquivo_regras_usuario, '{ "dobradicas": { "distanciaDasPontas": 80, } ')
+      r = b.regras
+      assert_equal 100, r['dobradicas']['distanciaDasPontas'], 'com erro, vale a de fábrica'
+      refute_nil b.erro_regras_novo
+      assert_nil b.erro_regras_novo, 'o aviso do erro aparece uma vez só'
+    end
   end
 end

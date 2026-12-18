@@ -757,16 +757,115 @@
     return { chapa: chapa, objeto: objeto, conjunto: conjunto, lista: lista, conjuntos: conjuntos };
   }
 
-  // Quantidade de dobradiças: o que for maior entre a regra da altura e a do peso (caneco 35 mm aguenta
-  // com folga ~4 kg por dobradiça); porta larga (> 60 cm) ganha mais uma, pela alavanca.
+  // ------------------------------------------------------------------
+  // Regras das ferragens (tabela editável: ferragens_regras.json). O Ruby lê o arquivo do plugin e a
+  // cópia da Laís e entrega aqui com definirRegras; sem isso valem as regras abaixo (iguais ao arquivo).
+  // ------------------------------------------------------------------
+  var REGRAS_PADRAO = {
+    versao: 1,
+    dobradicas: {
+      quantidadePorAltura: [{ ate: 900, quantidade: 2 }, { ate: 1600, quantidade: 3 }, { ate: 2000, quantidade: 4 }, { ate: null, quantidade: 5 }],
+      distanciaDasPontas: 100,
+      distanciaDoTopoComCava: 140,
+      pesoPorDobradicaKg: 4,
+      portaLargaAcimaDe: 600,
+      maximoPorPorta: 6,
+      basculante: [{ ate: 900, quantidade: 2 }, { ate: null, quantidade: 3 }],
+      tipoPorMontagem: { sobreposta: 'reta', meiaSobreposta: 'curva', embutida: 'superCurva' }
+    }
+  };
+  var TIPOS_DOBRADICA = ['reta', 'curva', 'superCurva'];
+  // faixas "até X mm → N": em ordem crescente, a última sem limite; quantidade inteira de 1 a 8
+  function faixasOk(lista, padrao) {
+    if (!Array.isArray(lista) || !lista.length) return clone(padrao);
+    var out = [];
+    lista.forEach(function (f) {
+      if (!f || typeof f !== 'object') return;
+      var q = Math.round(num(f.quantidade, NaN));
+      if (!isFinite(q)) return;
+      var ate = f.ate === null || f.ate === undefined || f.ate === '' ? null : num(f.ate, NaN);
+      if (ate !== null && !(ate > 0)) return;
+      out.push({ ate: ate, quantidade: clamp(q, 1, 8) });
+    });
+    if (!out.length) return clone(padrao);
+    out.sort(function (a, b) { return (a.ate === null ? Infinity : a.ate) - (b.ate === null ? Infinity : b.ate); });
+    if (out[out.length - 1].ate !== null) out.push({ ate: null, quantidade: out[out.length - 1].quantidade });
+    return out;
+  }
+  function pelaFaixa(lista, medida) {
+    for (var i = 0; i < lista.length; i++) if (lista[i].ate === null || medida <= lista[i].ate) return lista[i].quantidade;
+    return lista[lista.length - 1].quantidade;
+  }
+  // confere o que veio do arquivo: número fora do razoável volta para o padrão (o arquivo é editado à mão)
+  function limparRegras(r) {
+    var P = REGRAS_PADRAO.dobradicas, d = (r && typeof r === 'object' && r.dobradicas && typeof r.dobradicas === 'object') ? r.dobradicas : {};
+    function med(v, pad, a, b) { var n = num(v, NaN); return isFinite(n) && n >= a && n <= b ? n : pad; }
+    var tpm = {};
+    Object.keys(P.tipoPorMontagem).forEach(function (k) {
+      var v = d.tipoPorMontagem && d.tipoPorMontagem[k];
+      tpm[k] = TIPOS_DOBRADICA.indexOf(v) >= 0 ? v : P.tipoPorMontagem[k];
+    });
+    return {
+      versao: 1,
+      dobradicas: {
+        quantidadePorAltura: faixasOk(d.quantidadePorAltura, P.quantidadePorAltura),
+        distanciaDasPontas: med(d.distanciaDasPontas, P.distanciaDasPontas, 40, 300),
+        distanciaDoTopoComCava: med(d.distanciaDoTopoComCava, P.distanciaDoTopoComCava, 40, 400),
+        pesoPorDobradicaKg: med(d.pesoPorDobradicaKg, P.pesoPorDobradicaKg, 1, 20),
+        portaLargaAcimaDe: med(d.portaLargaAcimaDe, P.portaLargaAcimaDe, 200, 3000),
+        maximoPorPorta: Math.round(med(d.maximoPorPorta, P.maximoPorPorta, 2, 8)),
+        basculante: faixasOk(d.basculante, P.basculante),
+        tipoPorMontagem: tpm
+      }
+    };
+  }
+  var REGRAS = limparRegras(REGRAS_PADRAO);
+  function definirRegras(r) { REGRAS = limparRegras(r || REGRAS_PADRAO); return clone(REGRAS); }
+  function regrasFerragens() { return clone(REGRAS); }
+
+  // Quantidade de dobradiças pela tabela: a regra da altura; se o peso pedir mais (caneco 35 mm aguenta
+  // com folga ~4 kg por dobradiça), vale o peso; porta larga ganha mais uma, pela alavanca.
+  function dobradicasPelaRegra(altura, largura, pesoKg) {
+    var R = REGRAS.dobradicas;
+    var n = pelaFaixa(R.quantidadePorAltura, altura);
+    if (pesoKg) n = Math.max(n, Math.ceil(pesoKg / R.pesoPorDobradicaKg));
+    if (largura > R.portaLargaAcimaDe) n++;
+    return Math.min(n, R.maximoPorPorta);
+  }
   function nDobradicas(altura, largura, pesoKg) {
-    var n = altura <= 900 ? 2 : (altura <= 1600 ? 3 : (altura <= 2100 ? 4 : 5));
-    if (pesoKg) n = Math.max(n, Math.ceil(pesoKg / 4));
-    if (largura > 600) n++;
     // porta baixa não comporta tantas: cada dobradiça ocupa ~85 mm de altura (caneco + base + folga)
     var cabe = Math.max(1, Math.floor((altura - 60) / 85) + 1);
-    return Math.max(1, Math.min(6, n, cabe));
+    return Math.max(1, Math.min(dobradicasPelaRegra(altura, largura, pesoKg), cabe));
   }
+  // Confere as dobradiças de um móvel já calculado contra a tabela (usado nos testes e no Autoteste):
+  // quantidade pela altura, centro da 1ª e da última a 10 cm das pontas (ou menos, em porta baixa),
+  // as do meio distribuídas por igual, e o tipo (reta, curva, super curva) da tabela.
+  function conferirDobradicas(M) {
+    var R = REGRAS.dobradicas, out = [];
+    var portas = (M.pecas || []).filter(function (p) { return p.meta && p.meta.tipo === 'porta' && p.conj; });
+    var canecos = (M.pecas || []).filter(function (p) { return /\(caneco\)$/.test(p.nome); });
+    var tipos = Object.keys(R.tipoPorMontagem).map(function (k) { return R.tipoPorMontagem[k]; });
+    var falhas = [];
+    portas.forEach(function (pt) {
+      var cs = canecos.filter(function (c) { return c.conj === pt.conj; }).map(function (c) { return c.z + c.dz / 2; }).sort(function (a, b) { return a - b; });
+      var h = pt.dz, nome = 'porta de ' + fmtCm(h) + ' (coluna ' + ((pt.col || 0) + 1) + ')';
+      if (!cs.length) return; // porta de vidro: dobradiça do perfil de alumínio
+      var cabe = Math.max(1, Math.floor((h - 60) / 85) + 1);
+      var minimo = Math.min(pelaFaixa(R.quantidadePorAltura, h), R.maximoPorPorta, cabe);
+      if (cs.length !== pt.meta.nDobradicas) falhas.push(nome + ': ' + cs.length + ' desenhadas, ' + pt.meta.nDobradicas + ' na lista');
+      if (cs.length < minimo) falhas.push(nome + ': ' + cs.length + ' dobradiças, a tabela pede ' + minimo);
+      var dBaixo = cs[0] - pt.z, dCima = pt.z + h - cs[cs.length - 1];
+      var limCima = Math.max(R.distanciaDasPontas, R.distanciaDoTopoComCava);
+      if (cs.length > 1 && (dBaixo > R.distanciaDasPontas + 0.6 || dBaixo < 34)) falhas.push(nome + ': dobradiça de baixo a ' + fmtNum(dBaixo / 10, 1) + ' cm da ponta');
+      if (cs.length > 1 && (dCima > limCima + 0.6 || dCima < 39)) falhas.push(nome + ': dobradiça de cima a ' + fmtNum(dCima / 10, 1) + ' cm da ponta');
+      for (var i = 2; i < cs.length; i++) if (Math.abs((cs[i] - cs[i - 1]) - (cs[1] - cs[0])) > 1) { falhas.push(nome + ': dobradiças do meio fora do lugar'); break; }
+      if (tipos.indexOf(pt.meta.hinge) < 0) falhas.push(nome + ': tipo ' + pt.meta.hinge + ' fora da tabela');
+    });
+    out.push({ nome: 'dobradiças pela tabela (quantidade, 10 cm das pontas, tipo)', ok: !falhas.length,
+      detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (portas.length ? portas.length + ' porta(s) conferida(s)' : 'sem portas de abrir') });
+    return out;
+  }
+  function nDobradicasBasculante(largura) { return pelaFaixa(REGRAS.dobradicas.basculante, largura); }
   // peso aproximado da porta (kg): MDF ~750 kg/m³; vidro 4 mm ~10 kg/m²; quadro de alumínio ~0,6 kg/m
   function pesoPorta(w, h, esp, estiloF) {
     if (estiloF === 'vidro') return (w * h / 1e6) * 10 + 2 * (w + h) / 1000 * 0.6;
@@ -1474,9 +1573,11 @@
       if (!isNum(xLat)) xLat = lado === 'esq' ? px + T / 2 : px + pw - T / 2;
       for (var k = 0; k < nd; k++) {
         // com travessa da cava no alto, a dobradiça de cima desce para não bater nela
-        var mTop = temTravCava && pz + ph > zTop - 120 ? 140 : 90;
+        // regra: centro da dobradiça a 10 cm das pontas (distanciaDasPontas) e o resto distribuído por igual
+        var dPonta = REGRAS.dobradicas.distanciaDasPontas;
+        var mTop = temTravCava && pz + ph > zTop - 120 ? Math.max(dPonta, REGRAS.dobradicas.distanciaDoTopoComCava) : dPonta;
         // em porta baixa as margens encolhem (e a dobradiça nunca sai da porta nem encosta na outra)
-        var mB = Math.min(90, Math.max(40, ph * 0.25)), mT = Math.min(mTop, Math.max(55, ph * 0.3));
+        var mB = Math.min(dPonta, Math.max(40, ph * 0.25)), mT = Math.min(mTop, Math.max(55, ph * 0.3));
         var zz = nd === 1 ? pz + ph / 2 - 17.5 : pz + mB + Math.max(0, ph - mB - mT) * k / (nd - 1);
         zz = clamp(zz, pz + 35, pz + ph - 40);
         var xc = lado === 'esq' ? px + 22 : px + pw - 22 - 35;
@@ -1598,13 +1699,14 @@
         }
         var regW = reg.x1 - reg.x0, regH = reg.z1 - reg.z0;
         var veioF = fr.veio === 'horizontal' ? 'x' : 'z';
+        // tipo pela montagem (tabela): a porta cobre a lateral toda (sobreposta), divide a chapa com a
+        // vizinha (meia sobreposta, na divisória) ou fica dentro da caixa (embutida)
         function tipoHinge(lado, interno) {
-          if (embutida) return 'superCurva';
-          if (interno) return 'curva';
-          if (lado === 'esq') return extEsq ? 'reta' : 'curva';
-          if (lado === 'dir') return extDir ? 'reta' : 'curva';
-          if (lado === 'topo') return extTopo ? 'reta' : 'curva';
-          return 'reta';
+          var tpm = REGRAS.dobradicas.tipoPorMontagem;
+          if (embutida) return tpm.embutida;
+          if (interno) return tpm.meiaSobreposta;
+          var ext = lado === 'esq' ? extEsq : (lado === 'dir' ? extDir : (lado === 'topo' ? extTopo : true));
+          return ext ? tpm.sobreposta : tpm.meiaSobreposta;
         }
         var nomeHinge = { reta: 'reta', curva: 'curva', superCurva: 'super curva' };
 
@@ -1937,6 +2039,7 @@
           var angDob = [110, 155, 170].indexOf(+fr.anguloDobradica) >= 0 ? +fr.anguloDobradica : (temGavInt ? 155 : 110);
           if (temGavInt) info(rot + ': gavetas internas com calço de 25 mm de cada lado: passam pela porta aberta a 90° (portas que dividem a divisória abrem até 90° para não baterem uma na outra).', ref);
           cont.angulosDob = cont.angulosDob || {};
+          var avisouDob = false; // conferência das dobradiças: um aviso por faixa, não um por porta
           portasLista.forEach(function (pp, k) {
             var lado;
             if (pp.canto) lado = pp.canto === 'dir' ? 'esq' : 'dir'; // dobradiça do lado oposto ao canto
@@ -1948,6 +2051,9 @@
             var th = tipoHinge(lado, false);
             var pesoP = pesoPorta(pp.w, regH, Tf, estilo) + (estilo === 'ripada' ? (pp.w * regH * ripa.espessura / 1e9) * 750 * ripa.largura / (ripa.largura + ripa.espaco) : 0);
             var nd = nDobradicas(regH, pp.w, pesoP);
+            var ndRegra = dobradicasPelaRegra(regH, pp.w, pesoP);
+            if (nd < ndRegra && !avisouDob) { avisouDob = true; aviso(rot + ': porta de ' + fmtCm(regH) + ' de altura com só ' + nd + ' dobradiça(s); a regra pede ' + ndRegra + '. Por quê: não cabem mais nessa altura sem uma encostar na outra. Confira se a porta não ficou baixa demais ou troque por gaveta.', ref); }
+            if (!avisouDob && REGRAS.dobradicas.maximoPorPorta < pelaFaixa(REGRAS.dobradicas.quantidadePorAltura, regH)) { avisouDob = true; aviso(rot + ': porta de ' + fmtCm(regH) + ' de altura com ' + nd + ' dobradiças (máximo das suas regras). Por quê: porta alta com poucas dobradiças empena e cai com o tempo. Aumente o máximo por porta nas regras das ferragens.', ref); }
             if (pesoP > 16) aviso(rot + ': porta de ~' + Math.round(pesoP) + ' kg. Por quê: passa do que as dobradiças comuns seguram bem por muito tempo; use ' + nd + ' dobradiças, MDF mais leve ou divida em duas portas.', ref);
             cont.dobradicas[th] += nd; cont.portas++; puxadorConta();
             var pivX = lado === 'esq' ? pp.x : pp.x + pp.w;
@@ -1992,7 +2098,7 @@
         else if (cfg.tipo === 'basculante') {
           interior();
           var thB = tipoHinge('topo');
-          var ndB = regW <= 900 ? 2 : 3;
+          var ndB = nDobradicasBasculante(regW);
           cont.dobradicas[thB] += ndB; cont.basculantes++; cont.pistoes += regW > 600 ? 2 : 1; puxadorConta();
           var cjB = fab.conjunto({ nome: 'Basculante', tipo: 'giro', eixo: 'x', pivot: { x: reg.x0, y: reg.y0, z: reg.z1 }, angulo: -100, vao: vi, col: colIdx0, secao: j });
           var pb = frente({ nome: 'Porta basculante', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF, vidroOk: true,
@@ -2992,6 +3098,7 @@
     autoColunas: autoColunas, composicao: composicao, novaColuna: novaColuna, novaSecao: novaSecao, itensGaveta: itensGaveta,
     calcular: calcular, listaDePecas: listaDePecas, estimativaChapas: estimativaChapas,
     totaisMateriais: totaisMateriais, orcamento: orcamento, csvCorte: csvCorte, PRECOS_PADRAO: PRECOS_PADRAO, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
+    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas,
     fmt: { num: fmtNum, m: fmtM, cm: fmtCm, mm: fmtMm },
     util: { clone: clone, deepMerge: deepMerge }
   };

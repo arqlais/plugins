@@ -233,6 +233,57 @@ module ArqLais
         it
       end
 
+      # ------------------------------------------------------------ regras das ferragens (tabela)
+      # ferragens_regras.json do plugin + a cópia da Laís (na pasta de configurações), que manda por cima.
+      # O motor (engine.js) recebe as regras prontas na abertura da janela e confere cada número.
+      def arquivo_regras_usuario
+        File.join(Util.pasta_usuario, 'ferragens_regras.json')
+      end
+
+      def regras_fabrica
+        Util.ler_json(File.read(File.join(PASTA, 'ferragens_regras.json'), encoding: 'UTF-8'))
+      rescue StandardError
+        {}
+      end
+
+      def mesclar_regras(base, cima)
+        return base unless cima.is_a?(Hash)
+        out = base.dup
+        cima.each { |k, v| out[k] = base[k].is_a?(Hash) && v.is_a?(Hash) ? mesclar_regras(base[k], v) : v }
+        out
+      end
+
+      # devolve as regras; um erro de digitação na cópia dela não derruba nada: vale a de fábrica e
+      # a mensagem fica em @erro_regras (mostrada uma vez por sessão)
+      def regras
+        base = regras_fabrica
+        f = arquivo_regras_usuario
+        return base unless File.exist?(f)
+        minha = JSON.parse(File.read(f, encoding: 'UTF-8').sub(/\A\uFEFF/, ''))
+        @erro_regras = nil
+        mesclar_regras(base, minha)
+      rescue StandardError => e
+        @erro_regras = e.message.to_s[0, 160]
+        base || {}
+      end
+
+      def erro_regras_novo
+        return nil unless @erro_regras && @erro_regras != @erro_regras_avisado
+        @erro_regras_avisado = @erro_regras
+      end
+
+      # Extensões › planê.mob › Marcenaria › Regras das ferragens: cria a cópia dela (se não houver) e abre
+      def editar_regras
+        f = arquivo_regras_usuario
+        File.open(f, 'w:UTF-8') { |io| io.write(File.read(File.join(PASTA, 'ferragens_regras.json'), encoding: 'UTF-8')) } unless File.exist?(f)
+        UI.messagebox("Vou abrir as regras das ferragens (dobradiças: quantas por altura de porta, a distância das pontas e o tipo).\n\n" \
+                      "Troque só os números, salve e abra o móvel de novo na planê.mob para valer.\n" \
+                      "Para voltar ao padrão, apague o arquivo:\n#{f}")
+        UI.openURL('file:///' + f.tr('\\', '/'))
+      rescue StandardError => e
+        UI.messagebox("Não foi possível abrir as regras das ferragens: #{e.message}")
+      end
+
       # ------------------------------------------------------------ biblioteca de fábrica
       # Ferragens que vêm com a planê.mob (lista em ferragens_fabrica.json). Os arquivos ficam no
       # repositório e são baixados uma vez só, na primeira vez que a pessoa abre as ferragens; depois

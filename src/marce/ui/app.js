@@ -2288,6 +2288,8 @@
           st.arquivo = msg.arquivo || st.arquivo || '';
           st.prancha = msg.prancha || null;
           st.versao = msg.versao || st.versao;
+          // regras das ferragens (tabela editável) antes de calcular qualquer móvel
+          if (msg.regras && E.definirRegras) E.definirRegras(msg.regras);
           var spec;
           if (msg.spec) spec = E.normalizar(msg.spec);
           else {
@@ -2314,6 +2316,7 @@
           else { var velhoI = document.querySelector('.modal-fundo.inicio'); if (velhoI) velhoI.remove(); }
           if (msg.lote) toast('Relatório ' + msg.lote.i + ' de ' + msg.lote.n + ': ' + (spec.nome || 'móvel'));
           if (msg.novidades && msg.novidades.length) mostrarNovidades(msg.novidades, msg.versao);
+          if (msg.avisoRegras) toast(msg.avisoRegras);
           else if (!msg.spec && !msg.avisoAtualizado) { try { if (!localStorage.getItem('marce-guia-visto')) { localStorage.setItem('marce-guia-visto', '1'); abrirGuia(); } } catch (e) { /* sem armazenamento */ } }
           if (msg.avisoAtualizado) { st.atualizacao = { verificado: true, nova: false }; renderRodape(); if (!(msg.novidades && msg.novidades.length)) toast(msg.avisoAtualizado); }
           else if (emSketchUp && !st.atualizacao) setTimeout(function () { enviar('verificarAtualizacao', {}); }, 1200);

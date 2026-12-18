@@ -153,6 +153,7 @@ module ArqLais
       m_marc.add_item(c_rel)
       m_marc.add_item('Atualizar prancha do móvel') { cmd_atualizar_prancha }
       m_marc.add_item(c_lista)
+      m_marc.add_item('Regras das ferragens (dobradiças)') { Biblioteca.editar_regras }
       m_det = menu.add_submenu('Detalhamento')
       m_det.add_item(c_detalhar)
       m_det.add_item('Criar cenas de detalhamento (este arquivo)') { Detalhar.cmd_cenas }
