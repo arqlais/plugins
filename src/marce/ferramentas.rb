@@ -1,17 +1,18 @@
 # planê.mob — janela "ferramentas" (fora da marcenaria): ripado, forro e tabica, revestimento,
-# copiar em grade, faces e peso do modelo e o nome em letras de feltro (decoração). Uma janela só; cada ferramenta tem o seu formulário.
+# copiar em grade, faces e peso do modelo o nome em letras de feltro e o acervo
+# de decoração. Uma janela só; cada ferramenta tem o seu formulário.
 #
 # JS -> Ruby : sketchup.acao(JSON {req, ferr, acao, p}) · sketchup.pronto()
 # Ruby -> JS : Kit.resposta(req, res) · Kit.resultado(ferr, res) (depois de um clique no modelo)
 #              Kit.selecao(info) (a seleção mudou) · Kit.abrir(ferr)
 module ArqLais
   module Marce
-    %w[base ripado forro faces revestimento grade nome].each { |f| require File.join(PASTA, 'kit', f) }
+    %w[base ripado forro faces revestimento grade nome acervo].each { |f| require File.join(PASTA, 'kit', f) }
 
     module Ferramentas
       LISTA = {
         'ripado' => Kit::Ripado, 'forro' => Kit::Forro, 'revestimento' => Kit::Revestimento,
-        'grade' => Kit::Grade, 'faces' => Kit::Faces, 'nome' => Kit::Nome
+        'grade' => Kit::Grade, 'faces' => Kit::Faces, 'nome' => Kit::Nome, 'acervo' => Kit::Acervo
       }.freeze
       @dlg = nil unless instance_variable_defined?(:@dlg)
 

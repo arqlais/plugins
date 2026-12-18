@@ -1,12 +1,11 @@
 {
-  "versao": "1.51.0",
+  "versao": "1.52.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "1f0dbbfe78d56e42dbd6261009c58029baff723e457573f53ddb8430075ea587",
+  "sha256": "fa83d2abed47787d5248fce0da6e4aa7bd2295c7c9ba1cbfd0a4b007e84dafa4",
   "notas": [
-    "Decoração, primeira parte: nome em letras de feltro. Extensões › planê.mob › Decoração › Nome em letras de feltro (ou pela Central, ou na janela das ferramentas, botão \"nome\")",
-    "Escreva o nome, escolha a letra (reta, infantil, cursiva, clássica ou outra fonte do seu computador), a altura, a espessura do feltro e o espaço entre as letras, e clique na parede no meio de onde ele fica",
-    "Cada letra é uma peça com a sua cor: uma cor só, duas alternadas ou colorido, nas cores de feltro da laís 3d. Ou a palavra inteira numa peça só, bom para a letra cursiva",
-    "Para mudar depois, é só selecionar o nome: as opções voltam para a janela e \"atualizar\" troca no mesmo lugar (botão direito › Editar nome de feltro também abre)",
-    "Autoteste confere se as letras 3D saem neste SketchUp"
+    "Acervo de decoração: guarde quadros, vasos, tapetes, luminárias, o nome de feltro (qualquer grupo ou componente) para usar em qualquer projeto. Extensões › planê.mob › Decoração › Acervo de decoração (ou pela Central, ou o botão \"acervo\" na janela das ferramentas)",
+    "Selecione o objeto, dê um nome, escolha a categoria (parede, quadros, objetos, piso, tapetes, luminárias, têxteis, mesas e pufes) e o estilo (minimalista ou maximalista) e guarde. Vários objetos juntos viram uma composição só",
+    "Para usar: escolha no acervo, clique em colocar e depois no modelo: o objeto fica em pé no ponto clicado. Cada um aparece com miniatura e medidas, e \"usados por último\" mostra o seu histórico",
+    "Guardar não muda nada no arquivo aberto; tirar do acervo não apaga o objeto dos projetos em que você já usou. Tudo fica no seu computador, na pasta da planê.mob"
   ]
 }

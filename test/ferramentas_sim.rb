@@ -1,4 +1,4 @@
-# Testa as ferramentas (kit/: ripado, forro, revestimento, copiar em grade, faces e peso, nome) num
+# Testa as ferramentas (kit/: ripado, forro, revestimento, copiar em grade, faces e peso, nome, acervo) num
 # SketchUp simulado com geometria de verdade (test/sim/su_sim.rb, veio do plugin antigo).
 # Roda cada ação como a janela chamaria (Ferramentas.executar) e confere o que foi criado.
 # Uso: ruby test/ferramentas_sim.rb   (o ruby_test.rb também roda este arquivo)
@@ -441,6 +441,91 @@ class TesteFerramentasSim < Minitest::Test
     assert_empty grupos(/\ANome/)
     r = run_kit('nome', 'update', 'texto' => 'Ana')
     refute r['ok']
+  end
+
+  # ------------------------------------------------------------------ acervo de decoração
+  def com_pasta_acervo
+    Dir.mktmpdir('acervo') do |d|
+      antes = ENV['APPDATA']
+      ENV['APPDATA'] = d
+      begin
+        yield File.join(d, 'marce', 'acervo')
+      ensure
+        ENV['APPDATA'] = antes
+      end
+    end
+  end
+
+  def test_acervo_guarda_sem_mexer_no_modelo_e_coloca
+    com_pasta_acervo do |dir|
+      vaso = caixa(100, 50, 80, 20, 20, 40)
+      vaso.name = 'Vaso alto'
+      vaso.material = m.materials.add('cerâmica')
+      sel(vaso)
+      n_antes = m.entities.to_a.size
+      r = ok!(run_kit('acervo', 'save', 'novo_nome' => '', 'categoria' => 'objetos', 'estilo' => 'minimalista'))
+      assert_match(/Vaso alto/, r['msg'])
+      assert_equal ['planê.mob · guardar no acervo', :desfeita], ultima_op, 'guardar não pode deixar nada no modelo'
+      assert_equal n_antes, m.entities.to_a.size, 'sobrou cópia no modelo'
+      assert m.selection.to_a.include?(vaso)
+      it = r['acervo'].first
+      assert_equal 1, r['acervo'].size
+      assert_equal %w[Vaso\ alto objetos minimalista], [it['nome'], it['categoria'], it['estilo']]
+      assert_equal [20.0, 20.0, 40.0], it['medidas']
+      assert File.size?(File.join(dir, "#{it['id']}.skp")), 'o .skp não foi gravado'
+      assert_equal File.join(dir, "#{it['id']}.png"), it['miniatura']
+      assert_equal '', r['valores']['novo_nome'], 'o campo do nome limpa depois de guardar'
+      # colocar: carrega uma vez e reaproveita
+      r2 = ok!(run_kit('acervo', 'place', 'item' => it['id']))
+      assert r2['clicando']
+      ok!(run_kit('acervo', 'place', 'item' => it['id']))
+      defs = m.definitions.select { |d| d.get_attribute('marce', 'acervo') == it['id'] }
+      assert_equal 1, defs.size, 'o objeto devia ser carregado uma vez só'
+      assert_equal 'Vaso alto (acervo)', defs[0].name
+      ficha = ok!(run_kit('acervo', 'list'))['acervo'].first
+      assert_equal 2, ficha['usos']
+      refute_nil ficha['ultimo_uso']
+      # tirar do acervo apaga os arquivos, mas o que já está no modelo continua
+      r3 = ok!(run_kit('acervo', 'remove', 'item' => it['id']))
+      assert_empty r3['acervo']
+      refute File.exist?(File.join(dir, "#{it['id']}.skp"))
+      assert defs[0].valid? if defs[0].respond_to?(:valid?)
+      refute run_kit('acervo', 'place', 'item' => it['id'])['ok']
+    end
+  end
+
+  def test_acervo_composicao_e_nome_sugerido
+    com_pasta_acervo do
+      a = caixa(0, 0, 0, 60, 60, 75)
+      a.name = 'Mesa posta'
+      b = caixa(100, 0, 0, 40, 40, 45)
+      sel(a, b)
+      r = ok!(run_kit('acervo', 'save', 'categoria' => 'nao_existe'))
+      it = r['acervo'].first
+      assert_equal 'Mesa posta', it['nome']
+      assert_equal 'objetos', it['categoria'], 'categoria desconhecida vira objetos'
+      assert_equal [140.0, 60.0, 75.0], it['medidas'], 'os dois juntos'
+      # o nome de feltro também vai para o acervo
+      ok!(run_kit('nome', 'build', 'texto' => 'Bia'))
+      sel(grupos(/\ANome/))
+      r2 = ok!(run_kit('acervo', 'save', 'categoria' => 'parede'))
+      assert_equal 'Nome Bia', r2['acervo'].first['nome']
+      assert_equal 2, r2['acervo'].size
+    end
+  end
+
+  def test_acervo_sem_objeto_avisa
+    com_pasta_acervo do
+      r = run_kit('acervo', 'save', {})
+      refute r['ok']
+      assert_match(/Selecione o objeto/, r['msg'])
+      f = m.entities.add_face(pt(0, 0, 0), pt(10, 0, 0), pt(10, 10, 0))
+      sel(f)
+      r = run_kit('acervo', 'save', {})
+      refute r['ok']
+      assert_match(/faça um grupo/, r['msg'])
+      assert_empty ok!(run_kit('acervo', 'list'))['acervo']
+    end
   end
 
   # ------------------------------------------------------------------ janela

@@ -80,6 +80,12 @@ module ArqLais
         ok.call('regras das ferragens (tabela)', erro_r.nil? && dob['quantidadePorAltura'].is_a?(Array),
                 erro_r ? "sua cópia tem erro de digitação: #{erro_r}" : (File.exist?(Biblioteca.arquivo_regras_usuario) ? 'usando a sua cópia' : 'regras de fábrica'))
         ok.call(*teste_nome_feltro)
+        begin
+          n_acv = defined?(Kit::Acervo) ? Kit::Acervo.itens.size : nil
+          ok.call('acervo de decoração', !n_acv.nil? && File.directory?(Kit::Acervo.pasta), n_acv.nil? ? 'decoração não carregou' : "#{n_acv} objeto(s) guardado(s)")
+        rescue StandardError => e
+          ok.call('acervo de decoração', false, e.message)
+        end
         ok.call("versão da planê.mob #{VERSAO}", true, PASTA)
         { 'versao' => VERSAO, 'itens' => itens, 'regras' => regras }
       end

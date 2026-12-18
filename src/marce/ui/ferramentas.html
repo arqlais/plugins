@@ -8,7 +8,7 @@
 <style>
 /* janela das ferramentas: mesmos componentes da planê.mob (style.css) e do rodapé */
 html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:auto;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
-.ferrs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;margin-bottom:12px}
+.ferrs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px;margin-bottom:12px}
 .ferrs button{border:1px solid transparent;background:transparent;border-radius:var(--raio-p);padding:8px 2px 7px;font-size:10.5px;font-weight:500;color:var(--texto-2);display:flex;flex-direction:column;align-items:center;gap:5px;text-transform:lowercase;line-height:1.15;transition:border-color .15s,background .15s}
 .ferrs button:hover{border-color:var(--linha)}
 .ferrs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -28,6 +28,16 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
 .campo input[type=number]{width:78px}
 .campo input[type=text]{flex:1;min-width:0;width:auto}
 .prev svg.nome-prev{max-height:120px}
+.acv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.acv .it{background:#fff;border:1px solid var(--linha);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.acv .mini{aspect-ratio:4/3;background:var(--cartao-2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.acv .mini img{width:100%;height:100%;object-fit:contain}
+.acv .mini svg{width:42%;height:auto;fill:none;stroke:var(--texto-3);stroke-width:1.2}
+.acv .info{padding:6px 8px 4px;min-width:0}
+.acv .info b{display:block;font-size:11.8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acv .info small{display:block;font-size:10.5px;color:var(--texto-3);line-height:1.35}
+.acv .bts{display:flex;gap:4px;padding:0 8px 8px}.acv .bts .botao{flex:1}
+.acv .bts .tirar{flex:none;border:0;background:none;color:var(--texto-3);font-size:15px;padding:0 4px}
 .rot-pil{color:var(--texto-2);font-size:12px;text-transform:lowercase;margin:8px 0 6px}
 .prev{background:#faf8f6;border:1px solid var(--linha);border-radius:var(--raio-p);padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .prev svg{width:100%;height:auto;max-height:190px}
@@ -86,6 +96,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     forro: SVG('<path d="M4 3v18"/><path d="M4 6.5h17"/><path d="M7 10.5h14"/><path d="M7 12.5h14"/><path d="M7 10.5v2M4 10.5h1.6"/><path d="M14 12.5v2.2M12.6 16.6a1.4 1.4 0 0 0 2.8 0z"/>'),
     revestimento: SVG('<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>'),
     grade: SVG('<rect x="3.5" y="3.5" width="4" height="4" rx=".8"/><rect x="10" y="3.5" width="4" height="4" rx=".8"/><rect x="16.5" y="3.5" width="4" height="4" rx=".8"/><rect x="3.5" y="10" width="4" height="4" rx=".8"/><rect x="10" y="10" width="4" height="4" rx=".8"/><rect x="16.5" y="10" width="4" height="4" rx=".8"/><rect x="3.5" y="16.5" width="4" height="4" rx=".8"/><rect x="10" y="16.5" width="4" height="4" rx=".8"/><rect x="16.5" y="16.5" width="4" height="4" rx=".8"/>'),
+    acervo: SVG('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><path d="M17 13.5v7M13.5 17h7"/>'),
     nome: SVG('<path d="M3 18l4-12 4 12M4.6 14h4.8"/><path d="M13.5 18v-6.5a3.2 3.2 0 0 1 6.4 0V18"/><path d="M2.5 21h19"/>'),
     faces: SVG('<path d="M4 6h10v12H4z"/><path d="M17.5 8a4.5 4.5 0 0 1 0 8"/><path d="M17.5 16l-2.2-.4M17.5 16l.6-2.1"/>')
   };
@@ -283,6 +294,28 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
       '<span class="leg">letras de ' + br(alt, 0) + ' cm · ' + (inteiro ? 'uma peça só' : k + ' letras soltas') + '</span>';
   }
 
+  // acervo de decoração: as mesmas categorias do kit/acervo.rb
+  var CATS_ACV = [['parede', 'parede'], ['quadros', 'quadros'], ['objetos', 'objetos'], ['piso', 'piso'], ['tapetes', 'tapetes'], ['luminarias', 'luminárias'], ['texteis', 'têxteis'], ['mesas', 'mesas e pufes']];
+  function nomeCat(k) { for (var i = 0; i < CATS_ACV.length; i++) if (CATS_ACV[i][0] === k) return CATS_ACV[i][1]; return k; }
+  function acervoHtml(p) {
+    if (!S.acervo) return '<p class="vazio">' + (emSU ? 'abrindo o acervo…' : 'O acervo aparece dentro do SketchUp.') + '</p>';
+    var f = p.filtro || 'todas', lista = S.acervo.slice();
+    var conta = {}; lista.forEach(function (it) { conta[it.categoria] = (conta[it.categoria] || 0) + 1; });
+    var ops = [['todas', 'todas (' + lista.length + ')'], ['recentes', 'usados por último']].concat(CATS_ACV.filter(function (c) { return conta[c[0]]; }).map(function (c) { return [c[0], c[1] + ' (' + conta[c[0]] + ')']; }));
+    var h = '<div class="pilulas" style="margin-bottom:4px">' + ops.map(function (o) { return '<button class="pilula pequena' + (f === o[0] ? ' ativo' : '') + '" data-k="filtro" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    if (p.estilo_ver && p.estilo_ver !== 'todos') lista = lista.filter(function (it) { return it.estilo === p.estilo_ver; });
+    if (f === 'recentes') lista = lista.filter(function (it) { return it.ultimo_uso; }).sort(function (a, b) { return a.ultimo_uso < b.ultimo_uso ? 1 : -1; }).slice(0, 12);
+    else if (f !== 'todas') lista = lista.filter(function (it) { return it.categoria === f; });
+    if (!lista.length) return h + '<p class="vazio">' + (S.acervo.length ? (f === 'recentes' ? 'Nada colocado ainda: escolha um objeto e clique em colocar.' : 'Nada nesta escolha.') : 'O acervo está vazio. Selecione um quadro, vaso ou tapete no modelo e guarde acima.') + '</p>';
+    var semFoto = '<svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 4 3-3 4 5"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>';
+    return h + '<div class="acv">' + lista.map(function (it) {
+      var md = (it.medidas || []).map(function (v) { return br(v, v % 1 ? 1 : 0); }).join(' × ');
+      return '<div class="it"><div class="mini">' + (emSU && it.miniatura ? '<img src="file:///' + esc(it.miniatura) + '" alt="">' : semFoto) + '</div>' +
+        '<div class="info"><b title="' + esc(it.nome) + '">' + esc(it.nome) + '</b><small>' + esc(nomeCat(it.categoria)) + (it.estilo ? ' · ' + esc(it.estilo) : '') + (md ? ' · ' + md + ' cm' : '') + '</small></div>' +
+        '<div class="bts"><button class="botao primario pequeno" data-item-acao="place" data-item="' + esc(it.id) + '">colocar</button><button class="tirar" data-item-acao="remove" data-item="' + esc(it.id) + '" title="tirar do acervo">×</button></div></div>';
+    }).join('') + '</div>';
+  }
+
   // ---------------------------------------------------------------- formulários
   // tipos: pil (pílulas), num (campo), chave (interruptor), cor (pílulas com amostra), cartoes, botoes, html
   var CM = 'cm';
@@ -430,6 +463,27 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
         return '<b>Só o objeto</b><small>Em grade: copia em colunas e linhas a partir dele.</small>';
       }
     },
+    acervo: {
+      nome: 'acervo', titulo: 'o <em>acervo</em>',
+      intro: 'Seus objetos de decoração guardados por categoria: quadros, vasos, tapetes, luminárias, o nome de feltro. Guarde uma vez e use em qualquer projeto: escolha e clique no modelo, ele fica em pé no ponto.',
+      grupos: [
+        { h: 'guardar a seleção', campos: [
+          { t: 'txt', k: 'novo_nome', rot: 'nome', d: '', max: 60 },
+          { t: 'pil', k: 'categoria', rot: 'categoria', d: 'objetos', ops: CATS_ACV },
+          { t: 'pil', k: 'estilo', rot: 'estilo', d: '', ops: [['', 'sem estilo'], ['minimalista', 'minimalista'], ['maximalista', 'maximalista']] },
+          { t: 'botoes', itens: [['save', 'guardar no acervo', 1]] }] },
+        { h: 'meu acervo', campos: [
+          { t: 'pil', k: 'estilo_ver', d: 'todos', ops: [['todos', 'todos os estilos'], ['minimalista', 'minimalista'], ['maximalista', 'maximalista']] },
+          { t: 'html', html: acervoHtml },
+          { t: 'botoes', itens: [['folder', 'abrir a pasta do acervo']] }] }
+      ],
+      acoes: function () { return []; },
+      sel: function (s) {
+        if (!s || !s.n) return '<b>Nada selecionado</b><small>Para guardar, selecione o objeto (grupo ou componente) no modelo. Para usar, escolha abaixo e clique em colocar.</small>';
+        if (!s.objetos) return '<b>Seleção sem grupo</b><small>Linhas e faces soltas: faça um grupo antes de guardar.</small>';
+        return '<b>' + (s.objetos > 1 ? s.objetos + ' objetos selecionados' : 'Objeto selecionado') + '</b><small>' + (s.objetos > 1 ? 'Vão juntos, como uma composição (uma mesa posta, um canto).' : 'Dê um nome, a categoria e guarde.') + '</small>';
+      }
+    },
     nome: {
       nome: 'nome', titulo: 'nome em <em>feltro</em>',
       intro: 'O nome da criança (ou uma palavra) em letras de feltro na parede. Clique na parede no meio de onde ele fica. Cada letra é uma peça com a sua cor; depois é só selecionar o nome e mudar o texto, a fonte ou as cores.',
@@ -481,7 +535,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
       }
     }
   };
-  var ORDEM = ['ripado', 'forro', 'revestimento', 'grade', 'nome', 'faces'];
+  var ORDEM = ['ripado', 'forro', 'revestimento', 'grade', 'faces', 'acervo', 'nome'];
 
   function texHtml(p) {
     var tx = p.texturas || [];
@@ -500,7 +554,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
   }
 
   // ---------------------------------------------------------------- estado
-  var S = { ferr: 'ripado', p: {}, sel: null, sup: null, est: null, estErro: '' };
+  var S = { ferr: 'ripado', p: {}, sel: null, sup: null, est: null, estErro: '', acervo: null };
   try { var salvo = JSON.parse(localStorage.getItem('marce-ferramentas') || '{}'); if (salvo.ferr && FERR[salvo.ferr]) S.ferr = salvo.ferr; S.p = salvo.p || {}; } catch (e) { /* */ }
   function campos(f) { var o = []; FERR[f].grupos.forEach(function (g) { (g.campos || []).forEach(function (c) { if (c.k) o.push(c); }); }); return o; }
   function params(f) {
@@ -550,8 +604,10 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     FERR[S.ferr].grupos.forEach(function (g, i) { if (!g.prev) return; var el = document.getElementById('prev-' + i); if (el) el.innerHTML = g.prev(p); });
     var e = document.getElementById('est'); if (e) e.innerHTML = estHtml();
   }
+  function carregarAcervo() { if (S.ferr === 'acervo' && !S.acervo && !S.pedindoAcervo && emSU) { S.pedindoAcervo = true; chamar('list', {}, function (r) { S.pedindoAcervo = false; if (r) receber(r); }); } }
   function desenhar() {
     var def = FERR[S.ferr], p = params(S.ferr);
+    carregarAcervo();
     desenharFerrs();
     $('#titulo').innerHTML = def.titulo;
     $('#intro').textContent = def.intro;
@@ -588,6 +644,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
   function receber(r) {
     if (!r) return;
     if (r.valores) { Object.assign(params(S.ferr), r.valores); }
+    if (r.acervo) { S.acervo = r.acervo; if (S.ferr === 'acervo' && !r.valores) desenhar(); }
     if (r.superficie) S.sup = r.superficie;
     if (r.valores || r.superficie) desenhar();
     if (r.msg || r.stats) mostrar(r);
@@ -623,6 +680,11 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
     var p = params(S.ferr);
     if (t.hasAttribute('data-ferr')) { S.ferr = t.getAttribute('data-ferr'); mostrar(null); desenhar(); estimar(true); return; }
     if (t.hasAttribute('data-acao')) { executar(t.getAttribute('data-acao')); return; }
+    if (t.hasAttribute('data-item-acao')) {
+      var ia = t.getAttribute('data-item-acao'), id = t.getAttribute('data-item');
+      if (ia === 'remove') { var achou = (S.acervo || []).filter(function (x) { return x.id === id; })[0]; if (!window.confirm('Tirar "' + (achou ? achou.nome : 'este objeto') + '" do acervo? Nos projetos em que você já usou, ele continua.')) return; }
+      p.item = id; executar(ia); return;
+    }
     if (t.hasAttribute('data-selecionar')) { chamar('select_heavy', { def: t.getAttribute('data-selecionar') }, function (r) { if (r) mostrar({ ok: r.ok, msg: r.msg }); }); return; }
     if (t.hasAttribute('data-tirar-tex')) { (p.texturas || []).splice(+t.getAttribute('data-tirar-tex'), 1); desenhar(); estimar(); return; }
     if (t.hasAttribute('data-variar')) { p.seed = num(p.seed, 0) + 1; desenhar(); return; }

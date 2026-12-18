@@ -1,5 +1,11 @@
 # Novidades da planê.mob
 
+## 1.52.0
+- Acervo de decoração: guarde quadros, vasos, tapetes, luminárias, o nome de feltro (qualquer grupo ou componente) para usar em qualquer projeto. Extensões › planê.mob › Decoração › Acervo de decoração (ou pela Central, ou o botão "acervo" na janela das ferramentas)
+- Selecione o objeto, dê um nome, escolha a categoria (parede, quadros, objetos, piso, tapetes, luminárias, têxteis, mesas e pufes) e o estilo (minimalista ou maximalista) e guarde. Vários objetos juntos viram uma composição só
+- Para usar: escolha no acervo, clique em colocar e depois no modelo: o objeto fica em pé no ponto clicado. Cada um aparece com miniatura e medidas, e "usados por último" mostra o seu histórico
+- Guardar não muda nada no arquivo aberto; tirar do acervo não apaga o objeto dos projetos em que você já usou. Tudo fica no seu computador, na pasta da planê.mob
+
 ## 1.51.0
 - Decoração, primeira parte: nome em letras de feltro. Extensões › planê.mob › Decoração › Nome em letras de feltro (ou pela Central, ou na janela das ferramentas, botão "nome")
 - Escreva o nome, escolha a letra (reta, infantil, cursiva, clássica ou outra fonte do seu computador), a altura, a espessura do feltro e o espaço entre as letras, e clique na parede no meio de onde ele fica

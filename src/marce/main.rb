@@ -135,6 +135,7 @@ module ArqLais
       c_faces = comando('Faces e peso do modelo', 'Vira as faces de costas para fora, mostra o que pesa e limpa o modelo', nil) { Ferramentas.abrir('faces') }
       c_detalhar = comando('Gerar arquivo do móvel (M01 / P01)', 'Separa os móveis selecionados do M00 em M01, M02… (marmoraria P01, P02…) com as cenas de vistas e cortes', 'detalhar') { Detalhar.abrir }
       c_nome = comando('Nome em letras de feltro', 'Nome personalizado na parede: letras de feltro com fonte, cor e medidas que você muda depois', nil) { Ferramentas.abrir('nome') }
+      c_acervo = comando('Acervo de decoração', 'Guarde quadros, vasos, tapetes e outros objetos por categoria e coloque em qualquer projeto com um clique', nil) { Ferramentas.abrir('acervo') }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
       c_central = comando('Central da planê.mob', 'Todas as funções da planê.mob num lugar só, com como usar', nil) { Central.abrir }
@@ -169,6 +170,7 @@ module ArqLais
       m_amb.add_item(c_grade)
       m_amb.add_item(c_cuba)
       m_dec = menu.add_submenu('Decoração')
+      m_dec.add_item(c_acervo)
       m_dec.add_item(c_nome)
       m_mod = menu.add_submenu('Modelo e plugin')
       m_mod.add_item(c_faces)

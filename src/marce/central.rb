@@ -28,6 +28,7 @@ module ArqLais
         'furo' => -> { Recorte.executar },
         'faces' => -> { Ferramentas.abrir('faces') },
         'nome' => -> { Ferramentas.abrir('nome') },
+        'acervo' => -> { Ferramentas.abrir('acervo') },
         'autoteste' => -> { Autoteste.abrir },
         'atualizar' => -> { Atualizar.botao },
         'sobre' => -> { Marce.cmd_sobre }
