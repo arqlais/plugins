@@ -1,8 +1,8 @@
 {
-  "versao": "1.44.1",
+  "versao": "1.44.2",
   "rbz": "dist/marce.rbz",
-  "sha256": "c31979096c40f0edeb2b29612913ae8f177e8c3cf25484c5330db356186f011a",
+  "sha256": "4f7e5a6c7be05c564cc506be593cbee800f6c6bc5e5b1c4e42326f3662d96f1d",
   "notas": [
-    "Móvel com fundo duplo (ilha, estante dupla face): o corte frontal não cai mais dentro da chapa do meio, passa no vão do módulo da frente, e o corte de trás passa no módulo de trás"
+    "Autoteste confere as vistas e cortes no seu SketchUp: num arquivo novo, monta um armário de teste, cria as cenas e confere pela imagem se cada corte mostra o lado de dentro (e avisa se precisar inverter). Desfaz tudo no fim"
   ]
 }

@@ -12,6 +12,7 @@ const path = require('path');
       pronto: () => setTimeout(() => window.Auto.iniciar({ versao: 'teste', itens: [{ nome: 'SketchUp 26', ok: true, detalhe: '' }] }), 10),
       caso: (j) => { const d = JSON.parse(j); window.__env.push(d.nome); setTimeout(() => window.Auto.resultado({ nome: d.nome, itens: [{ nome: 'gera o móvel no modelo', ok: d.modelo.pecas.length > 5, detalhe: d.modelo.pecas.length + ' peças' }] }), 5); },
       relatorio: (j) => { const d = JSON.parse(j); setTimeout(() => window.Auto.resultado({ nome: 'relatório', itens: [{ nome: 'html', ok: d.html.length > 1000 && d.csv.startsWith('Nº;Peça'), detalhe: '' }] }), 5); },
+      detalhamento: () => setTimeout(() => window.Auto.resultado({ nome: 'detalhamento (vistas e cortes)', itens: [{ nome: 'corte frontal mostra o lado de dentro', ok: true, detalhe: 'as portas somem no corte' }] }), 5),
       salvar: () => {}
     };
   });

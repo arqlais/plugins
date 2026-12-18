@@ -18,6 +18,7 @@ module ArqLais
 end
 require File.join(RAIZ_DET, 'src', 'marce', 'util')
 require File.join(RAIZ_DET, 'src', 'marce', 'detalhar')
+require File.join(RAIZ_DET, 'src', 'marce', 'autoteste')
 
 module Sketchup
   def self.open_file(p) (@abertos ||= []) << p; true end
@@ -413,5 +414,69 @@ class TesteDetalharSim < Minitest::Test
     # fora de chapa, fica onde está
     assert_equal 300, dp.desviar(300, [[447, 453]], 0, 900)
     assert_equal 450, dp.desviar(450, [], 0, 900)
+  end
+
+  # autoteste do detalhamento: a "imagem" é decidida pelo lado do corte em relação à câmera
+  # (normal no sentido do olhar = o lado de dentro aparece; ao contrário = a peça de fora aparece)
+  def autoteste_det(lado_certo)
+    a = ArqLais::Marce::Autoteste
+    a.singleton_class.send(:alias_method, :fracao_cor_real, :fracao_cor) unless a.respond_to?(:fracao_cor_real)
+    a.define_singleton_method(:fracao_cor) do |view, _arq, _cor|
+      sp = Sketchup.active_model.entities.active_section_plane
+      x, y, z, = sp.get_plane
+      dentro = Geom::Vector3d.new(x, y, z).dot(view.camera.direction) > 0
+      dentro == lado_certo ? 0.0 : 0.3
+    end
+    a.testar_detalhamento
+  ensure
+    a.singleton_class.send(:alias_method, :fracao_cor, :fracao_cor_real)
+  end
+
+  def test_autoteste_do_detalhamento_confere_o_lado_do_corte
+    r = autoteste_det(true)
+    falhas = r['itens'].reject { |i| i['ok'] }
+    assert_empty falhas, falhas.inspect
+    nomes = r['itens'].map { |i| i['nome'] }
+    assert_includes nomes, 'corte frontal mostra o lado de dentro'
+    assert_includes nomes, 'corte lateral mostra o lado de dentro'
+    assert_includes nomes, 'lado padrão dos cortes da planê.mob'
+    assert_equal 0, m.open_ops
+    assert_equal 0, m.entities.size, 'o arquivo volta vazio'
+    assert_equal 0, m.pages.size
+    assert_nil m.materials['planê.mob autoteste frente']
+    assert_nil m.get_attribute(D::DICT_D, 'plano')
+    assert(m.instance_variable_get(:@ops).any? { |n, st| n.include?('autoteste do detalhamento') && st == :desfeita })
+  end
+
+  def test_autoteste_do_detalhamento_acusa_corte_do_lado_errado
+    r = autoteste_det(false)
+    lado = r['itens'].find { |i| i['nome'] == 'corte frontal mostra o lado de dentro' }
+    refute lado['ok']
+    assert_match(/inverter cortes/, lado['detalhe'])
+    refute r['itens'].find { |i| i['nome'] == 'lado padrão dos cortes da planê.mob' }['ok']
+  end
+
+  def test_autoteste_do_detalhamento_nao_roda_no_projeto
+    caixa('Balcão')
+    r = ArqLais::Marce::Autoteste.testar_detalhamento
+    assert_equal 1, r['itens'].size
+    refute r['itens'][0]['ok']
+    assert_match(/Arquivo › Novo/, r['itens'][0]['detalhe'])
+    assert_equal 1, m.entities.size
+    assert_empty m.instance_variable_get(:@ops)
+  end
+
+  def test_cor_do_teste_reconhecida_com_luz_e_sombra
+    a = ArqLais::Marce::Autoteste
+    mag = a::COR_FRENTE
+    cia = a::COR_LATERAL
+    cor = ->(r, g, b) { Sketchup::Color.new(r, g, b) }
+    assert a.parecida?(cor.call(235, 40, 235), mag)
+    assert a.parecida?(cor.call(110, 20, 118), mag), 'porta na sombra'
+    refute a.parecida?(cor.call(200, 200, 200), mag), 'chapa cinza'
+    refute a.parecida?(cor.call(196, 138, 149), mag), 'rosé do estilo'
+    refute a.parecida?(cor.call(0, 0, 0), mag), 'preenchimento do corte'
+    assert a.parecida?(cor.call(20, 100, 112), cia)
+    refute a.parecida?(cor.call(235, 40, 235), cia)
   end
 end

@@ -360,7 +360,7 @@ module ArqLais
       # As cenas paralelas do plano deste móvel: vistas de cada braço, um corte lateral no meio de cada
       # módulo, um corte frontal por braço (e de trás, se a frente é dos dois lados), superior e isométrica.
       # O corte tem a normal no sentido do olhar da câmera: a metade entre a câmera e o plano some.
-      def criar_cenas(model, auto: false, ajuste: nil)
+      def criar_cenas(model, auto: false, ajuste: nil, operacao: true)
         bb = model.bounds
         return erro('Este arquivo está vazio.') if bb.empty?
         pl = plano_movel(model, ajuste)
@@ -369,7 +369,7 @@ module ArqLais
         ents = model.entities
         view = model.active_view
         camera_antes = view.camera
-        model.start_operation('planê.mob: cenas de detalhamento', true)
+        model.start_operation('planê.mob: cenas de detalhamento', true) if operacao
         begin
           apagar_cenas(model)
           bb = model.bounds
@@ -413,9 +413,9 @@ module ArqLais
           guardar = { 'caixa' => pl['caixa'], 'dois_lados' => pl['dois_lados'], 'cortes' => pl['cortes'] }
           model.set_attribute(DICT_D, 'plano', Util.json(guardar))
           model.pages.selected_page = primeira if primeira
-          model.commit_operation
+          model.commit_operation if operacao
         rescue StandardError => e
-          model.abort_operation
+          model.abort_operation if operacao
           begin
             view.camera = camera_antes
           rescue StandardError

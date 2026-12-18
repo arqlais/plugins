@@ -27,7 +27,7 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
 <body>
 <header>
   <div class="marca"><svg viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#3e4b57"/><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="#f5f1ee" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><b>planê<i>.mob</i> · autoteste</b><small>gera cada tipo de móvel no seu SketchUp, confere tudo e desfaz no final: o seu modelo não muda</small></div></div>
+    <div><b>planê<i>.mob</i> · autoteste</b><small>gera cada tipo de móvel no seu SketchUp, confere tudo e desfaz no final. Rode num arquivo novo (Arquivo › Novo): o teste das vistas e cortes só roda em arquivo vazio</small></div></div>
   <div class="barra"><span id="barra"></span></div>
   <div class="status"><p id="status">preparando…</p><div><button class="bt" id="copiar" disabled>copiar resultado</button> <button class="bt" id="salvar" disabled>salvar .txt</button> <button class="bt pri" id="denovo" disabled>rodar de novo</button></div></div>
 </header>
@@ -79,7 +79,7 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
     el.innerHTML = html;
   }
   function progresso() {
-    var feito = resultados.length, total = casos.length + 1;
+    var feito = resultados.length, total = casos.length + 2;
     document.getElementById('barra').style.width = Math.round(100 * feito / total) + '%';
   }
 
@@ -88,6 +88,11 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
     var c = fila.shift();
     if (!c) return terminar();
     document.getElementById('status').textContent = 'testando: ' + c.nome;
+    if (c.detalhamento) {
+      cartao('c-det', 'detalhamento (vistas e cortes)', [], true);
+      enviar('detalhamento', { nome: 'detalhamento (vistas e cortes)' }, function (r) { r.id = 'c-det'; return r; });
+      return;
+    }
     if (c.relatorio) {
       cartao('c-rel', 'relatório e lista de peças', [], true);
       var M0 = E.calcular(casos[0].spec);
@@ -141,7 +146,7 @@ main{padding:14px 22px 40px;display:flex;flex-direction:column;gap:12px}
       cartao('c-amb', 'SketchUp e arquivos do plugin', amb ? amb.itens : []);
       var t = document.createElement('p'); t.className = 'eyebrow'; t.textContent = 'móveis gerados de verdade e desfeitos no fim'; document.getElementById('lista').appendChild(t);
       casos = montarCasos(); resultados = [];
-      fila = casos.map(function (c, i) { c.idx = i; return c; }).concat([{ relatorio: true }]);
+      fila = casos.map(function (c, i) { c.idx = i; return c; }).concat([{ relatorio: true, nome: 'relatório e lista de peças' }, { detalhamento: true, nome: 'vistas e cortes do detalhamento' }]);
       ['copiar', 'salvar', 'denovo'].forEach(function (b) { document.getElementById(b).disabled = true; });
       setTimeout(proximo, 50);
     },
