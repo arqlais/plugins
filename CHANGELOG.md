@@ -1,5 +1,12 @@
 # Novidades da planê.mob
 
+## 1.52.1
+- Dobradiça da biblioteca encaixa no lugar: o caneco é achado mesmo quando o fabricante desenha em arcos ou em escala, o caneco fica no furo da porta e anda com ela, e a chapa e o braço ficam presos na face de dentro da lateral (antes o bloco saía para fora do móvel ou nem entrava)
+- Furo do caneco a 4,5 mm da borda da porta (centro a 22 mm), como no desenho de detalhe; antes ficava a 22 mm da borda
+- Basculante agora tem dobradiças no 3D (no alto, presas embaixo do tampo), com o bloco da biblioteca; o puxador vai na borda de baixo
+- Bloco da biblioteca que não tem forma de perfil (kit de porta de correr com chapa de exemplo, par de corrediças) não é mais esticado como trilho ou corrediça: fica o desenho da planê.mob, com uma dica na conferência
+- Empacotar o plugin (npm run empacotar) funciona no Windows só com o Node, sem Python nem zip
+
 ## 1.52.0
 - Acervo de decoração: guarde quadros, vasos, tapetes, luminárias, o nome de feltro (qualquer grupo ou componente) para usar em qualquer projeto. Extensões › planê.mob › Decoração › Acervo de decoração (ou pela Central, ou o botão "acervo" na janela das ferramentas)
 - Selecione o objeto, dê um nome, escolha a categoria (parede, quadros, objetos, piso, tapetes, luminárias, têxteis, mesas e pufes) e o estilo (minimalista ou maximalista) e guarde. Vários objetos juntos viram uma composição só

@@ -975,7 +975,16 @@
     }
     function bibDe(b, extra) { var o = { id: b.id, encaixe: b.encaixe === 'esticar' ? 'esticar' : 'real', virar: !!b.virar }; for (var k in extra) o[k] = extra[k]; return o; }
     if (pux.tipo === 'meu' && !bibOk(pux.bib)) { info('Puxador da biblioteca: escolha um modelo (aba Detalhes). Enquanto isso, o desenho usa alça.'); pux.tipo = 'alca'; }
-    var bibCorr = spec.leve ? null : bibOk((spec.gavetas || {})[spec.gavetas && spec.gavetas.corredica === 'oculta' ? 'bibOculta' : 'bibTelescopica']);
+    // esticar só vale para perfil (comprimento >= 4x a segunda medida); kit com chapa de exemplo ou par de
+    // corrediças viraria um bloco fora do lugar: fica o desenho da planê.mob (o Ruby faz a mesma conta)
+    function bibPerfil(b, oque) {
+      if (!b) return null;
+      var m = b.medidas.map(Number).sort(function (x, y) { return y - x; });
+      if (m[0] >= 4 * m[1]) return b;
+      dica(oque + ' "' + b.nome + '" da biblioteca não tem forma de perfil (' + m.map(Math.round).join(' × ') + ' mm) e não dá para esticar na medida: o móvel usa o desenho da planê.mob. Anexe só o perfil do fabricante.');
+      return null;
+    }
+    var bibCorr = spec.leve ? null : bibPerfil(bibOk((spec.gavetas || {})[spec.gavetas && spec.gavetas.corredica === 'oculta' ? 'bibOculta' : 'bibTelescopica']), 'Corrediça');
     var bibDob = spec.leve ? null : bibOk(fr.bibDobradica);
     var estilo = ESTILOS_FRENTE[fr.estilo] ? fr.estilo : 'lisa';
     var cantosArred = !!(spec.cantos && spec.cantos.ativo);
@@ -1325,7 +1334,8 @@
       // info2: {x, z, w, h, y0, conj, tipoFrente:'porta'|'gaveta'|'basculante', lado:'esq'|'dir'|'topo', vao, col, secao}
       var w = info2.w, h = info2.h, x = info2.x, z = info2.z, y0 = info2.y0 - (info2.vidro ? 0 : yApar);
       var refs = { vao: info2.vao, col: info2.col, secao: info2.secao, conj: info2.conj };
-      var posV = info2.tipoFrente === 'gaveta' || info2.tipoFrente === 'basculante' ? (puxPos === 'base' ? 'base' : 'topo') : puxPos;
+      // basculante abre para cima (dobradiças no alto): o puxador vai na borda de baixo, salvo pedido
+      var posV = info2.tipoFrente === 'gaveta' ? (puxPos === 'base' ? 'base' : 'topo') : info2.tipoFrente === 'basculante' ? (pux.posicao === 'topo' ? 'topo' : 'base') : puxPos;
       if (pux.tipo === 'passante') return; // a própria porta passa da caixa
       if (pux.tipo === 'cava' && (estilo === 'ripada' || estilo === 'palhinha')) return; // abre por toque nessas frentes
       if (pux.tipo === 'cava' && frenteP) {
@@ -1654,7 +1664,8 @@
         var mB = Math.min(dPonta, Math.max(40, ph * 0.25)), mT = Math.min(mTop, Math.max(55, ph * 0.3));
         var zz = nd === 1 ? pz + ph / 2 - 17.5 : pz + mB + Math.max(0, ph - mB - mT) * k / (nd - 1);
         zz = clamp(zz, pz + 35, pz + ph - 40);
-        var xc = lado === 'esq' ? px + 22 : px + pw - 22 - 35;
+        // furo do caneco a 4,5 mm da borda da porta (padrão de furação: 3 a 6 mm; centro a 22 mm)
+        var xc = lado === 'esq' ? px + 4.5 : px + pw - 4.5 - 35;
         var yBack = embutida ? Tf : 0;
         var r0 = { vao: refs.vao, col: refs.col, secao: refs.secao };
         var circ = [];
@@ -1663,13 +1674,36 @@
         // se não der, ficam o caneco, a base e o braço desenhados abaixo
         var troca = bibDob && !spec.leve ? bibDob.id : null;
         fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: xc, y: yBack - 11, z: zz - 17.5, dx: 35, dy: 11, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
-          biblio: troca ? { id: bibDob.id, modo: 'dobradica', alvo: { x: r1(xc + 17.5), y: yBack, z: r1(zz) }, sinal: lado === 'esq' ? -1 : 1 } : null }, r0));
+          biblio: troca ? { id: bibDob.id, modo: 'dobradica', alvo: { x: r1(xc + 17.5), y: yBack, z: r1(zz) }, sinal: lado === 'esq' ? -1 : 1, lateral: r1(xLat), recuo: r1(lado === 'esq' ? xc + 17.5 - px : px + pw - xc - 17.5) } : null }, r0));
         if (spec.leve) continue;
         var eB = 10; // base (calço) saindo 10 mm da lateral
         var xB = lado === 'esq' ? xLat : xLat - eB;
         fab.objeto(Object.assign({ nome: nomeD + ' (base na lateral)', grupo: 'ferragem', mat: 'metal', x: xB, y: yBack + 17, z: zz - 25, dx: eB, dy: 40, dz: 50, obs: 'Parafusada na lateral · furos a 37 mm da frente', trocaPorBib: troca }, r0));
         var xa0 = lado === 'esq' ? xLat + eB : xc + 17.5, xa1 = lado === 'esq' ? xc + 17.5 : xLat - eB;
         if (xa1 - xa0 > 1) fab.objeto(Object.assign({ nome: nomeD + ' (braço)', grupo: 'ferragem', mat: 'metal', x: xa0, y: yBack + 1.5, z: zz - 7, dx: xa1 - xa0, dy: 10, dz: 14, trocaPorBib: troca }, r0));
+      }
+    }
+
+    // Dobradiças do basculante: no alto da porta, presas embaixo do tampo do vão (o braço sobe até ele).
+    // Mesmo desenho e mesmo encaixe do bloco .skp da biblioteca que as portas de giro, girado para cima.
+    function dobradicasTopo(px, pw, zTopo, nd, conj, refs, zApoio) {
+      if (estilo === 'vidro') return;
+      var nomeD = bibDob ? 'Dobradiça ' + bibDob.nome : 'Dobradiça';
+      var yBack = embutida ? Tf : 0;
+      var zc = zTopo - 22; // centro do caneco a 22 mm da borda de cima (furo a 4,5 mm)
+      if (!isNum(zApoio)) zApoio = zTopo + g;
+      var circ = [];
+      for (var kc = 0; kc < 24; kc++) { var ac = kc * Math.PI / 12; circ.push([r1(17.5 + 17.5 * Math.cos(ac)), r1(17.5 + 17.5 * Math.sin(ac))]); }
+      // com travessa da cava embaixo do tampo, a base vai atrás dela
+      var troca = bibDob && !spec.leve ? bibDob.id : null;
+      for (var k = 0; k < nd; k++) {
+        var xx = nd === 1 ? px + pw / 2 : px + 90 + (pw - 180) * k / (nd - 1);
+        var r0 = { vao: refs.vao, col: refs.col, secao: refs.secao };
+        fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 17.5), y: yBack - 11, z: r1(zc - 17.5), dx: 35, dy: 11, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
+          biblio: troca ? { id: bibDob.id, modo: 'dobradica', eixo: 'z', alvo: { x: r1(xx), y: yBack, z: r1(zc) }, sinal: 1, lateral: r1(zApoio), recuo: 22 } : null }, r0));
+        if (spec.leve) continue;
+        fab.objeto(Object.assign({ nome: nomeD + ' (base no tampo)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 25), y: yBack + (temTravCava ? 60 : 17), z: r1(zApoio - 10), dx: 50, dy: 40, dz: 10, obs: 'Parafusada embaixo do tampo · furos a 37 mm da frente', trocaPorBib: troca }, r0));
+        if (!temTravCava && zApoio - 10 - zc > 1) fab.objeto(Object.assign({ nome: nomeD + ' (braço)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 7), y: yBack + 1.5, z: r1(zc), dx: 14, dy: 10, dz: r1(zApoio - 10 - zc), trocaPorBib: troca }, r0));
       }
     }
 
@@ -2182,6 +2216,7 @@
             vao: vi, col: colIdx0, secao: j, conj: cjB, obs: 'Abre para cima · ' + ndB + ' dobradiças ' + nomeHinge[thB] + ' + pistão a gás',
             meta: { tipo: 'basculante', dobradica: 'topo', nDobradicas: ndB, hinge: thB } });
           aplicarPuxador(pb, { x: reg.x0, z: reg.z0, w: regW, h: regH, y0: reg.y0, vidro: !pb && estilo === 'vidro', conj: cjB, tipoFrente: 'basculante', vao: vi, col: colIdx0, secao: j });
+          dobradicasTopo(reg.x0, regW, reg.z0 + regH, ndB, cjB, { vao: vi, col: colIdx0, secao: j }, sm.it);
           if (regH > 500) aviso(rot + ': basculante com ' + fmtCm(regH) + ' de altura passa do recomendado (até 50 cm). Por quê: o pistão tem de vencer o peso da porta, que abre para cima e pode bater na cabeça. Use articulador (tipo Aventos) ou portas de giro.', ref);
           if (regW > 1000) aviso(rot + ': basculante com ' + fmtCm(regW) + ' de largura passa do recomendado (até 1 m). Por quê: a porta torce na abertura e um pistão de cada lado não segura. Use pistões reforçados ou divida em dois basculantes.', ref);
         }
@@ -2235,7 +2270,7 @@
           var nF = [2, 3, 4].indexOf(+cfg.folhas) >= 0 ? +cfg.folhas : (wC <= 1900 ? 2 : (wC <= 2800 ? 3 : 4));
           var fw = (wC + (nF - 1) * trans) / nF;
           var yA = -Tf, yB = -2 * Tf - folgaPl, yTr = yB; // planos: de trás (A) e da frente (B)
-          var bibK = spec.leve ? null : bibOk(cfg.bibCorrer);
+          var bibK = spec.leve ? null : bibPerfil(bibOk(cfg.bibCorrer), 'Trilho');
           // trilho superior (duplo) e guia inferior, na largura toda
           fab.objeto({ nome: bibK ? 'Trilho ' + bibK.nome : 'Trilho superior duplo (porta de correr)', grupo: 'ferragem', mat: 'metal', x: rc.x0, y: yTr, z: rc.z1 - tSup, dx: wC, dy: -yTr, dz: tSup, vao: vi, col: colIdx0, secao: j,
             forma: bibK ? null : { plano: 'yz', pts: [[0, 0], [2, 0], [2, tSup - 2], [Tf + folgaPl / 2 - 1, tSup - 2], [Tf + folgaPl / 2 - 1, 0], [Tf + folgaPl / 2 + 1, 0], [Tf + folgaPl / 2 + 1, tSup - 2], [-yTr - 2, tSup - 2], [-yTr - 2, 0], [-yTr, 0], [-yTr, tSup], [0, tSup]] },

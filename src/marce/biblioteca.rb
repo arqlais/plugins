@@ -500,27 +500,53 @@ module ArqLais
       # Acha o caneco no bloco: o círculo de raio ~17,5 mm (Ø35). Dá o centro do caneco, para que lado ele
       # aponta e para que lado vai o braço. Com isso o bloco é encaixado no furo da porta, qualquer que seja
       # a posição em que o fabricante desenhou. nil se não achar (fica o desenho da planê.mob).
+      # Partes que se movem separadas: muitos arquivos vêm com tudo dentro de um grupo só (às vezes
+      # vários grupos um dentro do outro). Desce até o nível em que há duas ou mais partes.
+      # Lista de [entidade, transformação acumulada do invólucro até ela].
+      def partes_niveladas(defi)
+        tr = Geom::Transformation.new
+        partes = partes_de(defi).select { |e| parte_util?(e) }
+        guarda = 0
+        while partes.length == 1 && guarda < 6 && def_de(partes[0]).entities.grep(Sketchup::Face).empty?
+          dentro = partes_de(def_de(partes[0])).select { |e| parte_util?(e) }
+          break if dentro.length < 1
+          tr *= partes[0].transformation
+          partes = dentro
+          guarda += 1
+        end
+        partes.map { |e| [e, tr] }
+      end
+
       def analisar_dobradica(defi)
         @analises ||= {}
         return @analises[defi] if @analises.key?(defi)
         achados = []
-        andar = lambda do |ents, tr, topo, nivel|
+        # caminho: [[entidade, transformação do bloco até o pai dela], ...] do nível das partes até o arco
+        andar = lambda do |ents, tr, caminho, nivel|
           ents.each do |e|
             if e.is_a?(Sketchup::Edge) && e.curve.is_a?(Sketchup::ArcCurve)
               c = e.curve
-              r = c.radius.to_mm
+              # raio no tamanho real: os grupos de dentro podem estar em escala (ex.: 0,047)
+              r = (c.xaxis.clone.tap { |v| v.length = c.radius }).transform(tr).length.to_mm
               volta = (c.end_angle - c.start_angle).abs
-              achados << { r: r, centro: c.center.transform(tr), normal: c.normal.transform(tr), topo: topo } if r.between?(15.5, 19.5) && volta > 5.5
-            elsif (e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)) && nivel < 6
-              andar.call(def_de(e).entities, tr * e.transformation, topo || e, nivel + 1)
+              if r.between?(15.5, 19.5)
+                achados << { r: r, volta: volta, centro: c.center.transform(tr), normal: c.normal.transform(tr), caminho: caminho }
+              end
+            elsif (e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)) && nivel < 8
+              andar.call(def_de(e).entities, tr * e.transformation, caminho + [[e, tr]], nivel + 1)
             end
           end
         end
-        andar.call(defi.entities, Geom::Transformation.new, nil, 0)
+        partes_niveladas(defi).each { |e, t0| andar.call(def_de(e).entities, t0 * e.transformation, [[e, t0]], 1) }
         @analises[defi] = nil
-        return nil if achados.empty?
+        # o caneco costuma vir em arcos (quartos ou meias voltas): soma os arcos do mesmo centro e raio
+        grupos = achados.group_by { |h| [h[:centro].to_a.map { |v| (v.to_mm / 0.5).round }, (h[:r] * 2).round] }
+        canecos = grupos.values.map do |l|
+          l.first.merge(volta: l.sum { |h| h[:volta] })
+        end.select { |h| h[:volta] > 2.8 }
+        return nil if canecos.empty?
         # o caneco: o círculo mais perto de 17,5 mm de raio
-        a = achados.min_by { |h| (h[:r] - 17.5).abs }
+        a = canecos.min_by { |h| [(h[:r] - 17.5).abs, -h[:volta]] }
         centro = a[:centro]
         n = a[:normal].normalize
         massa = defi.bounds.center
@@ -529,7 +555,19 @@ module ArqLais
         n = n.reverse if v.dot(n) < 0
         braco = v - Geom::Vector3d.new(n.x * v.dot(n), n.y * v.dot(n), n.z * v.dot(n))
         return nil if braco.length < 1.mm
-        @analises[defi] = { centro: centro, normal: n, braco: braco.normalize, parte: a[:topo] }
+        # a peça do caneco: o maior grupo em volta do arco que ainda tem o tamanho de um caneco com aba
+        caneco = nil
+        a[:caminho].reverse_each do |e, t|
+          bb = Geom::BoundingBox.new
+          db = def_de(e).bounds
+          8.times { |i| bb.add(db.corner(i).transform(t * e.transformation)) }
+          break if [bb.width, bb.height, bb.depth].max.to_mm > 75
+          caneco = [e, t]
+        end
+        @analises[defi] = { centro: centro, normal: n, braco: braco.normalize, parte: a[:caminho].first[0],
+                            caminho: a[:caminho].map(&:first), caneco: caneco,
+                            # desenhada aberta (a 90°): o braço sai de lado do caneco, e não para trás dele
+                            aberta: braco.length > v.dot(n).abs }
       rescue StandardError => e
         puts "planê.mob: análise da dobradiça: #{e.message}"
         nil
@@ -537,14 +575,82 @@ module ArqLais
 
       # transformação que leva o caneco do bloco para o furo da porta: centro → alvo, normal → +y (para
       # dentro do móvel), braço → para o lado da dobradiça (−x na porta que abre pela esquerda, +x pela direita)
-      def encaixe_dobradica(an, alvo, sinal)
+      # eixo 'z': dobradiça no alto (basculante), o braço vai para cima em vez de para o lado
+      def encaixe_dobradica(an, alvo, sinal, eixo = nil)
         n = an[:normal]
         a = an[:braco]
         s = Geom::Transformation.axes(an[:centro], a, n, a * n)
-        at = Geom::Vector3d.new(sinal.to_f, 0, 0)
+        at = eixo == 'z' ? Geom::Vector3d.new(0, 0, 1) : Geom::Vector3d.new(sinal.to_f, 0, 0)
         nt = Geom::Vector3d.new(0, 1, 0)
         d = Geom::Transformation.axes(alvo, at, nt, at * nt)
         d * s.inverse
+      end
+
+      # Dobradiça desenhada aberta a 90° (o comum nos arquivos dos fabricantes): a chapa e o braço, que na
+      # peça real ficam presos na lateral, entram como na porta aberta: o plano da aba do caneco encostado
+      # na face de dentro da lateral, o braço correndo para o fundo e o caneco à frente do móvel (à mesma
+      # distância da borda da porta que o furo). Só o caneco anda com a porta.
+      def encaixe_dobradica_fixa(an, b, sinal)
+        al = b['alvo'] || {}
+        lat = b['lateral'] || al['x']
+        recuo = b['recuo'] || 39.5
+        alvo = if b['eixo'] == 'z' # presa embaixo do tampo
+                 Geom::Point3d.new(Util.mm(al['x']), Util.mm(al['y'].to_f - recuo.to_f), Util.mm(lat))
+               else
+                 Geom::Point3d.new(Util.mm(lat), Util.mm(al['y'].to_f - recuo.to_f), Util.mm(al['z']))
+               end
+        s = Geom::Transformation.axes(an[:centro], an[:braco], an[:normal], an[:braco] * an[:normal])
+        at = Geom::Vector3d.new(0, 1, 0)
+        nt = b['eixo'] == 'z' ? Geom::Vector3d.new(0, 0, -1) : Geom::Vector3d.new(-sinal.to_f, 0, 0) # para dentro do vão (o corpo da dobradiça fica fora da chapa)
+        Geom::Transformation.axes(alvo, at, nt, at * nt) * s.inverse
+      end
+
+      # separa as peças do bloco: as que andam com a porta (caneco e o que está na aba dele) e as fixas.
+      # [[entidade, transformação até o bloco, anda?], ...]; nil se não der para separar sem perder desenho
+      def separar_caneco(defi, an)
+        cn = an[:caneco]
+        return nil unless cn
+        cam = an[:caminho]
+        out = []
+        ok = true
+        expandir = lambda do |e, t|
+          return if !ok
+          if e.equal?(cn[0])
+            out << [e, t, true]
+          elsif cam.include?(e)
+            ents = def_de(e).entities
+            unless ents.grep(Sketchup::Face).empty?
+              ok = false
+              return
+            end
+            filhos = ents.select { |x| x.is_a?(Sketchup::Group) || x.is_a?(Sketchup::ComponentInstance) }
+            tf = t * e.transformation
+            # aba do caneco: o que fica dentro da caixa da aba (parafusos) anda junto
+            aba = nil
+            if filhos.include?(cn[0])
+              aba = Geom::BoundingBox.new
+              db = def_de(cn[0]).bounds
+              8.times { |i| aba.add(db.corner(i).transform(cn[0].transformation)) }
+            end
+            filhos.each do |x|
+              if aba && !x.equal?(cn[0])
+                bx = x.bounds
+                fg = 3.mm
+                if bx.min.x >= aba.min.x - fg && bx.max.x <= aba.max.x + fg && bx.min.y >= aba.min.y - fg &&
+                   bx.max.y <= aba.max.y + fg && bx.min.z >= aba.min.z - fg && bx.max.z <= aba.max.z + fg
+                  out << [x, tf, true]
+                  next
+                end
+              end
+              expandir.call(x, tf)
+            end
+          elsif parte_util?(e)
+            out << [e, t, false]
+          end
+        end
+        partes_niveladas(defi).each { |e, t0| expandir.call(e, t0) }
+        return nil unless ok
+        out.any? { |o| o[2] } && out.any? { |o| !o[2] } ? out : nil
       end
 
       def colocar_dobradica(model, defi, destino, p, raiz)
@@ -552,13 +658,37 @@ module ArqLais
         an = analisar_dobradica(defi)
         return nil unless an
         al = b['alvo'] || {}
-        tr = encaixe_dobradica(an, Geom::Point3d.new(Util.mm(al['x']), Util.mm(al['y']), Util.mm(al['z'])), b['sinal'].to_f.negative? ? -1 : 1)
-        partes = partes_de(defi).select { |e| parte_util?(e) }
+        sinal = b['sinal'].to_f.negative? ? -1 : 1
+        tr = encaixe_dobradica(an, Geom::Point3d.new(Util.mm(al['x']), Util.mm(al['y']), Util.mm(al['z'])), sinal, b['eixo'])
         primeira = nil
-        if partes.length >= 2 && an[:parte] && partes.include?(an[:parte])
+        pecas = an[:aberta] ? separar_caneco(defi, an) : nil
+        if pecas
+          tf = encaixe_dobradica_fixa(an, b, sinal)
+          # o corpo fixo (braço, articulações, chapa) fica todo atrás da porta fechada: na peça real as
+          # articulações dobram atrás dela. Empurra para o fundo o que passaria do plano de trás da porta.
+          plano = Util.mm(al['y'].to_f) + 0.5.mm
+          frente = pecas.reject { |o| o[2] }.map do |e, t, _a|
+            db = def_de(e).bounds
+            (0..7).map { |i| db.corner(i).transform(tf * t * e.transformation).y }.min
+          end.min
+          tf = Geom::Transformation.translation([0, plano - frente, 0]) * tf if frente && frente < plano
+          pecas.each do |e, t, anda|
+            inst = if anda
+                     destino.add_instance(def_de(e), tr * t * e.transformation)
+                   else
+                     (raiz || destino).add_instance(def_de(e), tf * t * e.transformation)
+                   end
+            inst.material = e.material if e.material
+            inst.set_attribute(DICT, 'biblio', b['id'].to_s)
+            primeira ||= inst
+          end
+          return primeira
+        end
+        partes = partes_niveladas(defi)
+        if partes.length >= 2 && an[:parte] && partes.any? { |e, _t| e.equal?(an[:parte]) }
           # a parte do caneco vai com a porta; braço e base ficam presos na lateral
-          partes.each do |e|
-            inst = (e.equal?(an[:parte]) ? destino : (raiz || destino)).add_instance(def_de(e), tr * e.transformation)
+          partes.each do |e, t0|
+            inst = (e.equal?(an[:parte]) ? destino : (raiz || destino)).add_instance(def_de(e), tr * t0 * e.transformation)
             inst.material = e.material if e.material
             inst.set_attribute(DICT, 'biblio', b['id'].to_s)
             primeira ||= inst
@@ -578,11 +708,21 @@ module ArqLais
         false
       end
 
+      # o bloco tem forma de perfil: o comprimento é pelo menos 4 vezes a segunda medida
+      def perfil?(defi)
+        d = medidas(defi)
+        d[1].positive? && d[0] >= 4 * d[1]
+      end
+
       def colocar(model, destino, p, grupos = {}, raiz = nil)
         b = p['biblio'] || {}
         defi = definicao(model, b['id'].to_s)
         return nil unless defi
         return colocar_dobradica(model, defi, destino, p, raiz) if b['modo'] == 'dobradica'
+        # esticar só serve para perfil (trilho, corrediça, puxador perfil). Um arquivo que não é comprido
+        # (kit com chapa de exemplo, par de corrediças com a gaveta...) viraria um bloco enorme fora do
+        # lugar: fica o desenho da planê.mob, que encaixa na medida.
+        return nil if b['encaixe'] == 'esticar' && !perfil?(defi)
         caixa = [p['dx'].to_f, p['dy'].to_f, p['dz'].to_f]
         tr = Geom::Transformation.translation([Util.mm(p['x']), Util.mm(p['y']), Util.mm(p['z'])]) * encaixe(defi.bounds, caixa, b)
         mv = b['mover']
