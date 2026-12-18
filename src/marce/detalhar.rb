@@ -8,6 +8,8 @@
 #   mudar de lugar ou de computador que o vínculo continua.
 # - As cenas só se criam sozinhas nos arquivos que esta função gerou neste computador (lista nas
 #   preferências do SketchUp), um instante depois de abrir: nunca no meio do aviso de abertura.
+require File.join(ArqLais::Marce::PASTA, 'detalhar_plano')
+
 module ArqLais
   module Marce
     module Detalhar
@@ -17,17 +19,6 @@ module ArqLais
       # o gerador antigo (plugin à parte) gravava aqui: os M00 feitos com ele continuam ligados
       DICT_ANTIGO = 'lavi_marcenaria'.freeze
       MARMORARIA = /pedra|granito|m[aá]rmore|quartzo|marmoraria|silestone|dekton|nanoglass|travertino|quartzito/i.freeze
-
-      # nome, direção do olhar (do olho para o móvel), cima, corte (nil, :lateral ou :frontal)
-      CENAS = [
-        ['01 Vista frontal', [0, 1, 0], [0, 0, 1], nil],
-        ['02 Vista lateral esquerda', [1, 0, 0], [0, 0, 1], nil],
-        ['03 Vista lateral direita', [-1, 0, 0], [0, 0, 1], nil],
-        ['04 Vista superior', [0, 0, -1], [0, 1, 0], nil],
-        ['05 Corte lateral esquerdo', [1, 0, 0], [0, 0, 1], :lateral],
-        ['06 Corte frontal', [0, 1, 0], [0, 0, 1], :frontal],
-        ['07 Isométrica', [1, 1, -0.8], [0, 0, 1], nil]
-      ].freeze
 
       module_function
 
@@ -304,43 +295,114 @@ module ArqLais
         n
       end
 
-      # As 7 cenas paralelas. O corte tem a normal no sentido do olhar da câmera: a metade entre a câmera
-      # e o plano some e a câmera vê o corte (o corte lateral esquerdo olha para o mesmo lado da vista
-      # lateral esquerda). Se sair o lado errado, "inverter cortes".
-      def criar_cenas(model, auto: false)
+      # ------------------------------------------------------------ plano de vistas e cortes deste móvel
+
+      # caixa (mm, coordenadas do modelo) de cada peça: componentes/grupos sem grupos dentro e faces soltas
+      def caixas(model)
+        out = []
+        max = DetalharPlano::MAX_CAIXAS
+        visitar = lambda do |ents, tr|
+          ents.each do |e|
+            break if out.size >= max
+            next if e.respond_to?(:hidden?) && e.hidden?
+            if e.is_a?(Sketchup::Face)
+              out << caixa_mm(e.bounds, tr)
+            elsif e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
+              t = tr * e.transformation
+              dents = e.definition.entities
+              if dents.any? { |x| x.is_a?(Sketchup::Group) || x.is_a?(Sketchup::ComponentInstance) }
+                visitar.call(dents, t)
+              else
+                bb = e.definition.bounds
+                out << caixa_mm(bb, t) unless bb.empty?
+              end
+            end
+          end
+        end
+        visitar.call(model.entities, Geom::Transformation.new)
+        out.compact
+      end
+
+      def caixa_mm(bb, t)
+        pts = (0..7).map { |i| bb.corner(i).transform(t) }
+        xs = pts.map { |q| q.x.to_mm }
+        ys = pts.map { |q| q.y.to_mm }
+        zs = pts.map { |q| q.z.to_mm }
+        [xs.min, ys.min, zs.min, xs.max, ys.max, zs.max]
+      rescue StandardError
+        nil
+      end
+
+      def plano_guardado(model)
+        v = Util.ler_json(model.get_attribute(DICT_D, 'plano').to_s)
+        v.is_a?(Hash) ? v : nil
+      rescue StandardError
+        nil
+      end
+
+      # automático + o que a pessoa ajustou neste arquivo (se o móvel não mudou de tamanho)
+      def plano_movel(model, ajuste = nil)
+        auto = DetalharPlano.analisar(caixas(model))
+        return nil unless auto
+        ajuste ||= plano_guardado(model)
+        if ajuste.is_a?(Hash)
+          igual = ajuste['caixa'].is_a?(Array) && ajuste['caixa'].size == 6 && ajuste['caixa'].zip(auto['caixa']).all? { |x, y| (x.to_f - y).abs < 2 }
+          auto = DetalharPlano.ajustar(auto, ajuste) if igual
+        end
+        auto
+      end
+
+      # inverter cortes vale daqui para a frente também (se o lado padrão estiver errado neste SketchUp)
+      def sentido
+        Sketchup.read_default(PREF, 'cortes_invertidos', false) ? -1 : 1
+      end
+
+      # As cenas paralelas do plano deste móvel: vistas de cada braço, um corte lateral no meio de cada
+      # módulo, um corte frontal por braço (e de trás, se a frente é dos dois lados), superior e isométrica.
+      # O corte tem a normal no sentido do olhar da câmera: a metade entre a câmera e o plano some.
+      def criar_cenas(model, auto: false, ajuste: nil)
         bb = model.bounds
         return erro('Este arquivo está vazio.') if bb.empty?
+        pl = plano_movel(model, ajuste)
+        return erro('Não achei as peças do móvel neste arquivo.') unless pl
+        lista = DetalharPlano.cenas(pl)
         ents = model.entities
         view = model.active_view
-        centro = bb.center
-        dist = [bb.diagonal * 3, 1000.0].max
         camera_antes = view.camera
         model.start_operation('planê.mob: cenas de detalhamento', true)
         begin
           apagar_cenas(model)
           bb = model.bounds
-          centro = bb.center unless bb.empty?
+          centro = bb.center
+          dist = [bb.diagonal * 3, 1000.mm].max
           planos = {}
-          [[:lateral, [1, 0, 0], 'Corte lateral esquerdo'], [:frontal, [0, 1, 0], 'Corte frontal']].each do |k, n, nome|
-            sp = ents.add_section_plane([centro, vetor(n)])
-            sp.name = nome if sp.respond_to?(:name=)
-            sp.set_attribute(DICT_D, 'cena', true)
-            planos[k] = sp
-          end
           ents.active_section_plane = nil
           ro = model.rendering_options
           ro['DisplaySectionPlanes'] = false
           ro['DisplaySectionCuts'] = true
           primeira = nil
-          CENAS.each do |nome, dir, cima, corte|
-            d = vetor(dir)
-            olho = centro.offset(d.reverse, dist)
-            cam = Sketchup::Camera.new(olho, centro, vetor(cima))
+          lista.each do |c|
+            sp = nil
+            if c['corte']
+              k = c['corte']['ponto'].map { |v| v.round(1) } + c['corte']['normal'].map { |v| v.round(3) }
+              sp = planos[k]
+              unless sp
+                pt = Geom::Point3d.new(*c['corte']['ponto'].map { |v| v.to_f.mm })
+                n = vetor(c['corte']['normal'].map { |v| v * sentido })
+                sp = ents.add_section_plane([pt, n])
+                sp.name = c['corte']['nome'] if sp.respond_to?(:name=)
+                sp.symbol = c['corte']['simbolo'] if sp.respond_to?(:symbol=)
+                sp.set_attribute(DICT_D, 'cena', true)
+                planos[k] = sp
+              end
+            end
+            d = vetor(c['dir'])
+            cam = Sketchup::Camera.new(centro.offset(d.reverse, dist), centro, vetor(c['cima']))
             cam.perspective = false
-            ents.active_section_plane = corte ? planos[corte] : nil
+            ents.active_section_plane = sp
             view.camera = cam
             view.zoom_extents
-            pg = model.pages.add(nome_livre(model, nome))
+            pg = model.pages.add(nome_livre(model, c['nome']))
             pg.use_camera = true if pg.respond_to?(:use_camera=)
             pg.use_section_planes = true
             pg.use_rendering_options = true
@@ -348,6 +410,8 @@ module ArqLais
             primeira ||= pg
           end
           ents.active_section_plane = nil
+          guardar = { 'caixa' => pl['caixa'], 'dois_lados' => pl['dois_lados'], 'cortes' => pl['cortes'] }
+          model.set_attribute(DICT_D, 'plano', Util.json(guardar))
           model.pages.selected_page = primeira if primeira
           model.commit_operation
         rescue StandardError => e
@@ -360,7 +424,9 @@ module ArqLais
           return erro("Não deu para criar as cenas: #{e.message}")
         end
         model.save if auto && !model.path.to_s.empty?
-        { 'ok' => true, 'msg' => '7 cenas criadas' + (auto ? ' e arquivo salvo' : '') + '. Se algum corte mostrar o lado errado, use inverter cortes.' }
+        nc = lista.count { |c| c['corte'] }
+        forma = pl['bracos'].size > 1 ? 'móvel em L' : 'móvel reto'
+        { 'ok' => true, 'msg' => "#{lista.size} cenas criadas (#{forma}, #{nc} corte(s))" + (auto ? ' e arquivo salvo' : '') + '. Se algum corte mostrar o lado errado, use inverter cortes.' }
       rescue StandardError => e
         erro("Não deu para criar as cenas: #{e.message}")
       end
@@ -379,7 +445,8 @@ module ArqLais
           model.abort_operation
           return erro("Não deu para inverter: #{e.message}")
         end
-        { 'ok' => true, 'msg' => "#{lista.size} corte(s) invertido(s)." }
+        Sketchup.write_default(PREF, 'cortes_invertidos', sentido > 0)
+        { 'ok' => true, 'msg' => "#{lista.size} corte(s) invertido(s). Os próximos arquivos já saem deste lado." }
       end
 
       # ------------------------------------------------------------ arquivos que esperam as cenas
@@ -430,6 +497,11 @@ module ArqLais
 
       # ------------------------------------------------------------ janela
 
+      def arquivo_do_movel?(model)
+        n = File.basename(model.path.to_s)
+        n =~ /\A[MP]\d{2,3}(?=\D|\z)/i && n !~ /\AM00/i ? true : false
+      end
+
       def estado(model, op = {})
         tipo = op['tipo'] == 'P' ? 'P' : (op['tipo'] == 'M' ? 'M' : nil)
         insts = alvos(model)
@@ -438,6 +510,10 @@ module ArqLais
         info = { 'salvo' => salvo, 'tipo' => tipo, 'limite' => LIMITE, 'qtd' => insts.size,
                  'arquivo_atual' => salvo ? File.basename(model.path) : '', 'itens' => [],
                  'cenas' => cenas_feitas(model).size, 'cortes' => cortes(model).size }
+        if salvo && (arquivo_do_movel?(model) || info['cenas'] > 0 || @analisar_aqui == normaliza(model.path))
+          info['plano'] = plano_movel(model, op['automatico'] ? {} : nil)
+          info['analisado'] = true
+        end
         if salvo && !insts.empty? && insts.size <= LIMITE
           info['pasta'] = destino(model, tipo)
           info['marmoraria'] = tipo == 'P' && normaliza(info['pasta']) != normaliza(File.dirname(model.path))
@@ -470,7 +546,17 @@ module ArqLais
           atualizar_janela
         end
         @dlg.add_action_callback('abrirGerado') { |_c, j| responder(abrir_gerado(Sketchup.active_model, (Util.ler_json(j) || {})['i'])) }
-        @dlg.add_action_callback('cenas') { |_c, _j| responder(criar_cenas(Sketchup.active_model)); atualizar_janela }
+        @dlg.add_action_callback('cenas') do |_c, j|
+          aj = (Util.ler_json(j) || {})['ajuste']
+          responder(criar_cenas(Sketchup.active_model, ajuste: aj.is_a?(Hash) ? aj : nil))
+          @op = (@op || {}).merge('automatico' => false)
+          atualizar_janela
+        end
+        @dlg.add_action_callback('analisar') do |_c, _j|
+          m = Sketchup.active_model
+          @analisar_aqui = normaliza(m.path) unless m.path.to_s.empty?
+          atualizar_janela
+        end
         @dlg.add_action_callback('inverter') { |_c, _j| responder(inverter_cortes(Sketchup.active_model)) }
         @dlg.add_action_callback('pasta') { |_c, j| abrir_pasta(Sketchup.active_model, (Util.ler_json(j) || {})['tipo']) }
         @dlg.set_on_closed { soltar_observador }

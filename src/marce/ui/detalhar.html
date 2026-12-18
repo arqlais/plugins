@@ -37,12 +37,32 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
 .cenas{list-style:none;padding:0;margin:0 0 4px;columns:2;column-gap:14px;font-size:11.5px;color:var(--texto-2);line-height:1.75}
 .cenas li::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--rose);margin-right:7px;vertical-align:1px}
 .nota{font-size:11.3px;color:var(--texto-3);line-height:1.45;margin:6px 0 0}
+.mapa{background:#faf8f6;border:1px solid var(--linha);border-radius:var(--raio-p);padding:8px;margin:2px 0 10px}
+.mapa svg{width:100%;height:auto;display:block;max-height:260px}
+.forma{font-size:11.5px;color:var(--texto-2);margin:0 0 8px}.forma b{color:var(--texto);font-weight:600}
+.cortes{display:flex;flex-direction:column;gap:8px}
+.corte{border:1px solid var(--linha);border-radius:var(--raio-p);background:#fff;padding:8px 10px}
+.corte.desl{opacity:.55}
+.corte .lin{display:flex;align-items:center;gap:8px}
+.corte .let{width:22px;height:22px;border-radius:50%;background:var(--acento);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.corte.desl .let{background:var(--linha-forte)}
+.corte .tx{flex:1;font-size:11.8px;line-height:1.3;color:var(--texto)}.corte .tx small{display:block;color:var(--texto-3);font-size:10.8px}
+.corte input[type=checkbox]{accent-color:var(--acento);width:15px;height:15px;margin:0}
+.corte input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:4px 0 0}
+.corte input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:var(--linha-forte)}
+.corte input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--rose-ink);border:2px solid #fff;box-shadow:0 1px 3px rgba(62,75,87,.35);margin-top:-5.5px}
+.corte input[type=range]:focus{outline:none}
+.corte .pos{display:flex;justify-content:space-between;font-size:10.8px;color:var(--texto-3)}
+.corte .virar{border:1px solid var(--linha);background:#fff;border-radius:99px;padding:2px 9px;font-size:10.8px;color:var(--texto-2)}
+.corte .virar.ativo{border-color:var(--rose);background:var(--acento-claro);color:var(--texto)}
+.mais{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.extra{margin-top:10px}
 </style>
 </head>
 <body>
 <div class="folha">
 <div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · detalhamento</span><h3>o <em>detalhamento</em></h3>
-<p>Selecione no M00 os móveis que vão para o detalhamento. Cada um vira um arquivo na mesma pasta (M01, M02…, ou P01, P02… na marmoraria) e, ao abrir o arquivo, as vistas e os cortes já estão prontos.</p></div>
+<p>Selecione no M00 os móveis que vão para o detalhamento. Cada um vira um arquivo na mesma pasta (M01, M02…, ou P01, P02… na marmoraria) e, ao abrir o arquivo, as vistas e os cortes já estão prontos, pensados para o tamanho e a forma de cada móvel.</p></div>
 <div class="sel" id="sel"></div>
 <div id="corpo">
 <div class="grupo"><h4>tipo</h4><div class="tipos" id="tipos">
@@ -58,16 +78,17 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
 </div>
 <div id="msg"></div>
 <div class="feitos" id="feitos"></div>
-<div class="grupo" style="margin-top:16px"><h4>neste arquivo</h4>
-<ul class="cenas"><li>vista frontal</li><li>lateral esquerda</li><li>lateral direita</li><li>vista superior</li><li>corte lateral esquerdo</li><li>corte frontal</li><li>isométrica</li></ul>
+<div class="grupo" style="margin-top:16px"><h4>vistas e cortes deste arquivo</h4>
+<div id="plano"></div>
 <p class="nota" id="nota-arquivo"></p>
-<div class="acoes"><button class="botao" id="cenas">criar as 7 cenas</button><button class="botao" id="inverter">inverter cortes</button></div></div>
+<div class="acoes"><button class="botao primario" id="cenas">criar as cenas</button></div>
+<div class="acoes segunda"><button class="botao" id="inverter">inverter cortes</button><button class="botao" id="auto" hidden>voltar ao automático</button></div></div>
 </div>
 <script>
 (function () {
   var su = window.sketchup || null;
   var st = { tipo: null, atualizar: true, nomes: {} };
-  var est = null, ultimo = null;
+  var est = null, ultimo = null, pl = null;
   function $(s) { return document.querySelector(s); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function limpa(n) { n = String(n || '').replace(/^\s*[MP]\d{2,3}\s*[-–·]\s*/i, '').replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, ''); return n || 'Móvel'; }
@@ -83,7 +104,7 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
     if (!e.salvo) {
       sel.innerHTML = '<b>Salve o M00 primeiro</b><small>Os arquivos dos móveis são criados na mesma pasta do M00 (Ctrl+S na pasta de marcenaria do cliente).</small>';
     } else if (!e.qtd && /^[MP]\d{2,3}(?=\D|$)/i.test(e.arquivo_atual || '') && !/^M00/i.test(e.arquivo_atual)) {
-      sel.innerHTML = '<b>Este é o ' + esc(String(e.arquivo_atual).replace(/\.skp$/i, '')) + '</b><small>As vistas e os cortes deste móvel ficam em neste arquivo, logo abaixo. Para gerar outro móvel, volte ao M00.</small>';
+      sel.innerHTML = '<b>Este é o ' + esc(String(e.arquivo_atual).replace(/\.skp$/i, '')) + '</b><small>As vistas e os cortes deste móvel estão logo abaixo: ajuste onde cada corte passa e crie as cenas de novo. Para gerar outro móvel, volte ao M00.</small>';
     } else if (!e.qtd) {
       sel.innerHTML = '<b>Nenhum móvel selecionado</b><small>Selecione o móvel (grupo ou componente) no ' + esc(e.arquivo_atual) + '. Pode selecionar vários de uma vez.</small>';
     } else if (e.qtd > e.limite) {
@@ -105,12 +126,94 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
       return '<div class="item"><span class="cod">' + esc(x.codigo) + '</span><input data-id="' + esc(x.id) + '" value="' + esc(nome) + '" spellcheck="false" aria-label="nome do ' + esc(x.codigo) + '"><small class="' + (x.atualiza ? 'atualiza' : '') + '" data-nota="' + esc(x.id) + '">' + nota + ' · <span data-arq="' + esc(x.id) + '">' + esc(x.codigo + ' - ' + limpa(nome)) + '.skp</span></small></div>';
     }).join('');
     $('#pasta').innerHTML = e.pasta ? '<b>vai para</b> ' + esc(e.pasta) + (tipo === 'P' && !e.marmoraria ? '<br>(não achei a pasta Marmoraria ao lado do M00: os P ficam junto com o M00)' : '') : '';
+    desenharPlano(e);
     var na = $('#nota-arquivo');
-    if (!e.salvo) na.textContent = 'Num arquivo gerado (M01, P01…), as cenas já são criadas sozinhas ao abrir. Aqui é para refazer à mão.';
-    else na.textContent = e.cenas ? e.arquivo_atual + ' tem ' + e.cenas + ' cena(s) de detalhamento e ' + e.cortes + ' corte(s). Criar de novo refaz só essas (as suas outras cenas ficam).' : 'Num arquivo gerado (M01, P01…), as cenas são criadas sozinhas ao abrir. Aqui é para criar ou refazer à mão neste arquivo.';
+    if (!e.salvo) na.textContent = 'Num arquivo gerado (M01, P01…), as cenas já são criadas sozinhas ao abrir.';
+    else if (!e.analisado) na.innerHTML = 'Abra o arquivo do móvel (M01, P01…) para ver e ajustar as vistas e os cortes dele. <button class="botao" id="analisar" style="margin-top:8px">usar neste arquivo</button>';
+    else na.textContent = e.cenas ? e.cenas + ' cena(s) de detalhamento neste arquivo. Criar de novo refaz só essas: as suas outras cenas ficam.' : 'Ajuste onde cada corte passa e crie as cenas.';
+    $('#cenas').hidden = !e.analisado && e.salvo;
     $('#inverter').disabled = !e.cortes;
   }
 
+
+  // ---------- plano de vistas e cortes (o mesmo cálculo do detalhar_plano.rb)
+  function faixa(b) { var r = b.rect, cs = [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]];
+    var ss = cs.map(function (p) { return p[0] * b.u[0] + p[1] * b.u[1]; }), ts = cs.map(function (p) { return p[0] * b.d[0] + p[1] * b.d[1]; });
+    return [Math.min.apply(0, ss), Math.max.apply(0, ss), Math.min.apply(0, ts), Math.max.apply(0, ts)]; }
+  function letras(p) { var L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', k = 0, out = {};
+    p.cortes.forEach(function (c) { if (c.ativo && c.tipo === 'lateral') out[c.id] = L.charAt(k++); });
+    p.cortes.forEach(function (c) { if (c.ativo && c.tipo === 'frontal') { out[c.id] = L.charAt(k++); if (p.dois_lados) out[c.id] += '/' + L.charAt(k++); } });
+    return out; }
+  function cm(v) { return String(Math.round(v / 10)); }
+  function svgPlano(p) {
+    var cx = p.caixa, x0 = cx[0], y0 = cx[1], x1 = cx[3], y1 = cx[4], w = Math.max(x1 - x0, 1), h = Math.max(y1 - y0, 1);
+    var mg = Math.max(w, h) * 0.2, W = w + 2 * mg, H = h + 2 * mg, k = Math.max(W, H) / 300;
+    function X(x) { return (x - x0 + mg).toFixed(1); } function Y(y) { return (y1 - y + mg).toFixed(1); }
+    var o = '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" font-family="Poppins,sans-serif">';
+    p.pegada.forEach(function (r) { o += '<rect x="' + X(r[0]) + '" y="' + Y(r[3]) + '" width="' + (r[2] - r[0]).toFixed(1) + '" height="' + (r[3] - r[1]).toFixed(1) + '" fill="#e9ecef"/>'; });
+    var let = letras(p);
+    p.bracos.forEach(function (b, bi) {
+      var r = b.rect, f = faixa(b);
+      o += '<rect x="' + X(r[0]) + '" y="' + Y(r[3]) + '" width="' + (r[2] - r[0]).toFixed(1) + '" height="' + (r[3] - r[1]).toFixed(1) + '" fill="none" stroke="#3e4b57" stroke-width="' + (1.2 * k).toFixed(2) + '"/>';
+      (b.modulos || []).slice(1).forEach(function (m) { var s = m[0], a = [b.u[0] * s + b.d[0] * f[2], b.u[1] * s + b.d[1] * f[2]], z = [b.u[0] * s + b.d[0] * f[3], b.u[1] * s + b.d[1] * f[3]];
+        o += '<line x1="' + X(a[0]) + '" y1="' + Y(a[1]) + '" x2="' + X(z[0]) + '" y2="' + Y(z[1]) + '" stroke="#8b939a" stroke-width="' + (0.8 * k).toFixed(2) + '"/>'; });
+      // frente: faixa rosé no lado da frente
+      var sm = (f[0] + f[1]) / 2, fr = [b.u[0] * sm + b.d[0] * (f[2] - 24 * k), b.u[1] * sm + b.d[1] * (f[2] - 24 * k)];
+      o += '<text x="' + X(fr[0]) + '" y="' + Y(fr[1]) + '" font-size="' + (9 * k).toFixed(1) + '" fill="#a88a80" text-anchor="middle" dominant-baseline="middle">frente' + (p.bracos.length > 1 ? ' ' + (bi + 1) : '') + '</text>';
+    });
+    p.cortes.forEach(function (c) {
+      var b = p.bracos[c.braco], f = faixa(b), ext = 14 * k, a, z, n;
+      if (c.tipo === 'lateral') { a = [b.u[0] * c.pos + b.d[0] * (f[2] - ext), b.u[1] * c.pos + b.d[1] * (f[2] - ext)]; z = [b.u[0] * c.pos + b.d[0] * (f[3] + ext), b.u[1] * c.pos + b.d[1] * (f[3] + ext)]; n = b.u; }
+      else { a = [b.d[0] * c.pos + b.u[0] * (f[0] - ext), b.d[1] * c.pos + b.u[1] * (f[0] - ext)]; z = [b.d[0] * c.pos + b.u[0] * (f[1] + ext), b.d[1] * c.pos + b.u[1] * (f[1] + ext)]; n = b.d; }
+      if (c.virar) n = [-n[0], -n[1]];
+      var cor = c.ativo ? '#a88a80' : '#cfc6c2', sw = (c.ativo ? 1.6 : 1) * k;
+      o += '<line x1="' + X(a[0]) + '" y1="' + Y(a[1]) + '" x2="' + X(z[0]) + '" y2="' + Y(z[1]) + '" stroke="' + cor + '" stroke-width="' + sw.toFixed(2) + '" stroke-dasharray="' + (6 * k).toFixed(1) + ' ' + (3 * k).toFixed(1) + '"/>';
+      if (!c.ativo) return;
+      // seta do olhar nas duas pontas + letra
+      [a, z].forEach(function (q, i) { var t = [q[0] + n[0] * 9 * k, q[1] + n[1] * 9 * k];
+        o += '<line x1="' + X(q[0]) + '" y1="' + Y(q[1]) + '" x2="' + X(t[0]) + '" y2="' + Y(t[1]) + '" stroke="' + cor + '" stroke-width="' + sw.toFixed(2) + '"/>';
+        if (i === 1) o += '<circle cx="' + X(q[0] - n[0] * 7 * k) + '" cy="' + Y(q[1] - n[1] * 7 * k) + '" r="' + (6.5 * k).toFixed(1) + '" fill="#3e4b57"/><text x="' + X(q[0] - n[0] * 7 * k) + '" y="' + Y(q[1] - n[1] * 7 * k) + '" font-size="' + (7 * k).toFixed(1) + '" fill="#fff" font-weight="600" text-anchor="middle" dominant-baseline="central">' + (let[c.id] || '').split('/')[0] + '</text>'; });
+    });
+    return o + '</svg>';
+  }
+  function desenharPlano(e) {
+    var box = $('#plano');
+    if (!e.plano) { box.innerHTML = ''; pl = null; $('#auto').hidden = true; return; }
+    if (!pl || JSON.stringify(pl.caixa) !== JSON.stringify(e.plano.caixa) || st.recarregar) { pl = JSON.parse(JSON.stringify(e.plano)); st.recarregar = false; }
+    var p = pl, let = letras(p), nb = p.bracos.length;
+    var dims = p.bracos.map(function (b) { return cm(b.comprimento) + ' × ' + cm(b.profundidade) + ' cm'; }).join(' e ');
+    var h = '<p class="forma"><b>' + (nb > 1 ? 'móvel em L' : 'móvel reto') + '</b> · ' + dims + ' · ' + cm(p.caixa[5] - p.caixa[2]) + ' cm de altura</p>';
+    h += '<div class="mapa">' + svgPlano(p) + '</div>';
+    h += '<label class="interruptor"><input type="checkbox" id="dois-lados"' + (p.dois_lados ? ' checked' : '') + '><span class="trilho"></span><span class="txt">frente dos dois lados (ilha, estante dupla face): vista posterior e corte frontal de trás</span></label>';
+    h += '<div class="cortes" style="margin-top:10px">' + p.cortes.map(function (c, i) {
+      var b = p.bracos[c.braco], braco = nb > 1 ? ' · braço ' + (c.braco + 1) : '';
+      var ref = c.tipo === 'lateral' ? 'da esquerda' : 'da frente';
+      return '<div class="corte' + (c.ativo ? '' : ' desl') + '"><div class="lin"><input type="checkbox" data-c="' + i + '" data-k="ativo"' + (c.ativo ? ' checked' : '') + ' aria-label="usar este corte"><span class="let">' + esc((let[c.id] || '–').split('/')[0]) + '</span>' +
+        '<span class="tx">corte ' + c.tipo + braco + '<small>' + esc(c.rotulo || 'corte a mais') + '</small></span><button class="virar' + (c.virar ? ' ativo' : '') + '" data-c="' + i + '" data-k="virar">virar</button></div>' +
+        '<input type="range" min="' + c.min + '" max="' + c.max + '" step="10" value="' + c.pos + '" data-c="' + i + '" data-k="pos" aria-label="posição do corte">' +
+        '<div class="pos"><span>' + ref + '</span><span data-pos="' + i + '">' + cm(c.pos - c.min) + ' cm</span><span>' + cm(c.max - c.min) + ' cm</span></div></div>';
+    }).join('') + '</div>';
+    h += '<div class="mais">' + p.bracos.map(function (b, bi) { var t = nb > 1 ? ' no braço ' + (bi + 1) : ''; return '<button class="pilula pequena" data-add="lateral" data-b="' + bi + '">+ corte lateral' + t + '</button><button class="pilula pequena" data-add="frontal" data-b="' + bi + '">+ corte frontal' + t + '</button>'; }).join('') + '</div>';
+    box.innerHTML = h;
+    $('#auto').hidden = false;
+    $('#cenas').textContent = 'criar as cenas (' + contarCenas(p) + ')';
+  }
+  function contarCenas(p) { var b1 = p.bracos[0], ds = p.bracos.map(function (b) { return b.d; }).concat([b1.u, [-b1.u[0], -b1.u[1]]]);
+    if (p.dois_lados) p.bracos.forEach(function (b) { ds.push(b.f); });
+    var uni = {}; ds.forEach(function (d) { uni[Math.round(d[0]) + ',' + Math.round(d[1])] = 1; });
+    var n = Object.keys(uni).length + 2;
+    p.cortes.forEach(function (c) { if (c.ativo) n += c.tipo === 'frontal' && p.dois_lados ? 2 : 1; }); return n; }
+  document.addEventListener('input', function (ev) {
+    var t = ev.target; if (!pl || t.getAttribute('data-k') !== 'pos') return;
+    var c = pl.cortes[+t.getAttribute('data-c')]; c.pos = +t.value;
+    var sp = document.querySelector('[data-pos="' + t.getAttribute('data-c') + '"]'); if (sp) sp.textContent = cm(c.pos - c.min) + ' cm';
+    var mp = document.querySelector('.mapa'); if (mp) mp.innerHTML = svgPlano(pl);
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!pl) return;
+    if (t.id === 'dois-lados') { pl.dois_lados = t.checked; desenharPlano(est); return; }
+    if (t.getAttribute('data-k') === 'ativo') { pl.cortes[+t.getAttribute('data-c')].ativo = t.checked; desenharPlano(est); }
+  });
   document.addEventListener('input', function (ev) {
     var id = ev.target.getAttribute && ev.target.getAttribute('data-id');
     if (!id) return;
@@ -127,7 +230,16 @@ html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;bo
     var semSu = 'Isto funciona dentro do SketchUp: Extensões → planê.mob → Gerar arquivo do móvel.';
     if (t.id === 'gerar') { m.style.color = 'var(--texto-2)'; m.textContent = 'gerando…'; $('#feitos').innerHTML = ''; if (su) su.gerar(JSON.stringify(Object.assign(pacote(), { tipo: st.tipo || (est && est.tipo) || 'M' }))); else m.textContent = semSu; return; }
     if (t.id === 'abrir-pasta') { if (su) su.pasta(JSON.stringify({ tipo: st.tipo || (est && est.tipo) || 'M' })); return; }
-    if (t.id === 'cenas') { m.textContent = 'criando as cenas…'; if (su) su.cenas('{}'); else m.textContent = semSu; return; }
+    if (t.getAttribute('data-k') === 'virar' && pl) { var cv = pl.cortes[+t.getAttribute('data-c')]; cv.virar = !cv.virar; desenharPlano(est); return; }
+    if (t.hasAttribute('data-add') && pl) { var bi = +t.getAttribute('data-b'), b = pl.bracos[bi], f = faixa(b), lat = t.getAttribute('data-add') === 'lateral';
+      var mn = lat ? f[0] : f[2], mx = lat ? f[1] : f[3];
+      pl.cortes.push({ id: 'x' + Date.now(), tipo: lat ? 'lateral' : 'frontal', braco: bi, pos: Math.round((mn + mx) / 2), min: Math.round(mn * 10) / 10, max: Math.round(mx * 10) / 10, ativo: true, virar: false, rotulo: 'corte a mais' });
+      desenharPlano(est); return; }
+    if (t.id === 'auto') { st.recarregar = true; if (su) su.estado(JSON.stringify(Object.assign(pacote(), { automatico: true }))); return; }
+    if (t.id === 'analisar') { if (su) su.analisar('{}'); return; }
+    if (t.id === 'cenas') { m.textContent = 'criando as cenas…'; m.style.color = 'var(--texto-2)';
+      var aj = pl ? { caixa: pl.caixa, dois_lados: pl.dois_lados, cortes: pl.cortes } : null;
+      if (su) su.cenas(JSON.stringify({ ajuste: aj })); else m.textContent = semSu; return; }
     if (t.id === 'inverter') { if (su) su.inverter('{}'); return; }
   });
   window.detalharEstado = function (e) { est = e; desenhar(); };

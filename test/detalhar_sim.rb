@@ -29,12 +29,12 @@ class TesteDetalharSim < Minitest::Test
 
   def m; Sketchup.active_model; end
 
-  def caixa(nome, x = 0, larg = 60, prof = 55, alt = 80, spec: nil)
-    g = m.entities.add_group
+  def caixa(nome, x = 0, larg = 60, prof = 55, alt = 80, spec: nil, y: 0, z: 0, ents: nil)
+    g = (ents || m.entities).add_group
     f = g.entities.add_face([0, 0, 0], [larg.cm, 0, 0], [larg.cm, prof.cm, 0], [0, prof.cm, 0])
     f.reverse! if f.normal.z < 0
     f.pushpull(alt.cm)
-    g.transformation = Geom::Transformation.translation([x.cm, 0, 0])
+    g.transformation = Geom::Transformation.translation([x.cm, y.cm, z.cm])
     g.name = nome
     g.set_attribute('marce', 'spec', JSON.generate(spec)) if spec
     g
@@ -231,55 +231,125 @@ class TesteDetalharSim < Minitest::Test
 
   # ---------------------------------------------------------------- cenas
 
-  def test_sete_cenas_paralelas_com_dois_cortes
-    caixa('Cozinha', 0, 240, 60, 90)
+  # armário (em cm): laterais/divisórias de 1,8 cm em pé, base, tampo e fundo, num grupo só como no M01
+  def armario(x0, larg, mods, prof = 55, alt = 70, y0: 0)
+    mov = m.entities.add_group
+    w = larg.to_f / mods
+    (0..mods).each { |i| caixa("Lateral #{i}", x0 + i * w - 0.9, 1.8, prof, alt, y: y0, ents: mov.entities) }
+    caixa('Base', x0, larg, prof, 1.8, y: y0, ents: mov.entities)
+    caixa('Tampo', x0, larg, prof, 1.8, y: y0, z: alt - 1.8, ents: mov.entities)
+    caixa('Fundo', x0, larg, 0.6, alt, y: y0 + prof - 0.6, ents: mov.entities)
+    mov
+  end
+
+  def nomes; m.pages.map(&:name); end
+
+  def test_movel_reto_um_corte_lateral_por_modulo
+    armario(0, 180, 3)
     r = D.criar_cenas(m)
     assert r['ok'], r['msg']
-    nomes = m.pages.map(&:name)
     assert_equal ['01 Vista frontal', '02 Vista lateral esquerda', '03 Vista lateral direita', '04 Vista superior',
-                  '05 Corte lateral esquerdo', '06 Corte frontal', '07 Isométrica'], nomes
+                  '05 Corte lateral A · módulo 1 · 60 cm', '06 Corte lateral B · módulo 2 · 60 cm', '07 Corte lateral C · módulo 3 · 60 cm',
+                  '08 Corte frontal D', '09 Isométrica'], nomes
     assert m.pages.all? { |p| !p.camera.perspective? }, 'todas paralelas'
-    cortes = m.entities.grep(Sketchup::SectionPlane)
-    assert_equal 2, cortes.size
-    lat = m.pages['05 Corte lateral esquerdo']
+    assert_equal 4, D.cortes(m).size
+    # cada corte lateral passa no meio do módulo dele
+    xs = %w[A B C].map { |l| m.pages.find { |p| p.name.include?("lateral #{l}") }.section_on }.map { |sp| a, _b, _c, d = sp.get_plane; (-d / a).to_mm.round }
+    assert_equal [300, 900, 1500], xs
     vista = m.pages['02 Vista lateral esquerda']
-    assert lat.section_on, 'o corte lateral fica ativo na cena dele'
+    lat = m.pages.find { |p| p.name.include?('lateral A') }
     assert_nil vista.section_on
-    # o corte lateral esquerdo olha para o mesmo lado da vista lateral esquerda
+    # o corte lateral olha para o mesmo lado da vista lateral esquerda, e a normal é o sentido do olhar
     assert_in_delta 1.0, lat.camera.direction.dot(vista.camera.direction), 1e-6
-    # e a normal do plano é o sentido do olhar (a metade entre a câmera e o plano some)
     a, b, c, = lat.section_on.get_plane
     assert_in_delta 1.0, Geom::Vector3d.new(a, b, c).dot(lat.camera.direction), 1e-6
-    assert_nil m.pages['01 Vista frontal'].section_on
     assert_equal false, m.rendering_options['DisplaySectionPlanes']
     assert_equal m.pages['01 Vista frontal'], m.pages.selected_page
   end
 
+  def test_movel_curto_o_corte_passa_no_meio_dele
+    armario(300, 35, 1)
+    D.criar_cenas(m)
+    sp = m.pages.find { |p| p.name.include?('lateral A') }.section_on
+    a, _b, _c, d = sp.get_plane
+    assert_in_delta 3175, (-d / a).to_mm, 1, 'no meio dos 35 cm do móvel, não no meio do arquivo'
+  end
+
+  def test_movel_em_l_tem_vista_e_cortes_de_cada_braco
+    armario(0, 240, 4, 60, 70, y0: 120)          # corrida no fundo
+    perna = m.entities.add_group                   # perna à direita, frente virada para dentro do L
+    (0..2).each { |i| caixa("Lateral perna #{i}", 180, 60, 1.8, 70, y: i * 60 - 0.9, ents: perna.entities) }
+    caixa('Base perna', 180, 60, 120, 1.8, ents: perna.entities)
+    caixa('Fundo perna', 239.4, 0.6, 120, 70, ents: perna.entities)
+    r = D.criar_cenas(m)
+    assert r['ok'], r['msg']
+    assert_match(/em L/, r['msg'])
+    n = nomes
+    assert_includes n, '01 Vista frontal · braço 1'
+    assert_includes n, '02 Vista frontal · braço 2'
+    refute n.any? { |x| x.include?('lateral esquerda') }, 'a lateral esquerda seria a mesma câmera da frontal do braço 2'
+    assert_equal 2, n.count { |x| x.include?('braço 2 · módulo') }
+    assert n.any? { |x| x =~ /Corte frontal . · braço 2/ }
+    f2 = m.pages['02 Vista frontal · braço 2']
+    assert_in_delta 1.0, f2.camera.direction.dot(Geom::Vector3d.new(1, 0, 0)), 1e-6, 'olha a frente da perna, de dentro do L'
+  end
+
+  def test_frente_dos_dois_lados
+    armario(0, 120, 2)
+    pl = D.plano_movel(m)
+    r = D.criar_cenas(m, ajuste: { 'caixa' => pl['caixa'], 'dois_lados' => true, 'cortes' => pl['cortes'] })
+    assert r['ok'], r['msg']
+    assert_includes nomes, '04 Vista posterior'
+    assert nomes.any? { |x| x.include?('(de trás)') }
+  end
+
+  def test_ajuste_fica_guardado_no_arquivo
+    armario(0, 180, 3)
+    pl = D.plano_movel(m)
+    cortes = pl['cortes'].map(&:dup)
+    cortes[1]['ativo'] = false
+    cortes[0]['pos'] = 100
+    cortes << { 'id' => 'x1', 'tipo' => 'lateral', 'braco' => 0, 'pos' => 1700, 'ativo' => true, 'rotulo' => 'corte a mais' }
+    assert D.criar_cenas(m, ajuste: { 'caixa' => pl['caixa'], 'cortes' => cortes })['ok']
+    assert_equal 3, nomes.count { |x| x.include?('Corte lateral') }
+    # criar de novo sem ajuste usa o que ficou guardado
+    D.criar_cenas(m)
+    assert_equal 3, nomes.count { |x| x.include?('Corte lateral') }
+    assert_equal 100, D.plano_movel(m)['cortes'][0]['pos'].round
+    # voltar ao automático
+    assert_equal 4, D.plano_movel(m, {})['cortes'].count { |c| c['ativo'] }
+  end
+
   def test_refazer_cenas_nao_duplica_e_mantem_as_suas
-    caixa('Cozinha')
+    armario(0, 120, 2)
     m.pages.add('Minha cena')
     D.criar_cenas(m)
+    n = m.pages.size
     D.criar_cenas(m)
-    assert_equal 8, m.pages.size
-    assert_equal 2, m.entities.grep(Sketchup::SectionPlane).size
+    assert_equal n, m.pages.size
+    assert_equal 3, D.cortes(m).size
     assert m.pages['Minha cena']
   end
 
   def test_cena_com_nome_igual_ao_seu_nao_quebra
-    caixa('Cozinha')
+    armario(0, 60, 1)
     m.pages.add('01 Vista frontal')
     assert D.criar_cenas(m)['ok']
     assert m.pages['01 Vista frontal (planê.mob)']
   end
 
-  def test_inverter_cortes
-    caixa('Cozinha')
+  def test_inverter_cortes_e_os_proximos_saem_do_mesmo_lado
+    armario(0, 60, 1)
     refute D.inverter_cortes(m)['ok']
     D.criar_cenas(m)
     antes = D.cortes(m).map(&:get_plane)
     assert D.inverter_cortes(m)['ok']
     depois = D.cortes(m).map(&:get_plane)
     antes.zip(depois).each { |p, q| p.zip(q).each { |x, y| assert_in_delta(-x, y, 1e-9) } }
+    D.criar_cenas(m)
+    D.cortes(m).map(&:get_plane).zip(depois).each { |p, q| p.zip(q).each { |x, y| assert_in_delta(y, x, 1e-6) } }
+  ensure
+    Sketchup.write_default(D::PREF, 'cortes_invertidos', false)
   end
 
   def test_arquivo_vazio_nao_cria_cena
@@ -301,7 +371,7 @@ class TesteDetalharSim < Minitest::Test
     # abre o M01 gerado: cria as 7 cenas uma vez só
     m01 = Sketchup.reset_model!
     m01.path = File.join(@marc, 'M01 - Cozinha.skp')
-    caixa('Cozinha')
+    armario(0, 60, 1)
     $timers = []
     D.ao_abrir(m01)
     $timers.each(&:call)
@@ -311,6 +381,16 @@ class TesteDetalharSim < Minitest::Test
     D.ao_abrir(m01)
     $timers.each(&:call)
     assert_equal 7, m01.pages.size
+  end
+
+  def test_janela_mostra_o_plano_so_no_arquivo_do_movel
+    armario(0, 120, 2)
+    assert_nil D.estado(m)['plano'], 'no M00 não analisa a casa toda'
+    m.path = File.join(@marc, 'M01 - Cozinha.skp')
+    e = D.estado(m)
+    assert_equal 'reto', e['plano']['forma']
+    assert_equal 3, e['plano']['cortes'].size
+    JSON.generate(e)
   end
 
   def test_estado_para_a_janela

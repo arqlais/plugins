@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.44.0
+- Vistas e cortes pensados para cada móvel: o plugin lê as peças e coloca um corte lateral no meio de cada módulo (o corte sempre passa dentro do móvel, curto ou comprido), um corte frontal por braço e, no móvel em L, a vista frontal de cada braço
+- Na janela do detalhamento, o desenho do móvel visto de cima mostra onde passa cada corte: dá para ligar, mover, virar e acrescentar cortes, e marcar frente dos dois lados (ilha, estante dupla face) para ganhar a vista posterior e o corte de trás. O que você ajusta fica guardado no arquivo
+- Central da planê.mob: todas as funções num lugar só, com ilustração, para que serve e como usar em até 3 passos, e busca. Abre pelo menu Extensões (que agora está separado em marcenaria, detalhamento, ambiente e modelo) e pelo menu de ferramentas do painel
+
 ## 1.43.0
 - Gerar arquivo do móvel (M01, M02…; marmoraria P01, P02…): selecione os móveis no M00 e clique no botão novo da barra. Cada móvel vira um arquivo na mesma pasta, com o próximo número livre (o móvel da planê.mob fica com o mesmo código do projeto), e o móvel no M00 ganha o nome do arquivo. Gerar de novo atualiza o mesmo arquivo ou cria um número novo, você escolhe
 - Ao abrir o arquivo gerado, as 7 cenas de detalhamento já aparecem: vista frontal, laterais, superior, corte lateral esquerdo, corte frontal e isométrica, todas paralelas. Se um corte sair do lado errado, inverter cortes
