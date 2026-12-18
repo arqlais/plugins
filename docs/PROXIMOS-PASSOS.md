@@ -8,7 +8,7 @@ Revisado por outra conversa do Claude, que tem acesso ao PC da Laís e não mexe
 - ⏳ Falta a Laís testar no SketchUp: M01 numa cópia de M00, cenas e cortes.
 
 
-## 🚨 URGENTE · teste real no SketchUp 2027 da Laís (18/12, 3h55, versão 1.44.0)
+## ✅ RESOLVIDO na 1.44.2 (testado no SketchUp 2027 da Laís às 8h39) · teste real no SketchUp 2027 da Laís (18/12, 3h55, versão 1.44.0)
 Teste feito num M00 de teste (`Downloads\plane-mob\testes\Teste M01`), não em arquivo de cliente.
 - ✅ "Gerar arquivo do móvel" criou `M01 - Balcão cozinha.skp` e `M02 - Aéreo cozinha.skp`, renomeou os móveis no M00 e não quebrou nada.
 - ✅ `criar_cenas` manual: 7 cenas + Corte A e Corte B certos (vista frontal, laterais, superior, cortes, isométrica).
@@ -20,7 +20,7 @@ Teste feito num M00 de teste (`Downloads\plane-mob\testes\Teste M01`), não em a
   - Teste: abrir o M01 e o planê.mob reconhecer o móvel (Editar móvel funciona).
 - Depois de corrigir os dois: lançar a 1.44.2, e aí seguir para as ferragens (abaixo).
 
-## Agora: etapa 1b · ferragens por tabela (o plugin põe ferragem errada)
+## AGORA (próxima tarefa): etapa 1b · ferragens por tabela (o plugin põe ferragem errada)
 Use o que já existe (`ferragens_fabrica.json` + pasta `ferragens/` com os .skp). Não reescreva tudo.
 1. Crie `ferragens_regras.json` editável por ela, com a regra separada do código:
    - corrediça: profundidade útil da gaveta → comprimento comercial (250, 300, 350, 400, 450, 500, 550 mm), sempre o maior que couber, com folga de fundo de 10 mm
