@@ -6,6 +6,7 @@ Revisado por outra conversa do Claude, que tem acesso ao PC da Laís e não mexe
 - ✅ 1.42.0 (ferramentas), 1.43.0 (M01/P01) e 1.44.0 (vistas, cortes e central): `npm test` passando (50 testes, 0 falhas).
 - ✅ A 1.44.0 já está instalada no SketchUp 2027 da Laís. O SHA confere com o `versao.json`.
 - ⏳ Falta a Laís testar no SketchUp: M01 numa cópia de M00, cenas e cortes.
+- 🆕 1.44.3 (18/12): junta a 1.44.2 (cenas no Windows, M01 com o móvel inteiro) com a 1.44.1 (corte frontal desvia da chapa do fundo duplo) e um autoteste novo das vistas e cortes. Para conferir no PC dela: SketchUp com **Arquivo › Novo** (arquivo vazio, nunca de cliente) → Extensões › planê.mob › Modelo e plugin › Autoteste. O cartão "detalhamento (vistas e cortes)" monta um armário de teste, cria as cenas, lê a imagem de cada corte e diz se mostra o lado de dentro; desfaz tudo no fim. Copiar o resultado e trazer para a conversa.
 
 
 ## ✅ RESOLVIDO na 1.44.2 (testado no SketchUp 2027 da Laís às 8h39) · teste real no SketchUp 2027 da Laís (18/12, 3h55, versão 1.44.0)
