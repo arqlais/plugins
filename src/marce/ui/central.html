@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* central da planê.mob: todas as funções, mesmos componentes das outras janelas (style.css) */
+html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;box-sizing:border-box}
+.folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 10px}
+.cab-etapa{padding:0 0 12px;border-bottom:1px dashed var(--linha-forte);margin-bottom:14px}
+.cab-etapa p{display:block;margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
+.busca{position:relative;display:block;margin:0 0 12px}
+.busca input{width:100%;border:1px solid var(--linha);background:#fff;border-radius:99px;padding:9px 14px 9px 36px;font:inherit;font-size:12.5px;color:var(--texto)}
+.busca input:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px var(--acento-claro)}
+.busca svg{position:absolute;left:13px;top:50%;width:15px;height:15px;margin-top:-7.5px;stroke:var(--texto-3);fill:none;stroke-width:1.5;stroke-linecap:round}
+/* o caminho: do volume ao M01 */
+.caminho{display:grid;grid-template-columns:1fr 12px 1fr 12px 1fr 12px 1fr;align-items:start;margin:0 0 16px;padding:12px 8px 10px;border-radius:var(--raio-p);background:#fcfaf9;border:1px solid #f1e9e5}
+.caminho .passo{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:none;border:0;padding:0;cursor:pointer;color:var(--texto-2)}
+.caminho .passo svg{width:40px;height:40px}
+.caminho .passo b{font-size:10.5px;font-weight:600;color:var(--texto);text-transform:lowercase;line-height:1.2}
+.caminho .passo small{font-size:9.8px;color:var(--texto-3);line-height:1.25}
+.caminho .passo:hover b{color:var(--rose-ink)}
+.caminho .passo b.cod{text-transform:none}
+.caminho .seta{align-self:center;margin-top:-18px;color:var(--rose);font-size:13px;text-align:center}
+.grupo{padding:10px 8px 6px}
+.grupo > h4{margin:2px 6px 6px}
+.cartoes{display:flex;flex-direction:column}
+.fn{border-radius:var(--raio-p);transition:background .15s}
+.fn + .fn{box-shadow:0 -1px 0 #f1e9e5}
+.fn.primeiro{box-shadow:none}
+.fn.aberto,.fn.aberto + .fn{box-shadow:none}
+.fn > button.topo{display:grid;grid-template-columns:52px 1fr 14px;gap:12px;align-items:center;width:100%;background:none;border:0;padding:8px 6px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.fn .ilu{width:52px;height:52px;border-radius:12px;background:#fff;border:1px solid var(--linha);display:flex;align-items:center;justify-content:center}
+.fn .ilu svg{width:44px;height:44px}
+.fn .nome{display:block;font-size:12.8px;font-weight:600;color:var(--texto);text-transform:lowercase;line-height:1.3}
+.fn .linha{display:block;font-size:11.4px;color:var(--texto-3);line-height:1.4;margin-top:1px}
+.fn .mais{width:14px;height:14px;stroke:var(--texto-3);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.fn.aberto{background:var(--acento-claro)}
+.fn.aberto .mais{transform:rotate(180deg);stroke:var(--rose-ink)}
+.fn .uso{display:none;padding:0 12px 12px 70px}
+.fn.aberto .uso{display:block}
+.uso ol{margin:0 0 10px;padding:0;list-style:none;counter-reset:p}
+.uso li{counter-increment:p;position:relative;padding-left:22px;font-size:11.6px;line-height:1.45;color:var(--texto-2);margin:4px 0}
+.uso li::before{content:counter(p);position:absolute;left:0;top:1px;width:15px;height:15px;border-radius:50%;background:#fff;border:1px solid var(--rose);color:var(--rose-ink);font-size:9.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.uso .botoes{display:flex;flex-wrap:wrap;gap:6px}
+.uso .botao{padding:7px 14px;font-size:11.5px}
+.uso .botao.primario{padding:7px 16px}
+.vazio{display:none;text-align:center;color:var(--texto-3);font-size:12px;padding:18px 0 22px}
+#dica{min-height:16px;font-size:11.5px;color:var(--rose-ink);text-align:center;margin:4px 0 6px}
+.rodape-c{display:flex;justify-content:space-between;color:var(--texto-3);font-size:10.5px;padding:4px 6px 4px}
+.escondido{display:none!important}
+/* ilustrações: traço fino azul, um detalhe rosé */
+.ilu svg,.passo svg{fill:none;stroke:#3e4b57;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+svg .r{stroke:#c99f95}svg .rf{fill:#ecd3cc;stroke:none}svg .tr{stroke-dasharray:2.4 2.2}svg .fino{stroke-width:.9;opacity:.7}
+</style>
+</head>
+<body>
+<div class="folha">
+<div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · central</span><h3>a <em>central</em></h3>
+<p>Tudo o que a planê.mob faz, num lugar só. Toque numa função para ver como usar e abrir.</p></div>
+<label class="busca"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6L14 14"/></svg><input id="busca" type="search" placeholder="procurar: rodapé, corte, relatório…" autocomplete="off" spellcheck="false" aria-label="procurar função"></label>
+<div class="caminho" id="caminho"></div>
+<div id="grupos"></div>
+<div class="vazio" id="vazio">Nada com esse nome. Tente outra palavra.</div>
+<div id="dica"></div>
+<div class="rodape-c"><span>planê.mob <span id="versao"></span></span><span>Extensões › planê.mob</span></div>
+</div>
+<script>
+(function () {
+  var su = window.sketchup || null;
+  // ilustrações 64×64 (a coisa de verdade, traço fino; .r = detalhe rosé)
+  var I = {
+    volume: '<rect x="12" y="20" width="34" height="30" class="tr"/><path d="M12 20l8-7h34l-8 7M54 13v30l-8 7" class="tr"/><path d="M40 6v8M36 10h8" class="r"/>',
+    novo: '<rect x="12" y="18" width="32" height="34" class="tr fino"/><path d="M12 18l8-7h32l-8 7M52 11v34l-8 7" class="tr fino"/><rect x="16" y="24" width="24" height="26" rx="1"/><path d="M28 24v26M25 35v3M31 35v3"/><path d="M46 4v8M42 8h8" class="r"/>',
+    editar: '<rect x="8" y="12" width="28" height="42" rx="1.2"/><path d="M22 12v42M19 31v3M25 31v3M8 46h28"/><path d="M36 54l1.6-6.4L52 33.2a3 3 0 0 1 4.3 4.3L41.9 51.9z"/><path d="M36 54l1.6-6.4 4.3 4.3z" class="rf"/><path d="M49.5 35.7l4.3 4.3" class="r"/>',
+    abrir: '<rect x="8" y="10" width="26" height="44" rx="1"/><path d="M8 30h26M8 42h26"/><path d="M34 10l14 6v40l-14-2z"/><path d="M44 30v5"/><path d="M14 42v8h24v-8" class="r"/><path d="M24 46h4" class="r"/><path d="M52 22a14 14 0 0 1 0 20" class="r tr"/>',
+    relatorio: '<path d="M14 6h26l10 10v42H14z"/><path d="M40 6v10h10"/><rect x="21" y="22" width="22" height="18" rx=".6"/><path d="M32 22v18M21 31h11"/><path d="M21 47h22M21 45v4M43 45v4" class="r"/><path d="M21 53h12" class="fino"/>',
+    prancha: '<path d="M10 10h30l10 10v36H10z"/><path d="M40 10v10h10"/><rect x="17" y="26" width="18" height="16" rx=".6"/><path d="M26 26v16"/><path d="M53 36a10 10 0 1 1-3-7.1" class="r"/><path d="M50 24v5h5" class="r"/>',
+    lista: '<rect x="8" y="10" width="30" height="40" rx="1.2"/><path d="M14 19h18M14 26h18M14 33h18M14 40h12" class="fino"/><path d="M14 19h4M14 26h4M14 33h4" /><rect x="34" y="30" width="22" height="24" rx="1" class="r"/><path d="M38 38h14M38 44h14M38 50h8" class="r fino"/>',
+    biblioteca: '<path d="M6 54h52M10 54V10M54 54V10M10 32h44"/><path d="M16 32V18h6v14M26 32V22h5v10"/><path d="M38 26a5 5 0 1 1 10 0v6H38z"/><path d="M17 54V42h14v12" /><path d="M39 46h12" class="r"/><path d="M41 46v-4M49 46v-4" class="r"/>',
+    detalhar: '<path d="M8 14h18l6 6v32H8z" class="fino"/><path d="M26 14v6h6" class="fino"/><rect x="12" y="30" width="14" height="14" rx=".5" class="fino"/><path d="M34 30h8" class="r"/><path d="M39 26l4 4-4 4" class="r"/><path d="M44 12h12l6 6v34H44z"/><path d="M56 12v6h6"/><rect x="47" y="30" width="11" height="12" rx=".5"/><path d="M52.5 30v12"/>',
+    cenas: '<path d="M14 24l18-10 18 10v20L32 54 14 44z"/><path d="M14 24l18 10 18-10M32 34v20"/><path d="M8 12l30 0 0 44-30 0z" class="r tr"/><path d="M22 34l10 6" class="fino"/><circle cx="56" cy="20" r="3" class="r"/><path d="M50 20h-4" class="r"/>',
+    rodape: '<path d="M10 6v48h48"/><path d="M10 54V40h7a3 3 0 0 1 3 3v11" class="r"/><path d="M20 44h38M20 49h38" class="r fino"/><path d="M10 40l14-14" class="fino tr"/>',
+    ripado: '<rect x="8" y="8" width="48" height="48" rx="1"/><path d="M16 8v48M22 8v48M28 8v48M34 8v48M40 8v48M46 8v48"/><path d="M34 8v48" class="r"/>',
+    forro: '<path d="M6 10h52"/><path d="M14 20h44M14 24h44"/><path d="M14 20v4M6 10v44"/><path d="M10 20h4" /><path d="M36 24v5"/><path d="M32 31a4 4 0 0 0 8 0z" class="r"/><path d="M28 40l-4 8M36 40v9M44 40l4 8" class="r tr fino"/>',
+    revestimento: '<path d="M4 52l14-26h28l14 26z"/><path d="M11 39h42M7.5 45.5h49M25 26l-4 26M39 26l4 26M32 26v26" class="fino"/><path d="M25 26h7l-.6 6.5h-7.5z" class="rf"/><path d="M8 12h48v10H8z"/><path d="M20 12v10M32 12v10M44 12v10M14 17h48" class="fino"/>',
+    grade: '<path d="M6 12h52"/><circle cx="16" cy="24" r="3" class="r"/><circle cx="32" cy="24" r="3" class="r"/><circle cx="48" cy="24" r="3" class="r"/><circle cx="16" cy="38" r="3" class="r"/><circle cx="32" cy="38" r="3" class="r"/><circle cx="48" cy="38" r="3" class="r"/><path d="M16 50v-4M32 50v-4M48 50v-4M12 54h8M28 54h8M44 54h8" class="fino"/>',
+    furo: '<path d="M4 28h56v6H4z"/><path d="M20 28h22v6H20z" class="rf"/><path d="M20 34v10a6 6 0 0 0 6 6h10a6 6 0 0 0 6-6V34" class="r"/><path d="M31 28V14a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v4"/><path d="M27 28h8"/>',
+    faces: '<path d="M8 16h24v32H8z"/><path d="M32 16l12 6v32l-12-6" class="r"/><path d="M44 22l-3 2.6" class="fino"/><path d="M50 18a12 12 0 0 1 0 18" class="r"/><path d="M50 36l-4-.6M50 36l1.2-3.8" class="r"/><path d="M14 28h12M14 34h8" class="fino"/>',
+    autoteste: '<rect x="12" y="8" width="38" height="48" rx="2"/><path d="M24 8v-1.5h14V8"/><path d="M20 22l3 3 5-6M20 34l3 3 5-6M20 46l3 3 5-6" class="r"/><path d="M32 22h12M32 34h12M32 46h12" class="fino"/>',
+    atualizar: '<path d="M50 26A19 19 0 1 0 51 40"/><path d="M51 14v12H39" class="r"/><path d="M32 22v12l7 4" class="fino"/>',
+    sobre: '<rect x="10" y="10" width="44" height="44" rx="11"/><path d="M19 42c.4-6.5.4-12.5 1.5-15.6 1.5-4.2 6.3-4.2 7.8 0 1.2 3.5 1.2 9.3.8 12.8-.4 3.4-3 4.2-3.5 1.5-.4-3.4 3.4-13.5 6.9-16.6 3-2.7 7.3-1.5 8 3.1.8 4.6.4 9.6.8 13.1.4 3.4 3 4.2 5.4 1.1" class="r"/>'
+  };
+  function svg(k) { return '<svg viewBox="0 0 64 64" aria-hidden="true">' + I[k] + '</svg>'; }
+  var CAMINHO = [['volume', 'volume', 'a caixa onde vai o móvel', 'novo'], ['novo', 'móvel', 'configure e gere', 'novo'], ['relatorio', 'relatório', 'pranchas e peças', 'relatorio'], ['detalhar', 'M01', 'vistas e cortes', 'detalhar']];
+  // [id, ilustração, nome, para que serve, como usar (até 3 passos), botões [[ação, rótulo]], palavras]
+  var GRUPOS = [
+    ['marcenaria', [
+      ['novo', 'novo', 'móvel novo', 'monta o móvel dentro do volume que você modelou', ['Modele uma caixa onde o móvel vai ficar e selecione.', 'Abra e escolha o tipo, as portas, as gavetas e o acabamento.', 'Clique em gerar: o móvel sai inteiro, peça por peça.'], [['novo', 'abrir']], 'criar armário gerar caixa volume'],
+      ['editar', 'editar', 'editar móvel', 'muda medidas, frentes e acabamento de um móvel pronto', ['Selecione o móvel da planê.mob.', 'Abra, mude o que quiser e gere de novo: ele se refaz no mesmo lugar.'], [['editar', 'abrir']], 'alterar mudar'],
+      ['abrir_fechar', 'abrir', 'abrir e fechar', 'abre portas, gavetas e aramados no modelo', ['Clique em abrir e depois numa porta ou gaveta.', 'Para todas de uma vez, selecione o móvel e use abrir tudo ou fechar tudo.'], [['abrir_fechar', 'clicar no modelo'], ['abrir_tudo', 'abrir tudo'], ['fechar_tudo', 'fechar tudo']], 'porta gaveta animar'],
+      ['relatorio', 'relatorio', 'relatório executivo', 'pranchas, lista de peças, plano de corte e orçamento', ['Selecione o móvel.', 'Abra: o relatório sai com as imagens do modelo e abre no navegador.'], [['relatorio', 'abrir']], 'prancha pdf pecas corte orcamento'],
+      ['prancha', 'prancha', 'atualizar prancha', 'refaz a prancha depois de mexer no móvel', ['Gere o relatório do móvel uma vez.', 'Depois de mudar o móvel, selecione e atualize: a página aberta se redesenha.'], [['prancha', 'atualizar']], 'prancha relatorio refazer'],
+      ['lista', 'lista', 'peças do projeto', 'soma as peças de todos os móveis numa planilha', ['Abra o arquivo do projeto.', 'Clique em gerar: sai uma planilha (CSV) com tudo.'], [['lista', 'gerar planilha']], 'csv planilha excel chapas'],
+      ['biblioteca', 'biblioteca', 'minha biblioteca', 'suas ferragens, cubas e eletros em .skp', ['Abra a planê.mob.', 'No menu de ferramentas da janela, entre em minha biblioteca.'], [['biblioteca', 'abrir a planê.mob']], 'ferragem cuba eletro skp bloco puxador']
+    ]],
+    ['detalhamento', [
+      ['detalhar', 'detalhar', 'arquivo do móvel', 'separa cada móvel do M00 num M01, M02 (pedra: P01)', ['Salve o M00 e selecione os móveis.', 'Confira os nomes e gere: os arquivos vão para a mesma pasta.', 'Abra o M01: as vistas e os cortes já estão prontos.'], [['detalhar', 'abrir']], 'm01 m00 p01 marmoraria pedra arquivo separar'],
+      ['cenas', 'cenas', 'vistas e cortes', 'as 7 cenas paralelas do móvel, com os cortes', ['No arquivo do móvel, crie as cenas (os gerados já vêm com elas).', 'Corte do lado errado? Inverta os cortes.'], [['cenas', 'criar as cenas'], ['inverter', 'inverter cortes']], 'cena vista corte secao isometrica lateral frontal superior inverter']
+    ]],
+    ['ambiente', [
+      ['rodape', 'rodape', 'rodapé', 'coloca o rodapé clicando no pé das paredes', ['Escolha o perfil, a altura e o acabamento.', 'Clique no pé de cada parede: os cantos se ligam sozinhos.'], [['rodape', 'abrir']], 'parede piso perfil'],
+      ['ripado', 'ripado', 'ripado', 'ripas na parede, no forro ou num painel', ['Clique na face ou selecione e faça na seleção.', 'Escolha largura, espaço e cor das ripas.'], [['ripado', 'abrir']], 'ripa painel parede'],
+      ['forro', 'forro', 'forro e tabica', 'rebaixo com tabica, cortineiro, sanca ou moldura', ['Clique no piso do ambiente.', 'Escolha o rebaixo e a tabica: o forro sai na altura certa.'], [['forro', 'abrir']], 'teto gesso sanca cortineiro moldura'],
+      ['revestimento', 'revestimento', 'revestimento', 'paginação de piso e parede, com estimativa de compra', ['Selecione a face.', 'Escolha o padrão e a peça: a compra é calculada junto.'], [['revestimento', 'abrir']], 'piso porcelanato azulejo paginacao pedra tijolinho'],
+      ['grade', 'grade', 'copiar em grade', 'espalha cópias numa face ou ao longo de uma linha', ['Selecione o objeto (um spot, por exemplo).', 'Clique na face e defina linhas e colunas.'], [['grade', 'abrir']], 'luminaria spot copia array cadeiras'],
+      ['furo', 'furo', 'furo no tampo', 'fura a pedra no formato da cuba, torneira ou cooktop', ['Posicione o bloco em cima da pedra.', 'Selecione o bloco e clique em furar.'], [['furo', 'furar']], 'cuba pia torneira cooktop pedra bancada recorte']
+    ]],
+    ['modelo e plugin', [
+      ['faces', 'faces', 'faces e peso', 'vira faces de costas, limpa e deixa o arquivo leve', ['Analise o modelo.', 'Limpe o que for marcado ou troque os pesados por caixa.'], [['faces', 'abrir']], 'leve pesado limpar purgar faces invertidas'],
+      ['autoteste', 'autoteste', 'autoteste', 'confere se a planê.mob funciona neste SketchUp', ['Abra num arquivo vazio e rode: o teste mostra o que passou.'], [['autoteste', 'abrir']], 'teste conferir erro'],
+      ['atualizar', 'atualizar', 'atualizar a planê.mob', 'instala a versão nova sem reinstalar', ['Clique em atualizar e reinicie o SketchUp.'], [['atualizar', 'atualizar']], 'versao nova instalar'],
+      ['sobre', 'sobre', 'sobre', 'a versão instalada e o passo a passo', [], [['sobre', 'ver']], 'versao ajuda']
+    ]]
+  ];
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var SETA = '<svg class="mais" viewBox="0 0 14 14"><path d="M3 5.5l4 4 4-4"/></svg>';
+  function cartao(c) {
+    var passos = c[4].length ? '<ol>' + c[4].map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>' : '';
+    var bts = c[5].map(function (b, i) { return '<button class="botao' + (i === 0 ? ' primario' : '') + '" data-acao="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('');
+    var busca = (c[2] + ' ' + c[3] + ' ' + c[6]).toLowerCase();
+    return '<div class="fn" id="c-' + c[0] + '" data-busca="' + esc(busca) + '"><button class="topo" aria-expanded="false"><span class="ilu">' + svg(c[1]) + '</span><span><span class="nome">' + esc(c[2]) + '</span><span class="linha">' + esc(c[3]) + '</span></span>' + SETA + '</button>' +
+      '<div class="uso">' + passos + '<div class="botoes">' + bts + '</div></div></div>';
+  }
+  document.getElementById('grupos').innerHTML = GRUPOS.map(function (g) { return '<div class="grupo" data-grupo><h4>' + esc(g[0]) + '</h4><div class="cartoes">' + g[1].map(cartao).join('') + '</div></div>'; }).join('');
+  document.getElementById('caminho').innerHTML = CAMINHO.map(function (p, i) { return (i ? '<span class="seta">›</span>' : '') + '<button class="passo" data-ir="' + p[3] + '"><svg viewBox="0 0 64 64" aria-hidden="true">' + I[p[0]] + '</svg><b' + (/^M\d/.test(p[1]) ? ' class="cod"' : '') + '>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small></button>'; }).join('');
+
+  function semAcento(t) { return t.normalize ? t.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : t; }
+  function filtrar() {
+    var q = semAcento(document.getElementById('busca').value.trim().toLowerCase());
+    var algum = false;
+    document.getElementById('caminho').classList.toggle('escondido', !!q);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-grupo]'), function (g) {
+      var vis = 0;
+      Array.prototype.forEach.call(g.querySelectorAll('.fn'), function (c) {
+        var ok = !q || q.split(/\s+/).every(function (p) { return semAcento(c.getAttribute('data-busca')).indexOf(p) >= 0; });
+        c.classList.toggle('escondido', !ok); c.classList.toggle('primeiro', ok && !vis); if (ok) vis++;
+      });
+      g.classList.toggle('escondido', !vis); if (vis) algum = true;
+    });
+    document.getElementById('vazio').style.display = algum ? 'none' : 'block';
+  }
+  function abrirCartao(c, so) {
+    Array.prototype.forEach.call(document.querySelectorAll('.fn.aberto'), function (o) { if (o !== c) { o.classList.remove('aberto'); o.querySelector('.topo').setAttribute('aria-expanded', 'false'); } });
+    var ab = so ? true : !c.classList.contains('aberto');
+    c.classList.toggle('aberto', ab);
+    c.querySelector('.topo').setAttribute('aria-expanded', ab ? 'true' : 'false');
+  }
+  document.getElementById('busca').addEventListener('input', filtrar);
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('button'); if (!t) return;
+    var dica = document.getElementById('dica');
+    if (t.classList.contains('topo')) { abrirCartao(t.parentNode); return; }
+    if (t.hasAttribute('data-ir')) { var c = document.getElementById('c-' + t.getAttribute('data-ir')); abrirCartao(c, true); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (t.hasAttribute('data-acao')) {
+      if (su && su.acao) { su.acao(JSON.stringify({ id: t.getAttribute('data-acao') })); dica.textContent = ''; }
+      else dica.textContent = 'Isto abre dentro do SketchUp: Extensões › planê.mob › Central.';
+    }
+  });
+  window.centralVersao = function (v) { document.getElementById('versao').textContent = v; };
+  // prints: #aberto=<id> abre um cartão; #busca=<texto> filtra
+  var h = decodeURIComponent(location.hash.slice(1));
+  if (/^aberto=/.test(h)) abrirCartao(document.getElementById('c-' + h.slice(7)), true);
+  if (/^busca=/.test(h)) { document.getElementById('busca').value = h.slice(6); filtrar(); }
+  if (su && su.pronto) su.pronto('{}');
+})();
+</script>
+</body>
+</html>

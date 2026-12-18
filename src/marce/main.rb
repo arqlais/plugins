@@ -23,6 +23,7 @@ module ArqLais
     require File.join(PASTA, 'recorte')
     require File.join(PASTA, 'ferramentas')
     require File.join(PASTA, 'detalhar')
+    require File.join(PASTA, 'central')
 
     # arquivos M01/P01 gerados aqui ganham as cenas de detalhamento quando abrem (mesmo sem abrir a janela)
     Detalhar.observar
@@ -135,33 +136,40 @@ module ArqLais
       c_detalhar = comando('Gerar arquivo do móvel (M01 / P01)', 'Separa os móveis selecionados do M00 em M01, M02… (marmoraria P01, P02…) com as cenas de vistas e cortes', 'detalhar') { Detalhar.abrir }
       c_lista = comando('Lista de peças do projeto (CSV)', 'Soma as peças de todos os móveis da planê.mob no modelo', nil) { cmd_lista_projeto }
 
+      c_central = comando('Central da planê.mob', 'Todas as funções da planê.mob num lugar só, com como usar', nil) { Central.abrir }
+
+      # Extensões › planê.mob: a central primeiro, depois as funções por assunto (os mesmos comandos de sempre)
       menu = UI.menu('Extensions').add_submenu('planê.mob')
+      menu.add_item(c_central)
       menu.add_item(c_novo)
-      menu.add_item(c_editar)
       menu.add_separator
-      menu.add_item(c_abrir)
-      menu.add_item(c_abrir_tudo)
-      menu.add_item(c_fechar_tudo)
-      menu.add_separator
-      menu.add_item(c_rel)
-      menu.add_item('Atualizar prancha do móvel') { cmd_atualizar_prancha }
-      menu.add_item(c_cuba)
-      menu.add_item(c_rodape)
-      menu.add_item(c_lista)
-      menu.add_separator
-      menu.add_item(c_detalhar)
-      menu.add_item('Criar cenas de detalhamento (este arquivo)') { Detalhar.cmd_cenas }
-      menu.add_item('Inverter cortes') { Detalhar.cmd_inverter }
-      menu.add_separator
-      menu.add_item(c_ripado)
-      menu.add_item(c_forro)
-      menu.add_item(c_revest)
-      menu.add_item(c_grade)
-      menu.add_item(c_faces)
-      menu.add_separator
-      menu.add_item('Autoteste (confere o plugin neste SketchUp)') { Autoteste.abrir }
-      menu.add_item(c_atualizar)
-      menu.add_item('Sobre a planê.mob') { cmd_sobre }
+      m_marc = menu.add_submenu('Marcenaria')
+      m_marc.add_item(c_editar)
+      m_marc.add_separator
+      m_marc.add_item(c_abrir)
+      m_marc.add_item(c_abrir_tudo)
+      m_marc.add_item(c_fechar_tudo)
+      m_marc.add_separator
+      m_marc.add_item(c_rel)
+      m_marc.add_item('Atualizar prancha do móvel') { cmd_atualizar_prancha }
+      m_marc.add_item(c_lista)
+      m_det = menu.add_submenu('Detalhamento')
+      m_det.add_item(c_detalhar)
+      m_det.add_item('Criar cenas de detalhamento (este arquivo)') { Detalhar.cmd_cenas }
+      m_det.add_item('Inverter cortes') { Detalhar.cmd_inverter }
+      m_amb = menu.add_submenu('Ambiente')
+      m_amb.add_item(c_rodape)
+      m_amb.add_item(c_ripado)
+      m_amb.add_item(c_forro)
+      m_amb.add_item(c_revest)
+      m_amb.add_item(c_grade)
+      m_amb.add_item(c_cuba)
+      m_mod = menu.add_submenu('Modelo e plugin')
+      m_mod.add_item(c_faces)
+      m_mod.add_separator
+      m_mod.add_item('Autoteste (confere o plugin neste SketchUp)') { Autoteste.abrir }
+      m_mod.add_item(c_atualizar)
+      m_mod.add_item('Sobre a planê.mob') { cmd_sobre }
 
       tb = UI::Toolbar.new('planê.mob')
       # o principal (colorido) abre tudo; depois os atalhos, só traço
