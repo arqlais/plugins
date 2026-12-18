@@ -888,3 +888,56 @@ test('conferência das dobradiças passa em todos os cenários', () => {
     assert.ok(r.ok, nome + ': ' + r.detalhe);
   });
 });
+
+// ------------------------------------------------------------------ ferragens por tabela (1.46.0): corrediças
+test('corrediça pela tabela: a maior que cabe, com 10 mm de folga no fundo', () => {
+  E.definirRegras(null);
+  // gaveteiro de 50 cm: profundidade útil 494 → 450 (500 + 10 não cabe); 56 cm: 554 → 500; 57 cm: 564 → 550
+  [[500, 450], [560, 500], [570, 550], [620, 550], [420, 400], [365, 300], [370, 350], [300, 250]].forEach(([D, len]) => {
+    const s = E.specPadrao('gaveteiro'); s.D = D; s.colunas = E.autoColunas(s);
+    const M = E.calcular(s);
+    const tr = M.pecas.filter((p) => p.nome === 'Corrediça telescópica (perfil fixo)');
+    assert.ok(tr.length > 0, 'D ' + D + ': tem corrediça');
+    tr.forEach((p) => assert.strictEqual(p.dy, len, 'D ' + D + ': corrediça de ' + len));
+    assert.ok(E.conferirCorredicas(M)[0].ok, E.conferirCorredicas(M)[0].detalhe);
+    assert.ok(M.ferragens.some((f) => f.item === 'Corrediça telescópica ' + len + ' mm (par)'), 'lista de compras com ' + len);
+  });
+  // rasa demais: erro técnico explica a menor da tabela
+  const r = E.specPadrao('gaveteiro'); r.D = 250; r.colunas = E.autoColunas(r);
+  assert.ok(E.calcular(r).avisos.some((a) => a.nivel === 'erro' && /não comporta corrediça \(a menor da tabela tem 250 mm/.test(a.msg)));
+});
+
+test('3 móveis padrão: corrediças conferidas (gaveteiro, armário de porta com gaveta interna, aéreo sem gavetas)', () => {
+  E.definirRegras(null);
+  const g = E.specPadrao('gaveteiro'); g.colunas = E.autoColunas(g);
+  const a = E.specPadrao('roupeiro'); a.colunas = E.autoColunas(a); a.colunas[0].secoes[0].interno = [{ tipo: 'gavetas', qtd: 2 }, { tipo: 'prateleiras' }];
+  const ae = E.specPadrao('aereo'); ae.colunas = E.autoColunas(ae);
+  [g, a, ae].forEach((s) => { const r = E.conferirCorredicas(E.calcular(s))[0]; assert.ok(r.ok, r.detalhe); });
+  const oc = E.specPadrao('gaveteiro'); oc.gavetas.corredica = 'oculta'; oc.colunas = E.autoColunas(oc);
+  const M = E.calcular(oc);
+  assert.ok(M.pecas.some((p) => p.nome === 'Corrediça oculta (trilho fixo)'));
+  assert.ok(E.conferirCorredicas(M)[0].ok);
+});
+
+test('corrediças editadas pela Laís: só os tamanhos que ela compra e folga maior no fundo', () => {
+  try {
+    E.definirRegras({ corredicas: { comprimentos: [300, 400, '500', 400, 'x'], folgaFundo: 20 } });
+    assert.deepStrictEqual(E.regrasFerragens().corredicas, { comprimentos: [300, 400, 500], folgaFundo: 20 });
+    const s = E.specPadrao('gaveteiro'); s.D = 560; s.colunas = E.autoColunas(s);
+    const M = E.calcular(s);
+    M.pecas.filter((p) => p.nome === 'Corrediça telescópica (perfil fixo)').forEach((p) => assert.strictEqual(p.dy, 500));
+    assert.ok(E.conferirCorredicas(M)[0].ok);
+    E.definirRegras({ corredicas: { comprimentos: [], folgaFundo: 999 } });
+    assert.deepStrictEqual(E.regrasFerragens().corredicas, E.REGRAS_PADRAO.corredicas, 'lista vazia ou folga absurda: volta o padrão');
+  } finally {
+    E.definirRegras(null);
+  }
+});
+
+test('conferência das corrediças passa em todos os cenários', () => {
+  E.definirRegras(null);
+  cenarios().forEach(([nome, s]) => {
+    const r = E.conferirCorredicas(E.calcular(s))[0];
+    assert.ok(r.ok, nome + ': ' + r.detalhe);
+  });
+});

@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "leia": "Regras das ferragens da planê.mob. Medidas em mm. Para mudar do seu jeito: Extensões › planê.mob › Marcenaria › Regras das ferragens. A sua cópia fica na pasta da planê.mob no seu computador e vale para todos os móveis que você gerar ou editar depois. Apagar a sua cópia volta para estas regras.",
+  "leia": "Regras das ferragens da planê.mob (dobradiças e corrediças). Medidas em mm. Corrediça: o plugin usa sempre o maior comprimento da lista que cabe na gaveta, deixando a folgaFundo atrás. Para mudar do seu jeito: Extensões › planê.mob › Marcenaria › Regras das ferragens. A sua cópia fica na pasta da planê.mob no seu computador e vale para todos os móveis que você gerar ou editar depois. Apagar a sua cópia volta para estas regras.",
   "dobradicas": {
     "quantidadePorAltura": [
       { "ate": 900, "quantidade": 2 },
@@ -22,5 +22,9 @@
       "meiaSobreposta": "curva",
       "embutida": "superCurva"
     }
+  },
+  "corredicas": {
+    "comprimentos": [250, 300, 350, 400, 450, 500, 550],
+    "folgaFundo": 10
   }
 }

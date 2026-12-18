@@ -42,7 +42,7 @@
   }
   function fmtMm(mm) { return (Math.abs(mm - Math.round(mm)) < 0.05 ? String(Math.round(mm)) : fmtNum(mm, 1)) + ' mm'; }
 
-  var CORREDICAS = [250, 300, 350, 400, 450, 500, 550, 600];
+  var CORREDICAS = [250, 300, 350, 400, 450, 500, 550]; // comprimentos de fábrica (os que valem: REGRAS.corredicas)
 
   // ------------------------------------------------------------------
   // Catálogos de opções
@@ -772,6 +772,10 @@
       maximoPorPorta: 6,
       basculante: [{ ate: 900, quantidade: 2 }, { ate: null, quantidade: 3 }],
       tipoPorMontagem: { sobreposta: 'reta', meiaSobreposta: 'curva', embutida: 'superCurva' }
+    },
+    corredicas: {
+      comprimentos: [250, 300, 350, 400, 450, 500, 550],
+      folgaFundo: 10
     }
   };
   var TIPOS_DOBRADICA = ['reta', 'curva', 'superCurva'];
@@ -816,8 +820,17 @@
         maximoPorPorta: Math.round(med(d.maximoPorPorta, P.maximoPorPorta, 2, 8)),
         basculante: faixasOk(d.basculante, P.basculante),
         tipoPorMontagem: tpm
-      }
+      },
+      corredicas: limparCorredicas(r && typeof r === 'object' && r.corredicas && typeof r.corredicas === 'object' ? r.corredicas : {})
     };
+  }
+  // corrediças: só os comprimentos comerciais (mm, sem repetir, em ordem) e a folga do fundo
+  function limparCorredicas(c) {
+    var P = REGRAS_PADRAO.corredicas;
+    var lista = Array.isArray(c.comprimentos) ? c.comprimentos.map(function (v) { return Math.round(num(v, NaN)); }).filter(function (v, i, l) { return v >= 150 && v <= 1000 && l.indexOf(v) === i; }) : [];
+    lista.sort(function (a, b) { return a - b; });
+    var f = num(c.folgaFundo, NaN);
+    return { comprimentos: lista.length ? lista : P.comprimentos.slice(), folgaFundo: isFinite(f) && f >= 0 && f <= 60 ? f : P.folgaFundo };
   }
   var REGRAS = limparRegras(REGRAS_PADRAO);
   function definirRegras(r) { REGRAS = limparRegras(r || REGRAS_PADRAO); return clone(REGRAS); }
@@ -864,6 +877,25 @@
     out.push({ nome: 'dobradiças pela tabela (quantidade, 10 cm das pontas, tipo)', ok: !falhas.length,
       detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (portas.length ? portas.length + ' porta(s) conferida(s)' : 'sem portas de abrir') });
     return out;
+  }
+  // Confere as corrediças das gavetas: comprimento comercial da tabela, cabe com a folga do fundo e é
+  // o maior que cabe (não sobra um tamanho inteiro de profundidade sem uso).
+  function conferirCorredicas(M) {
+    var C = REGRAS.corredicas, falhas = [], pu = (M.dims || {}).profUtil;
+    var trilhos = (M.pecas || []).filter(function (p) { return /^Corrediça (telescópica \(perfil fixo\)|oculta \(trilho fixo\))$/.test(p.nome); });
+    trilhos.forEach(function (p) {
+      var len = Math.round(p.dy), nome = p.nome.replace(/ \(.*\)$/, '') + ' de ' + len + ' mm (coluna ' + ((p.col || 0) + 1) + ')';
+      if (C.comprimentos.indexOf(len) < 0) falhas.push(nome + ': fora da tabela (' + C.comprimentos.join(', ') + ')');
+      if (isNum(pu) && p.y + len + C.folgaFundo > pu + 0.6) falhas.push(nome + ': não cabe com ' + C.folgaFundo + ' mm de folga no fundo');
+      var maior = C.comprimentos.filter(function (v) { return v > len; })[0];
+      if (isNum(pu) && maior && p.y + maior + C.folgaFundo <= pu - 0.6) falhas.push(nome + ': cabia a de ' + maior + ' mm');
+    });
+    (M.ferragens || []).forEach(function (f) {
+      var m = /^Corrediça .* (\d+) mm \(par\)$/.exec(f.item || '');
+      if (m && C.comprimentos.indexOf(+m[1]) < 0) falhas.push('lista de compras: ' + f.item + ' fora da tabela');
+    });
+    return [{ nome: 'corrediças pela tabela (comprimento comercial, folga de ' + C.folgaFundo + ' mm no fundo, a maior que cabe)', ok: !falhas.length,
+      detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (trilhos.length ? trilhos.length + ' corrediça(s) conferida(s)' : 'sem gavetas') }];
   }
   function nDobradicasBasculante(largura) { return pelaFaixa(REGRAS.dobradicas.basculante, largura); }
   // peso aproximado da porta (kg): MDF ~750 kg/m³; vidro 4 mm ~10 kg/m²; quadro de alumínio ~0,6 kg/m
@@ -1648,8 +1680,11 @@
       });
     }
 
+    // corrediça pela tabela: o maior comprimento comercial que cabe, já descontada a folga do fundo
+    // (quem chama passa a profundidade livre; folgaFundoC fica atrás da corrediça)
+    var folgaFundoC = REGRAS.corredicas.folgaFundo;
     function compCorredica(disp) {
-      var c = CORREDICAS.filter(function (v) { return v <= disp; });
+      var c = REGRAS.corredicas.comprimentos.filter(function (v) { return v <= disp + 1e-6; });
       return c.length ? c[c.length - 1] : 0;
     }
 
@@ -1905,7 +1940,7 @@
             if (passoS < 150) aviso(rot + ': sapateira com ' + fmtCm(passoS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha; tênis e botinhas pedem 18 a 20 cm.', ref);
           } else if (m.tipo === 'pratDesl') {
             // prateleiras deslizantes com frente baixa (bandeja), em corrediças, afastadas da dobradiça
-            var calP = 25, nPd = m.qtd || Math.max(1, Math.floor(h / 180)), yP = yInt + 20, lenP = compCorredica(profUtil - yP - 10);
+            var calP = 25, nPd = m.qtd || Math.max(1, Math.floor(h / 180)), yP = yInt + 20, lenP = compCorredica(profUtil - yP - folgaFundoC);
             if (!lenP) { erro(rot + ': profundidade insuficiente para prateleira deslizante.', ref); return; }
             [vm.il, vm.ir - calP].forEach(function (xc0) { fab.chapa(Object.assign({ nome: 'Calço da prateleira deslizante', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yP, z: z0, dx: calP, dy: profUtil - yP - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta da dobradiça' }, r0)); });
             for (var qp = 0; qp < nPd; qp++) {
@@ -1934,7 +1969,7 @@
             if (z1 < 1700) dica(rot + ': cabideiro basculante serve para o alto do armário (acima de 1,70 m); aqui um cabideiro fixo resolve.', ref);
           } else if (m.tipo === 'tabua') {
             // tábua de passar retrátil: sai como gaveta e abre dobrada sobre a frente
-            var lenTb = compCorredica(profUtil - yInt - 10);
+            var lenTb = compCorredica(profUtil - yInt - folgaFundoC);
             if (!lenTb) { erro(rot + ': profundidade insuficiente para a tábua de passar retrátil.', ref); return; }
             var cjTb = fab.conjunto({ nome: 'Tábua de passar', tipo: 'corre', curso: Math.round(lenTb * 0.9), vao: vi, col: colIdx0, secao: j });
             fab.objeto(Object.assign({ nome: 'Tábua de passar retrátil (kit)', grupo: 'ferragem', mat: 'metal', x: vm.il + 37.5, y: yInt + 10, z: z0 + 15, dx: Math.min(vm.largInt - 75, 380), dy: lenTb, dz: Math.min(80, h - 20), conj: cjTb, obs: 'kit com corrediças; abre a ~85 cm do piso se possível' }, r0));
@@ -1944,7 +1979,7 @@
           } else if (m.tipo === 'sapDesl') {
             // sapateira deslizante: bandejas com aba na frente, em corrediças, afastadas da dobradiça por calços
             var calS = 25, nsD = m.qtd || Math.max(1, Math.floor(h / REC_INTERNO.sapateira));
-            var yS = yInt + 20, lenS = compCorredica(profUtil - yS - 10);
+            var yS = yInt + 20, lenS = compCorredica(profUtil - yS - folgaFundoC);
             if (!lenS) { erro(rot + ': profundidade insuficiente para sapateira deslizante.', ref); return; }
             [vm.il, vm.ir - calS].forEach(function (xc0) {
               fab.chapa(Object.assign({ nome: 'Calço da sapateira', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yS, z: z0, dx: calS, dy: profUtil - yS - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta a sapateira da dobradiça' }, r0));
@@ -1961,7 +1996,7 @@
             if (pS < 150) aviso(rot + ': sapateira deslizante com ' + fmtCm(pS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha.', ref);
           } else if (m.tipo === 'calceiro') {
             // calceiro deslizante: quadro aramado com barras, no alto do módulo, sai para a frente em corrediças
-            var lenCc = compCorredica(profUtil - yInt - 30);
+            var lenCc = compCorredica(profUtil - yInt - 20 - folgaFundoC);
             if (!lenCc) { erro(rot + ': profundidade insuficiente para o calceiro deslizante.', ref); return; }
             var cjCc = fab.conjunto({ nome: 'Calceiro', tipo: 'corre', curso: Math.round(lenCc * 0.8), vao: vi, col: colIdx0, secao: j });
             fab.objeto(Object.assign({ nome: 'Calceiro deslizante (aramado)', grupo: 'ferragem', mat: 'metal', x: vm.il + 37.5, y: yInt + 20, z: z1 - 110, dx: vm.largInt - 75, dy: lenCc, dz: 80, conj: cjCc,
@@ -1986,7 +2021,7 @@
             if (cabeG < 1) { erro(rot + ': vão de ' + fmtCm(h) + ' é baixo demais para gaveta interna (mínimo ~11 cm).', ref); return; }
             if (nG2 > cabeG) { aviso(rot + ': cabem ' + cabeG + ' gaveta(s) interna(s) neste vão (pediu ' + nG2 + ').', ref); nG2 = cabeG; }
             var fhI = h / nG2;
-            var lenI2 = compCorredica(profUtil - yG - Tg - 10);
+            var lenI2 = compCorredica(profUtil - yG - Tg - folgaFundoC);
             if (!lenI2) { erro(rot + ': profundidade insuficiente para gaveta interna.', ref); return; }
             for (var gk = 0; gk < nG2; gk++) {
               var zf0 = z0 + gk * fhI + 7.5, hfI = fhI - 15; // fresta de 15 mm entre elas: é o puxador (os dedos entram por baixo)
@@ -2127,7 +2162,7 @@
 
         // ------------------------------------------------ PORTA-TOALHAS: frente estreita que corre com 2 ou 3 varões
         else if (cfg.tipo === 'toalhas') {
-          var lenTo = compCorredica(profUtil - yInt - 10);
+          var lenTo = compCorredica(profUtil - yInt - folgaFundoC);
           if (!lenTo) { erro(rot + ': profundidade insuficiente para o porta-toalhas deslizante.', ref); return; }
           var cjTo = fab.conjunto({ nome: 'Porta-toalhas', tipo: 'corre', curso: Math.round(lenTo * 0.85), vao: vi, col: colIdx0, secao: j });
           var fto = frente({ nome: 'Frente porta-toalhas', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF, vao: vi, col: colIdx0, secao: j, conj: cjTo, obs: 'Porta-toalhas de correr', meta: { tipo: 'temperos' } });
@@ -2240,8 +2275,8 @@
           // (ficha da biblioteca) ou a padrão (telescópica 12,5 mm; oculta 5 mm)
           var clear = bibCorr && +bibCorr.folga > 0 ? +bibCorr.folga : (oculta ? 5 : 12.5);
           var yBox = yInt;
-          var lenC = compCorredica(profUtil - yBox - 10);
-          if (!lenC) erro(rot + ': profundidade útil (' + fmtMm(profUtil - yBox) + ') não comporta corrediça (mínimo 250 mm).', ref);
+          var lenC = compCorredica(profUtil - yBox - folgaFundoC);
+          if (!lenC) erro(rot + ': profundidade útil (' + fmtMm(profUtil - yBox) + ') não comporta corrediça (a menor da tabela tem ' + REGRAS.corredicas.comprimentos[0] + ' mm, mais ' + folgaFundoC + ' mm de folga no fundo). Por quê: a gaveta não abre nem fecha direito. Aumente a profundidade ou use porta.', ref);
           var bx0 = vm.il + clear, bx1 = vm.ir - clear, bW = bx1 - bx0;
           // gaveta inviável: o projeto "fecha", mas por dentro não cabe nada (dica de marcenaria)
           if (bW - 2 * Tg < 200) erro(rot + ': a caixa da gaveta fica com só ' + fmtCm(Math.max(0, bW - 2 * Tg)) + ' de largura útil por dentro. Por quê: no projeto parece viável, mas na obra a gaveta fica minúscula e não serve para o cliente. Use porta-temperos, nicho ou junte com a coluna ao lado (mínimo 20 cm úteis).', ref);
@@ -2319,7 +2354,7 @@
               // gaveta interna oculta: presa nas laterais do móvel, acima da caixa do gavetão e atrás da frente dele.
               // Só abre com o gavetão aberto e para 20 mm antes da frente do gavetão.
               var yI = yBox + 15;
-              var lenI = compCorredica(profUtil - yI - 10);
+              var lenI = compCorredica(profUtil - yI - folgaFundoC);
               var zI = zBox + hbG + 25;
               var ix0 = vm.il + 12.5, ix1 = vm.ir - 12.5, iW = ix1 - ix0;
               var cursoG = Math.round(lenC * 0.85);
@@ -2345,7 +2380,7 @@
         // ------------------------------------------------ TEMPEROS / FRUTEIRA / LIXEIRA (aramados de correr)
         else if (cfg.tipo === 'temperos' || cfg.tipo === 'fruteira' || cfg.tipo === 'lixeira') {
           puxadorConta();
-          var lenA = compCorredica(profUtil - yInt - 10);
+          var lenA = compCorredica(profUtil - yInt - folgaFundoC);
           if (!lenA) erro(rot + ': profundidade insuficiente para aramado de correr.', ref);
           var nomeA = { temperos: 'Porta-temperos', fruteira: 'Fruteira', lixeira: 'Lixeira' }[cfg.tipo];
           var cjA = fab.conjunto({ nome: nomeA, tipo: 'corre', curso: Math.round(lenA * 0.85), vao: vi, col: colIdx0, secao: j });
@@ -3098,7 +3133,7 @@
     autoColunas: autoColunas, composicao: composicao, novaColuna: novaColuna, novaSecao: novaSecao, itensGaveta: itensGaveta,
     calcular: calcular, listaDePecas: listaDePecas, estimativaChapas: estimativaChapas,
     totaisMateriais: totaisMateriais, orcamento: orcamento, csvCorte: csvCorte, PRECOS_PADRAO: PRECOS_PADRAO, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
-    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas,
+    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas, conferirCorredicas: conferirCorredicas,
     fmt: { num: fmtNum, m: fmtM, cm: fmtCm, mm: fmtMm },
     util: { clone: clone, deepMerge: deepMerge }
   };

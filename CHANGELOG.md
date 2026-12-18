@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.46.0
+- Corrediças pela tabela de regras: o plugin usa sempre o maior comprimento comercial que cabe na gaveta (250, 300, 350, 400, 450, 500 ou 550 mm), com 10 mm de folga no fundo. Vale para gavetas, gavetas internas, bandejas, sapateiras e calceiro
+- Nas regras das ferragens você deixa só os comprimentos que você compra e muda a folga do fundo
+- Conferência técnica explica quando a gaveta é rasa demais para a menor corrediça, e o Autoteste confere as corrediças de todos os móveis
+
 ## 1.45.0
 - Dobradiças pela tabela de regras: até 90 cm de porta = 2, até 160 cm = 3, até 200 cm = 4 e acima = 5 (porta pesada ou larga ganha mais), sempre a 10 cm das pontas e as do meio distribuídas por igual
 - Tipo da dobradiça pela montagem da porta: reta quando a porta cobre a lateral, curva na divisória e super curva na porta embutida

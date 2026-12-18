@@ -1,11 +1,10 @@
 {
-  "versao": "1.45.0",
+  "versao": "1.46.0",
   "rbz": "dist/marce.rbz",
-  "sha256": "d8a889159c61f6c65203bbeff56e550dff6b05f58076d009ab65038f16c93084",
+  "sha256": "4cf1f2587f06df8a8e943223bffb48e1cbf2f02771403a7edf430f91ddb2124f",
   "notas": [
-    "Dobradiças pela tabela de regras: até 90 cm de porta = 2, até 160 cm = 3, até 200 cm = 4 e acima = 5 (porta pesada ou larga ganha mais), sempre a 10 cm das pontas e as do meio distribuídas por igual",
-    "Tipo da dobradiça pela montagem da porta: reta quando a porta cobre a lateral, curva na divisória e super curva na porta embutida",
-    "As regras ficam num arquivo que você pode mudar: Extensões › planê.mob › Marcenaria › Regras das ferragens (ou pela Central). Apagar a sua cópia volta ao padrão",
-    "Conferência técnica avisa porta alta com poucas dobradiças, e o Autoteste confere as dobradiças de todos os móveis"
+    "Corrediças pela tabela de regras: o plugin usa sempre o maior comprimento comercial que cabe na gaveta (250, 300, 350, 400, 450, 500 ou 550 mm), com 10 mm de folga no fundo. Vale para gavetas, gavetas internas, bandejas, sapateiras e calceiro",
+    "Nas regras das ferragens você deixa só os comprimentos que você compra e muda a folga do fundo",
+    "Conferência técnica explica quando a gaveta é rasa demais para a menor corrediça, e o Autoteste confere as corrediças de todos os móveis"
   ]
 }
