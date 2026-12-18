@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.50.0
+- Pranchas no LayOut: no arquivo do móvel (M01) com as cenas, Extensões › planê.mob › Detalhamento › Montar as pranchas no LayOut (ou pela Central). Sai um .layout A3 na pasta do móvel, com as vistas numa folha, os cortes na seguinte e a isométrica no fim, cada uma com o nome e a escala embaixo
+- A escala é escolhida sozinha: a maior em que as vistas cabem juntas (1:10, 1:20, 1:25…); nada fica sobreposto nem para fora da folha
+- O título da folha leva só o código e o nome do móvel (nada de dado do cliente), e nunca escreve por cima de um .layout que você já tenha: o novo sai com (2), (3)…
+
 ## 1.49.0
 - Cotas internas nos cortes do M01: no corte lateral, o vão livre entre cada prateleira, a profundidade no corte e a das prateleiras mais rasas; no corte frontal, o vão livre de cada módulo, a largura total, a altura e o vão entre as prateleiras dentro de cada módulo
 - Cada corte mostra só as cotas dele; fundo de gaveta e ferragens não contam como prateleira

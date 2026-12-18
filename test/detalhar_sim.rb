@@ -666,4 +666,126 @@ class TesteDetalharSim < Minitest::Test
     D.criar_cenas(m)
     assert_equal [664], medidas('vao', 'corte_A'), 'o fundo da gaveta não é prateleira'
   end
+
+  # ------------------------------------------------------------ pranchas no LayOut (1.50.0)
+  P = ArqLais::Marce::PranchasLayout
+
+  # LayOut de mentira: guarda o que a planê.mob pediu
+  module ::Layout
+    class Bounds; end
+    class PageInfo; attr_accessor :width, :height, :top_margin, :bottom_margin, :left_margin, :right_margin; end
+    class Page; attr_accessor :name; end
+    class Pages
+      include Enumerable
+      def initialize; @l = [Page.new]; end
+      def first; @l.first; end
+      def [](i) @l[i] end
+      def add(_n = nil) @l << Page.new; @l.last end
+      def each(&b) @l.each(&b) end
+      def size; @l.size; end
+    end
+    class SketchUpModel
+      HYBRID_RENDER = 1
+      attr_accessor :current_scene, :render_mode, :display_background, :preserve_scale_on_resize, :scale
+      attr_reader :caminho, :caixa
+      def initialize(c, b) @caminho = c; @caixa = b end
+    end
+    class FormattedText
+      ANCHOR_TYPE_TOP_LEFT = 0
+      ANCHOR_TYPE_CENTER_LEFT = 3
+      ANCHOR_TYPE_CENTER_RIGHT = 5
+      attr_reader :texto
+      def initialize(t, _p, _a) @texto = t end
+    end
+    class Document
+      attr_reader :page_info, :pages, :layers, :itens, :salvo
+      def initialize; @page_info = PageInfo.new; @pages = Pages.new; @layers = [:camada]; @itens = []; end
+      def add_entity(e, l, p) @itens << [e, l, p]; e end
+      def save(c) @salvo = c; File.write(c, 'layout'); self.class.ultimo = self; true end
+      class << self; attr_accessor :ultimo; end
+    end
+  end
+  module ::Geom
+    class Bounds2d
+      attr_reader :x, :y, :width, :height
+      def initialize(x, y, w, h) @x = x; @y = y; @width = w; @height = h end
+    end
+    class Point2d
+      def initialize(x, y) @x = x; @y = y end
+    end
+  end
+
+  def test_diagramar_vistas_cortes_e_isometrica
+    cenas = [{ 'nome' => '01 Vista frontal', 'indice' => 1, 'tipo' => 'vista', 'w' => 2600, 'h' => 1200 },
+             { 'nome' => '02 Vista lateral esquerda', 'indice' => 2, 'tipo' => 'vista', 'w' => 900, 'h' => 1200 },
+             { 'nome' => '03 Vista lateral direita', 'indice' => 3, 'tipo' => 'vista', 'w' => 900, 'h' => 1200 },
+             { 'nome' => '04 Vista superior', 'indice' => 4, 'tipo' => 'vista', 'w' => 2600, 'h' => 900 }] +
+            (5..9).map { |i| { 'nome' => "0#{i} Corte lateral #{(60 + i).chr} · módulo 1 · 60 cm", 'indice' => i, 'tipo' => 'corte', 'w' => 900, 'h' => 1200 } } +
+            [{ 'nome' => '10 Isométrica', 'indice' => 10, 'tipo' => 'iso', 'w' => 3000, 'h' => 2000 }]
+    fs = P.diagramar(cenas)
+    assert_equal %w[vistas cortes isométrica], fs.map { |f| f['titulo'] }.uniq
+    vistas = fs.select { |f| f['titulo'] == 'vistas' }
+    assert_equal [20], vistas.map { |f| f['escala'] }, 'as 4 vistas numa folha, na maior escala em que cabem juntas'
+    assert_equal 4, vistas.sum { |f| f['itens'].size }, 'nenhuma vista fica de fora'
+    fs.each do |f|
+      f['itens'].each do |it|
+        assert it['x'] >= P::MARGEM - 0.01 && it['x'] + it['pw'] <= P::PAPEL[0] - P::MARGEM + 0.01, "#{it['nome']} dentro da folha"
+        assert it['y'] >= P::MARGEM - 0.01 && it['y'] + it['ph'] + P::LEGENDA <= P::PAPEL[1] - P::MARGEM - P::TITULO + 0.01, "#{it['nome']} acima do título"
+      end
+      # nada sobreposto
+      f['itens'].combination(2).each do |a, b|
+        sep = a['x'] + a['pw'] <= b['x'] || b['x'] + b['pw'] <= a['x'] || a['y'] + a['ph'] + P::LEGENDA <= b['y'] || b['y'] + b['ph'] + P::LEGENDA <= a['y']
+        assert sep, "#{a['nome']} e #{b['nome']} se cobrem"
+      end
+    end
+    assert_equal 5, fs.select { |f| f['titulo'] == 'cortes' }.sum { |f| f['itens'].size }
+    # móvel grande demais para tudo junto: várias folhas, todas na mesma escala
+    grandes = (1..4).map { |i| { 'nome' => "0#{i} Corte frontal", 'indice' => i, 'tipo' => 'corte', 'w' => 12000, 'h' => 2700 } }
+    fg = P.diagramar(grandes)
+    assert fg.size > 1
+    assert_equal 1, fg.map { |f| f['escala'] }.uniq.size
+    assert_equal 4, fg.sum { |f| f['itens'].size }
+    assert_equal 'corte lateral a · 1:20', P.legenda('05 Corte lateral A · módulo 1 · 60 cm', 20)
+    assert_equal 'vista frontal · braço 2 · 1:25', P.legenda('02 Vista frontal · braço 2', 25)
+  end
+
+  def test_monta_o_layout_ao_lado_do_m01
+    m.path = File.join(@marc, 'M01 - Balcao.skp')
+    File.write(m.path, 'm01')
+    mov = armario(0, 180, 3)
+    caixa('Prateleira', 0.9, 58.2, 50, 1.8, z: 30, ents: mov.entities)
+    D.criar_cenas(m)
+    m.define_singleton_method(:modified?) { false }
+    File.write(File.join(@marc, 'M01 - Balcao.layout'), 'o que ela já fez')
+    r = D.pranchas(m)
+    assert r['ok'], r['msg']
+    assert_equal File.join(@marc, 'M01 - Balcao (2).layout'), r['caminho'], 'não escreve por cima do .layout que já existe'
+    assert_equal 'o que ela já fez', File.read(File.join(@marc, 'M01 - Balcao.layout'), encoding: 'UTF-8')
+    doc = ::Layout::Document.ultimo
+    vps = doc.itens.map(&:first).grep(::Layout::SketchUpModel)
+    assert_equal m.pages.size, vps.size, 'uma janela por cena'
+    assert_equal (1..m.pages.size).to_a, vps.map(&:current_scene).sort
+    assert vps.all? { |v| v.caminho == m.path }
+    frontal = vps.find { |v| v.current_scene == 1 }
+    assert_in_delta 1.0 / 10, frontal.scale, 1e-9, 'móvel de 1,8 m: as vistas cabem em 1:10 no A3'
+    assert_nil vps.find { |v| m.pages.to_a[v.current_scene - 1].name.include?('Isométrica') }.scale
+    assert vps.all? { |v| v.caixa.x + v.caixa.width <= 420 / 25.4 + 1e-6 && v.caixa.y + v.caixa.height <= 297 / 25.4 }
+    textos = doc.itens.map(&:first).grep(::Layout::FormattedText).map(&:texto)
+    assert textos.any? { |t| t.start_with?('M01 - Balcao · vistas · folha 1 de') }
+    assert textos.include?('vista frontal · 1:10')
+    refute textos.any? { |t| t.include?('Cliente') }, 'nada de dado do cliente (o nome da pasta tem "Cliente")'
+    assert_equal 0, m.open_ops
+  end
+
+  def test_pranchas_pedem_arquivo_salvo_e_cenas
+    armario(0, 60, 1)
+    m.define_singleton_method(:modified?) { false }
+    m.path = File.join(@marc, 'M02 - Aereo.skp')
+    refute D.pranchas(m)['ok'], 'sem cenas'
+    D.criar_cenas(m)
+    m.define_singleton_method(:modified?) { true }
+    r = D.pranchas(m)
+    refute r['ok']
+    assert_match(/Salve/, r['msg'])
+  end
 end

@@ -230,6 +230,7 @@ module ArqLais
                   "largura #{med.call('largura').join(', ')} · módulos #{med.call('modulo').join(', ')} · altura #{med.call('altura').join(', ')} · profundidade #{med.call('profundidade').join(', ')} mm (esperado 1218 · 600, 600 · 800 nas 3 vistas · 518, com as laterais e as portas)")
           ok.call('cotas internas nos cortes (vão livre)', med.call('vao_modulo', true) == [582, 582] && med.call('vao', true).uniq == [764],
                   "vão dos módulos #{med.call('vao_modulo', true).join(', ')} · vão entre base e tampo #{med.call('vao', true).uniq.join(', ')} mm (esperado 582, 582 · 764)")
+          ok.call('LayOut disponível para montar as pranchas', PranchasLayout.disponivel?, PranchasLayout.disponivel? ? 'ok' : 'a API do LayOut não carregou neste SketchUp: mande este resultado')
           frente = model.pages.find { |pg| pg.name.include?('Vista frontal') }
           tags = Detalhar.tags_cotas(model)
           so_dela = frente && !tags.empty? && tags.all? { |l| (frente.layers.include?(l)) == (l.get_attribute(Detalhar::DICT_D, 'cotas') != 'frontal') }

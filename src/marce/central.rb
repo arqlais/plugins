@@ -18,6 +18,7 @@ module ArqLais
         'detalhar' => -> { Detalhar.abrir },
         'cenas' => -> { Detalhar.cmd_cenas },
         'cotas' => -> { Detalhar.cmd_cotas },
+        'pranchas_layout' => -> { Detalhar.cmd_pranchas },
         'inverter' => -> { Detalhar.cmd_inverter },
         'rodape' => -> { Rodape.abrir },
         'ripado' => -> { Ferramentas.abrir('ripado') },

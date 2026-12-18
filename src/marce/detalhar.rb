@@ -10,6 +10,7 @@
 #   preferências do SketchUp), um instante depois de abrir: nunca no meio do aviso de abertura.
 require File.join(ArqLais::Marce::PASTA, 'detalhar_plano')
 require File.join(ArqLais::Marce::PASTA, 'cotas')
+require File.join(ArqLais::Marce::PASTA, 'pranchas_layout')
 
 module ArqLais
   module Marce
@@ -565,6 +566,72 @@ module ArqLais
         rescue StandardError => e
           model.abort_operation
           erro("Não deu para cotar: #{e.message}")
+        end
+      end
+
+      # ------------------------------------------------------------ pranchas no LayOut
+
+      # o que a montagem precisa de cada cena da planê.mob: índice, tipo e tamanho (mm do modelo)
+      def cenas_para_pranchas(model)
+        pl = plano_movel(model)
+        return [] unless pl
+        cot = CotasPlano.cotas(pecas(model), pl)
+        todas = model.pages.to_a
+        cenas_feitas(model).map do |pg|
+          k = chave_cena(pg)
+          tipo = if k.start_with?('corte_') then 'corte'
+                 elsif pg.name.to_s =~ /isom[eé]trica/i then 'iso'
+                 else 'vista'
+                 end
+          cam = pg.camera
+          c = { 'dir' => cam.direction.to_a, 'cima' => (cam.respond_to?(:yaxis) ? cam.yaxis : cam.up).to_a }
+          w, h = PranchasLayout.tamanho_cena(c, pl['caixa'], k.empty? ? [] : cot.select { |x| x['vista'] == k })
+          { 'nome' => pg.name.to_s, 'indice' => todas.index(pg) + 1, 'tipo' => tipo, 'w' => w, 'h' => h }
+        end
+      end
+
+      def destino_layout(model)
+        base = File.join(File.dirname(model.path), File.basename(model.path, '.*'))
+        caminho = "#{base}.layout"
+        n = 2
+        while File.exist?(caminho)
+          caminho = "#{base} (#{n}).layout"
+          n += 1
+        end
+        caminho
+      end
+
+      # Monta as pranchas num .layout novo ao lado do M01 (nunca escreve por cima de um que já existe).
+      # O arquivo precisa estar salvo com as cenas: o LayOut lê as cenas do .skp.
+      def pranchas(model)
+        return erro('O LayOut não está disponível neste SketchUp.') unless PranchasLayout.disponivel?
+        return erro('Salve o arquivo do móvel antes.') if model.path.to_s.empty?
+        return erro('Crie as cenas de detalhamento antes (elas viram as vistas das pranchas).') if cenas_feitas(model).empty?
+        return erro('Salve o arquivo antes: o LayOut usa as cenas salvas.') if model.modified?
+        cenas = cenas_para_pranchas(model)
+        return erro('Não achei as peças do móvel neste arquivo.') if cenas.empty?
+        folhas = PranchasLayout.diagramar(cenas)
+        destino = destino_layout(model)
+        PranchasLayout.montar(model.path, destino, File.basename(model.path, '.*'), folhas)
+        esc = folhas.map { |f| f['escala'] }.compact.uniq.map { |e| "1:#{e}" }.join(' e ')
+        { 'ok' => true, 'caminho' => destino, 'msg' => "#{folhas.size} folhas A3 (#{esc}) em #{File.basename(destino)}, na pasta do móvel." }
+      rescue StandardError => e
+        erro("Não deu para montar as pranchas: #{e.message}")
+      end
+
+      def cmd_pranchas
+        model = Sketchup.active_model
+        if model.modified? && !model.path.to_s.empty?
+          return unless UI.messagebox('Para montar as pranchas, o arquivo precisa estar salvo. Salvar agora?', MB_YESNO) == IDYES
+          model.save
+        end
+        r = pranchas(model)
+        unless r['ok']
+          UI.messagebox(r['msg'])
+          return
+        end
+        if UI.messagebox("#{r['msg']}\n\nAbrir no LayOut agora?", MB_YESNO) == IDYES
+          UI.openURL('file:///' + r['caminho'].tr('\\', '/'))
         end
       end
 
