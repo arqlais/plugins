@@ -156,3 +156,26 @@ Pendente (próximo da lista):
 - 1c, acabamento: modelo de prancha dela no LayOut, cotas da iluminação e das gavetas por dentro.
 - 2 · fábrica de conteúdo: aguardando a decisão dela e o `fabrica-v1-index.html`.
 - 1e render por IA.
+
+## 18/12, rodada 09:35 (a Laís pediu para seguir: "sim bora")
+Ninguém tinha mexido no repositório desde a 1.51.0. Segui no **1d decoração**, sem IA: o **acervo**.
+
+Feito (`npm test` e `npm run test:ui` passando; ferramentas simuladas com 23 testes, 3 novos do acervo):
+- **1.52.0 · acervo de decoração.** Arquivo novo `src/marce/kit/acervo.rb`, botão "acervo" na janela das ferramentas (agora em 2 linhas de 4), menu Decoração › Acervo de decoração e na Central.
+  - guardar: seleção de grupos/componentes → `%APPDATA%\marce\acervo\<id>.skp` + miniatura `<id>.png` + ficha em `fichas.json` (nome, categoria, estilo, medidas L × P × A, data, usos). Vários objetos juntos viram uma composição. O nome vem do campo, ou do nome do grupo/componente
+  - o salvamento é feito com cópias num envoltório, com o meio da base na origem, dentro de uma operação desfeita no fim: o arquivo aberto não muda (testado)
+  - categorias do briefing: parede, quadros, objetos, piso, tapetes, luminárias, têxteis, mesas e pufes; estilo minimalista ou maximalista (filtro dos dois)
+  - colocar: carrega o .skp uma vez (componente "Nome (acervo)", reaproveitado nas próximas) e usa o posicionar do SketchUp: a base fica no ponto clicado
+  - "usados por último" = histórico (os 12 últimos colocados); tirar do acervo apaga só os arquivos do acervo
+- Autoteste (ambiente): linha "acervo de decoração" (pasta e quantos objetos).
+
+Versão lançada: **1.52.0** (SHA no `versao.json` confere com `dist/marce.rbz`).
+
+Para a Laís testar (botão "Atualizar planê.mob", reiniciar, arquivo de teste):
+1. Selecionar um vaso ou quadro (grupo/componente), abrir Decoração › Acervo de decoração, escolher categoria e guardar: aparece no "meu acervo" com miniatura.
+2. Abrir outro arquivo, clicar em "colocar" e clicar no piso: o objeto vem em pé no ponto.
+3. Guardar o nome de feltro (selecionado) em "parede".
+
+Pendente (próximo da lista):
+- 1d: variações A/B/C do ambiente (guardar e alternar conjuntos de decoração por cena), blocos dinâmicos; a parte com IA (imagem/Pinterest → objeto 3D) precisa do BYOK e da chave: plano curto antes.
+- 1c acabamento, 2 fábrica de conteúdo (aguardando decisão), 1e render por IA.
