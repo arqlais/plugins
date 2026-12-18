@@ -100,3 +100,28 @@ Pendente (próximo da lista):
 - 1c, segunda parte: cotas internas nos cortes (prateleiras, vãos, gavetas por dentro), cota da iluminação sem sobrepor, e a montagem das pranchas no LayOut (a API do LayOut no Ruby permite criar o .layout com as cenas; fazer numa rodada própria).
 - 2 · fábrica de conteúdo: precisa da decisão dela (app no Claude ou web app) e do `fabrica-v1-index.html`, que está só no PC dela.
 - 1d decoração por IA, 1e render por IA.
+
+## Madrugada de 18/12, rodada 09:07 (pedida pela Laís às 9h)
+Decisão anotada: o próximo da lista seria o 2 (fábrica de conteúdo completa), mas ela não cabe no plugin (é outro app, depende da escolha app no Claude × web app e do `fabrica-v1-index.html`, que está só no PC dela). Segui no **1c (detalhamento no LayOut)**, que já tinha começado na 1.48.0. Só havia commits meus da rodada anterior, nenhum de outra sessão.
+
+Feito (uma entrega por vez; `npm test` e `npm run test:ui` passando antes de cada lançamento; detalhamento simulado com 44 testes):
+- **1.49.0 · cotas internas nos cortes.** Corte lateral: vão livre entre cada prateleira (na frente, por fora), profundidade no corte e a das prateleiras mais rasas. Corte frontal: vão livre de cada módulo, largura total, altura e o vão entre as prateleiras dentro de cada módulo. As cotas ficam no plano do corte, do lado da câmera, cada corte na sua etiqueta ("planê.mob · cotas corte A"…) e cada cena mostra só as dela. Fundo de gaveta, corrediça, dobradiça, puxador e LED não contam como prateleira. Autoteste: linha nova "cotas internas nos cortes (vão livre)".
+- **1.50.0 · pranchas no LayOut.** Menu Detalhamento › **Montar as pranchas no LayOut** (e na Central, "pranchas no LayOut"). Arquivo novo `src/marce/pranchas_layout.rb`: a diagramação (só matemática, testada) põe as vistas numa folha A3 deitada, os cortes na seguinte e a isométrica no fim, na maior escala em que cabem juntas (1:10, 1:20, 1:25… até 1:50; se não couber, divide em folhas, todas na mesma escala), com o nome e a escala embaixo de cada vista e nada sobreposto. A montagem usa a API do LayOut que vem no SketchUp (`Layout::Document`, `Layout::SketchUpModel` com a cena e a escala), salva `M01 - Nome.layout` na pasta do móvel e pergunta se abre no LayOut. Nunca escreve por cima de um .layout que já existe (sai "(2)"). O título leva só o nome do arquivo do móvel; nada de carimbo nem dado de cliente. Pede o arquivo salvo, porque o LayOut lê as cenas do .skp. Autoteste: linha "LayOut disponível para montar as pranchas".
+
+Versões lançadas: **1.49.0** e **1.50.0** (SHA no `versao.json` confere com `dist/marce.rbz`).
+
+⚠️ A montagem no LayOut foi testada com um LayOut simulado (não há LayOut aqui). A chamada à API segue a documentação do SketchUp, mas é a primeira vez que roda de verdade: testar num M01 de teste.
+
+Para a Laís testar (botão "Atualizar planê.mob" na barra, reiniciar o SketchUp, nunca em arquivo de cliente):
+1. Autoteste num arquivo novo: "cotas internas nos cortes (vão livre)" e "LayOut disponível para montar as pranchas" devem sair ok.
+2. Abrir um M01 de teste (com prateleiras), criar as cenas e olhar um corte lateral e o frontal: vãos entre prateleiras e vãos dos módulos cotados.
+3. Salvar e usar Extensões › planê.mob › Detalhamento › Montar as pranchas no LayOut. Abrir o .layout: conferir se cada janela mostra a cena certa, se a escala bate e se as cotas ficaram legíveis. Se o LayOut pedir para renderizar, é normal na primeira vez.
+
+Dúvidas para a Laís (segui o padrão enquanto isso):
+- Folha A3 deitada e textos simples. Se ela tiver um modelo de prancha (.layout com o carimbo dela, sem dados de cliente), dá para montar em cima dele.
+- A isométrica vai sozinha numa folha, sem escala. Prefere junto das vistas?
+
+Pendente (próximo da lista):
+- 1c, acabamento: usar o modelo de prancha dela no LayOut; cotas da iluminação (LED) sem sobrepor; cotas das gavetas por dentro.
+- 2 · fábrica de conteúdo: aguardando a decisão dela e o `fabrica-v1-index.html`.
+- 1d decoração por IA e 1e render por IA (precisam do modelo de cobrança BYOK e de chave de API; fazer numa rodada própria, com o plano curto antes).
