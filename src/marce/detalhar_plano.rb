@@ -155,6 +155,28 @@ module ArqLais
 
       def cm(mm) (mm / 10.0).round.to_i end
 
+      # chapas em pé paralelas à frente (fundos, fundo duplo de ilha): intervalos na profundidade
+      def paineis_t(caixas, b, altura)
+        s0, s1, = faixa(b)
+        caixas.each_with_object([]) do |c, out|
+          next unless dentro?(c, b['rect'])
+          ss = [[c[0], c[1]], [c[3], c[4]]].map { |p| dot2(p, b['u']) }
+          ts = [[c[0], c[1]], [c[3], c[4]]].map { |p| dot2(p, b['d']) }.sort
+          next unless ts[1] - ts[0] <= PAINEL_FINO && (ss[1] - ss[0]).abs >= (s1 - s0) * 0.5 && c[5] - c[2] >= altura * 0.4
+          out << [ts[0].round(1), ts[1].round(1)]
+        end
+      end
+
+      # corte que cairia dentro de uma chapa paralela a ele vai para o meio do vão mais perto
+      def desviar(pos, chapas, lo, hi)
+        return pos unless chapas.any? { |a, z| pos >= a - 2 && pos <= z + 2 }
+        marcas = [lo] + chapas.sort.flatten + [hi]
+        vaos = marcas.each_slice(2).map { |a, z| [a, z] }.select { |a, z| z && z - a > 20 }
+        return pos if vaos.empty?
+        meio = vaos.map { |a, z| (a + z) / 2.0 }.min_by { |m| (m - pos).abs }
+        meio.round(1)
+      end
+
       # plano automático
       def analisar(caixas, dois_lados: false)
         caixas = caixas.select { |c| c[3] - c[0] >= 0 && c[4] - c[1] >= 0 && c[5] - c[2] >= 0 }.first(MAX_CAIXAS)
@@ -176,7 +198,8 @@ module ArqLais
             cortes << { 'id' => "b#{bi}l#{mi}", 'tipo' => 'lateral', 'braco' => bi, 'pos' => ((a + z) / 2.0).round(1),
                         'min' => s0.round(1), 'max' => s1.round(1), 'ativo' => cortes.size < MAX_CORTES, 'virar' => false, 'rotulo' => rot }
           end
-          cortes << { 'id' => "b#{bi}f", 'tipo' => 'frontal', 'braco' => bi, 'pos' => ((t0 + t1) / 2.0).round(1),
+          b['paineis_t'] = paineis_t(caixas, b, altura)
+          cortes << { 'id' => "b#{bi}f", 'tipo' => 'frontal', 'braco' => bi, 'pos' => desviar((t0 + t1) / 2.0, b['paineis_t'], t0, t1).round(1),
                       'min' => t0.round(1), 'max' => t1.round(1), 'ativo' => true, 'virar' => false, 'rotulo' => "no meio da profundidade · #{cm(t1 - t0)} cm" }
         end
         { 'versao' => 1, 'forma' => tipo.to_s, 'caixa' => tot.map { |v| v.round(1) }, 'bracos' => lista, 'cortes' => cortes,
@@ -258,12 +281,13 @@ module ArqLais
         frontais = ativos.select { |c| c['tipo'] == 'frontal' }
         frontais.each do |c|
           b = bs[c['braco'].to_i] || b1
-          s0, s1, = faixa(b)
+          s0, s1, t0, t1 = faixa(b)
           sc = (s0 + s1) / 2.0
-          p = [b['d'][0] * c['pos'] + b['u'][0] * sc, b['d'][1] * c['pos'] + b['u'][1] * sc, zc]
-          lados = [[c['virar'] ? -1 : 1, '']]
-          lados << [c['virar'] ? 1 : -1, ' (de trás)'] if plano['dois_lados']
-          lados.each do |sinal, extra|
+          lados = [[c['virar'] ? -1 : 1, '', c['pos']]]
+          # de trás: espelhado na profundidade (numa ilha, passa no módulo de trás) e fora das chapas
+          lados << [c['virar'] ? 1 : -1, ' (de trás)', desviar(t0 + t1 - c['pos'], b['paineis_t'] || [], t0, t1)] if plano['dois_lados']
+          lados.each do |sinal, extra, pos|
+            p = [b['d'][0] * pos + b['u'][0] * sc, b['d'][1] * pos + b['u'][1] * sc, zc]
             n = b['d'].map { |v| v * sinal }
             out << { 'nome' => "Corte frontal #{letra}#{nb.call(c['braco'].to_i)}#{extra}", 'dir' => n + [0], 'cima' => [0, 0, 1],
                      'corte' => { 'ponto' => p, 'normal' => n + [0], 'nome' => "Corte #{letra}", 'simbolo' => letra } }

@@ -1,10 +1,8 @@
 {
-  "versao": "1.44.0",
+  "versao": "1.44.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "1b7f6e75db4af59714428677b59139ad807e2e2feefa39d38f5b532c2ea3acf0",
+  "sha256": "c31979096c40f0edeb2b29612913ae8f177e8c3cf25484c5330db356186f011a",
   "notas": [
-    "Vistas e cortes pensados para cada móvel: o plugin lê as peças e coloca um corte lateral no meio de cada módulo (o corte sempre passa dentro do móvel, curto ou comprido), um corte frontal por braço e, no móvel em L, a vista frontal de cada braço",
-    "Na janela do detalhamento, o desenho do móvel visto de cima mostra onde passa cada corte: dá para ligar, mover, virar e acrescentar cortes, e marcar frente dos dois lados (ilha, estante dupla face) para ganhar a vista posterior e o corte de trás. O que você ajusta fica guardado no arquivo",
-    "Central da planê.mob: todas as funções num lugar só, com ilustração, para que serve e como usar em até 3 passos, e busca. Abre pelo menu Extensões (que agora está separado em marcenaria, detalhamento, ambiente e modelo) e pelo menu de ferramentas do painel"
+    "Móvel com fundo duplo (ilha, estante dupla face): o corte frontal não cai mais dentro da chapa do meio, passa no vão do módulo da frente, e o corte de trás passa no módulo de trás"
   ]
 }

@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.44.1
+- Móvel com fundo duplo (ilha, estante dupla face): o corte frontal não cai mais dentro da chapa do meio, passa no vão do módulo da frente, e o corte de trás passa no módulo de trás
+
 ## 1.44.0
 - Vistas e cortes pensados para cada móvel: o plugin lê as peças e coloca um corte lateral no meio de cada módulo (o corte sempre passa dentro do móvel, curto ou comprido), um corte frontal por braço e, no móvel em L, a vista frontal de cada braço
 - Na janela do detalhamento, o desenho do móvel visto de cima mostra onde passa cada corte: dá para ligar, mover, virar e acrescentar cortes, e marcar frente dos dois lados (ilha, estante dupla face) para ganhar a vista posterior e o corte de trás. O que você ajusta fica guardado no arquivo

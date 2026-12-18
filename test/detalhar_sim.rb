@@ -405,4 +405,13 @@ class TesteDetalharSim < Minitest::Test
     assert_equal @marc, e['pasta']
     JSON.generate(e)
   end
+
+  def test_corte_frontal_nao_cai_dentro_de_chapa
+    dp = ArqLais::Marce::DetalharPlano
+    # fundo duplo no meio da ilha (447 a 453): o corte do meio (450) vai para o vão mais perto
+    assert_in_delta 223.5, dp.desviar(450, [[447, 453]], 0, 900), 0.1
+    # fora de chapa, fica onde está
+    assert_equal 300, dp.desviar(300, [[447, 453]], 0, 900)
+    assert_equal 450, dp.desviar(450, [], 0, 900)
+  end
 end
