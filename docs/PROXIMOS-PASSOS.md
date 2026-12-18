@@ -7,6 +7,19 @@ Revisado por outra conversa do Claude, que tem acesso ao PC da Laís e não mexe
 - ✅ A 1.44.0 já está instalada no SketchUp 2027 da Laís. O SHA confere com o `versao.json`.
 - ⏳ Falta a Laís testar no SketchUp: M01 numa cópia de M00, cenas e cortes.
 
+
+## 🚨 URGENTE · teste real no SketchUp 2027 da Laís (18/12, 3h55, versão 1.44.0)
+Teste feito num M00 de teste (`Downloads\plane-mob\testes\Teste M01`), não em arquivo de cliente.
+- ✅ "Gerar arquivo do móvel" criou `M01 - Balcão cozinha.skp` e `M02 - Aéreo cozinha.skp`, renomeou os móveis no M00 e não quebrou nada.
+- ✅ `criar_cenas` manual: 7 cenas + Corte A e Corte B certos (vista frontal, laterais, superior, cortes, isométrica).
+- ❌ **BUG 1, cenas automáticas não rodam ao abrir o M01.** `Detalhar.pendentes` lê com `Sketchup.read_default`, e no Windows o SketchUp tenta **executar** o texto salvo. Com caminhos como `C:/users/lalaa/...` isso dá `SyntaxError` ("unknown regexp options - lalaa"). É `ScriptError`, não `StandardError`, então o `rescue` não pega e o `ao_abrir` morre.
+  - Correção já aplicada **só no PC dela**, em `Plugins\marce\detalhar.rb`: a lista fica em `%APPDATA%\planemob\pendentes.json` (métodos `arquivo_pendentes`, `pendentes`, `salvar_pendentes`) e `ao_abrir` e `pendentes` usam `rescue StandardError, ScriptError`.
+  - **Leve isso para o repositório** (1.44.2) e procure outros `read_default` que guardam texto com aspas ou caminhos.
+- ⚠️ **BUG 2, o M01 perde o móvel da planê.mob.** `inst.definition.save_as` salva só o conteúdo do grupo: no M01 o móvel vira geometria solta, sem o grupo e sem os atributos `marce`/`spec`. Por isso não dá para editar o móvel pelo planê.mob dentro do M01, nem gerar de novo a partir dele.
+  - Correção sugerida: dentro de uma operação que é desfeita no fim (`abort_operation`), copie a instância com os atributos, envolva a cópia num grupo novo (`add_group`), zere a transformação da cópia interna e salve a **definição do envoltório**.
+  - Teste: abrir o M01 e o planê.mob reconhecer o móvel (Editar móvel funciona).
+- Depois de corrigir os dois: lançar a 1.44.2, e aí seguir para as ferragens (abaixo).
+
 ## Agora: etapa 1b · ferragens por tabela (o plugin põe ferragem errada)
 Use o que já existe (`ferragens_fabrica.json` + pasta `ferragens/` com os .skp). Não reescreva tudo.
 1. Crie `ferragens_regras.json` editável por ela, com a regra separada do código:
