@@ -1,5 +1,10 @@
 # Novidades da planê.mob
 
+## 1.54.0
+- Horas do projeto, dia a dia: o que você fez em cada trecho do dia (de que hora a que hora, em qual projeto, etapa, cena e móvel), a linha do tempo do dia, da semana e do mês, a janela do dia (primeiro e último sinal) e o tempo parado que não conta (almoço, reunião) separado. Tempo por cena e por ambiente ou móvel no projeto
+- Prazos do projeto: marque as etapas (EP, AP, PE, DET ou as suas) e a data de cada entrega; a planê.mob conta os dias úteis sem os feriados nacionais, mostra o cronograma, a próxima entrega e as horas previstas contra as contadas
+- Resumo do projeto ao abrir um arquivo que já tem horas (tempo dedicado, sua última vez aqui, hoje, por etapa, próxima entrega), com opção de desligar. Relatórios do projeto e do dia em PDF e planilha (abre no Excel)
+
 ## 1.53.1
 - Autoteste do detalhamento: o céu azul do SketchUp era confundido com a peça de teste e o corte lateral saía "inconclusivo" e o lado padrão "ao contrário". Agora o teste tira céu e chão das fotos e só julga o lado padrão com imagem clara
 - Acervo de decoração: o objeto guardado por último aparece primeiro, mesmo quando dois foram guardados no mesmo segundo

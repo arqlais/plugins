@@ -1733,7 +1733,8 @@ module UI
     def add_action_callback(n, &b) @cb[n] = b end
     def show; @vis = true; @cb['ready'].call(nil, '') if @cb['ready']; end
     def visible?; @vis end
-    def close; @vis = false end
+    def close; @vis = false; @fechou.call if @fechou end
+    def set_on_closed(&b) @fechou = b end
     def bring_to_front; end
     def set_size(*_a) end
     def center; end

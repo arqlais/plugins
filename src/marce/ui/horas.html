@@ -9,21 +9,29 @@
 /* janela das horas: mesmos componentes da planê.mob (style.css), num cartão só, como a do detalhamento */
 html{background:var(--fundo)}body{overflow:auto;padding:16px;min-height:100vh;box-sizing:border-box}.cab-etapa > p{display:block}
 .folha{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 18px 16px}
-.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:16px}
+.cab-etapa{padding:0 0 10px;border-bottom:1px dashed var(--linha-forte);margin-bottom:14px}
 .cab-etapa p{margin:6px 0 0;color:var(--texto-3);font-size:11.8px;line-height:1.5}
-.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 16px;font-size:12px;line-height:1.45;color:var(--texto)}
+.sel{background:var(--acento-claro);border-radius:var(--raio-p);padding:10px 12px;margin:0 0 14px;font-size:12px;line-height:1.45;color:var(--texto)}
 .sel b{font-weight:600}.sel small{display:block;color:var(--texto-2);margin-top:2px;font-size:11.5px}
 .sel .pulso{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose-ink);margin-right:7px;vertical-align:1px;animation:pulso 1.6s ease-in-out infinite}
 @keyframes pulso{50%{opacity:.35}}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f3eeeb;border-radius:99px;padding:3px;margin:0 0 16px}
+.abas button{border:0;background:none;border-radius:99px;padding:6px 0;font:inherit;font-size:12px;color:var(--texto-2);cursor:pointer;text-transform:lowercase}
+.abas button.ativo{background:#fff;color:var(--texto);font-weight:600;box-shadow:0 2px 8px -4px rgba(62,75,87,.35)}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
-.num{border:1px solid var(--linha);border-radius:var(--raio-p);padding:9px 10px 8px;background:#fff}
+.nums.n2{grid-template-columns:repeat(2,1fr)}
+.num{border:1px solid var(--linha);border-radius:var(--raio-p);padding:9px 10px 8px;background:#fff;min-width:0}
 .num small{display:block;font-size:10.8px;color:var(--texto-3);text-transform:lowercase}
-.num b{display:block;font-size:17px;font-weight:600;color:var(--texto);margin-top:2px;letter-spacing:-.01em}
+.num b{display:block;font-size:17px;font-weight:600;color:var(--texto);margin-top:2px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num em{display:block;font-style:normal;font-size:10.8px;color:var(--texto-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--linha);margin:2px 0 8px}
 .barra span{display:block;height:100%}
 .leg{display:flex;flex-direction:column;gap:4px;font-size:11.8px;color:var(--texto-2)}
-.leg div{display:flex;align-items:center;gap:8px}.leg i{width:9px;height:9px;border-radius:3px;flex:none}
-.leg b{margin-left:auto;font-weight:600;color:var(--texto)}.leg em{font-style:normal;color:var(--texto-3);min-width:34px;text-align:right}
+.leg div{display:flex;align-items:center;gap:8px;min-width:0}.leg i{width:9px;height:9px;border-radius:3px;flex:none}
+.leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg b{margin-left:auto;font-weight:600;color:var(--texto);white-space:nowrap}.leg em{font-style:normal;color:var(--texto-3);min-width:34px;text-align:right}
+.leg .parado i{background:repeating-linear-gradient(45deg,#ddcfc8 0 2px,#fff 2px 4px);border:1px solid #ddcfc8}
+.leg .parado{color:var(--texto-3)}
 .lista{display:flex;flex-direction:column;gap:2px}
 .lin{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--linha);font-size:12px;color:var(--texto)}
 .lin:last-child{border-bottom:0}
@@ -37,30 +45,106 @@ button.lin.ativo{background:var(--acento-claro);border-radius:8px}
 .dia .barra{margin:0;height:8px;background:transparent}
 .dia b{text-align:right;font-weight:600;color:var(--texto)}
 .acoes{margin-top:14px;display:flex;gap:8px}.acoes .botao{flex:1}
+.acoes.tres .botao{padding-left:6px;padding-right:6px}
 .pilulas{display:flex;gap:6px;flex-wrap:wrap}
 .nota{font-size:11.3px;color:var(--texto-3);line-height:1.45;margin:8px 0 0}
 .link{background:none;border:0;padding:0;font:inherit;font-size:11.3px;color:var(--rose-ink);text-decoration:underline;cursor:pointer}
 .vazio{font-size:12px;color:var(--texto-2);line-height:1.5}
+.entrega{font-size:12px;color:var(--texto);line-height:1.45;margin:2px 0 8px}
+.entrega b{font-weight:600}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.chip{text-transform:none;border:1px solid var(--linha);border-radius:7px;padding:2px 7px;font-size:11px;color:var(--texto-2);background:#fff;white-space:nowrap}
+.chip.prox{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
+.chip.passou{color:var(--texto-3);background:#f6f2ef}
+.nav{display:flex;align-items:center;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.nav .pilulas{flex:1 0 100%;margin-bottom:4px}
+.nav .qual{flex:1}
+.nav button.seta{border:1px solid var(--linha);background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;color:var(--texto-2);font-size:14px;line-height:1}
+.nav button.seta:disabled{opacity:.35;cursor:default}
+.nav .qual{font-size:12px;font-weight:600;color:var(--texto);min-width:104px;text-align:center}
+.tempo{width:100%;display:block;margin:2px 0 8px}
+.tempo text{font-family:inherit;font-size:9px;fill:#8b939a}
+.trechos{display:flex;flex-direction:column}
+.tr{display:grid;grid-template-columns:42px 3px 1fr auto;gap:0 9px;padding:6px 0;border-bottom:1px solid var(--linha);font-size:11.8px;align-items:center}
+.tr:last-child{border-bottom:0}
+.tr .h{color:var(--texto);font-weight:600;font-size:11.3px;line-height:1.25}.tr .h small{display:block;color:var(--texto-3);font-weight:400}
+.tr i{align-self:stretch;border-radius:2px}
+.tr .o{min-width:0}.tr .o b{display:block;font-weight:600;color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .o small{display:block;color:var(--texto-3);font-size:10.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .d{font-weight:600;color:var(--texto);white-space:nowrap}
+.tr.parada{color:var(--texto-3)}.tr.parada .o b,.tr.parada .d{color:var(--texto-3);font-weight:500}
+.tr.parada i{background:repeating-linear-gradient(0deg,#ddcfc8 0 2px,transparent 2px 4px)}
+/* prazos */
+.etapas{display:flex;flex-direction:column;gap:8px}
+.ent{border:1px solid var(--linha);border-radius:var(--raio-p);padding:9px 10px;background:#fff}
+.ent.fora{opacity:.55;background:#faf8f6}
+.ent .l1{display:flex;align-items:center;gap:7px}
+.ent .sig{width:44px;border:1px solid var(--linha);border-radius:6px;padding:3px 5px;font:inherit;font-size:11px;font-weight:600;text-transform:uppercase;text-align:center;color:var(--texto)}
+.ent .nome{flex:1;min-width:0;border:0;border-bottom:1px dashed var(--linha-forte);padding:3px 2px;font:inherit;font-size:12.5px;font-weight:600;color:var(--texto);background:none}
+.ent .x{border:0;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;padding:0 3px}
+.ent .l2{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11.3px;color:var(--texto-2);flex-wrap:wrap}
+.ent input[type=date],.campos input[type=date],.campos input[type=number]{border:1px solid var(--linha);border-radius:7px;padding:4px 6px;font:inherit;font-size:11.5px;color:var(--texto);background:#fff}
+.ent .uteis{margin-left:auto;color:var(--texto);font-size:11.5px}.ent .uteis b{font-size:15px;font-weight:600;margin-right:3px}
+.ent label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.campos input{width:100%;box-sizing:border-box}
+.campos label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:10.8px;color:var(--texto-3);text-transform:lowercase}
+.crono{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--linha);position:relative;margin:4px 0 4px}
+.crono span{display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:600;color:#fff;overflow:hidden;white-space:nowrap;border-right:2px solid #fff;box-sizing:border-box}
+.crono .hoje{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--rose-ink);border:0;padding:0}
+.crono-d{display:flex;justify-content:space-between;font-size:10.3px;color:var(--texto-3)}
+.grande{display:flex;align-items:baseline;gap:8px;margin:12px 0 4px;font-size:12px;color:var(--texto-2)}
+.grande b{font-size:24px;font-weight:600;color:var(--texto)}
+.prev{font-size:11.8px;color:var(--texto-2);margin:4px 0 0}
+.campo-l{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--texto-2);margin:8px 0 0}
+.campo-l input[type=text]{flex:1;border:1px solid var(--linha);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px}
+.pessoa{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:12px}
+.pessoa .av{width:26px;height:26px;border-radius:50%;background:var(--rose);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+.pessoa small{display:block;color:var(--texto-3);font-size:10.8px}
+.pessoa b.t{margin-left:auto;font-weight:600}
+.pessoa .on{width:7px;height:7px;border-radius:50%;background:var(--acento);flex:none}
+/* resumo ao abrir */
+body.resumo{padding:14px}
+body.resumo .folha{padding:18px 20px}
+body.resumo h3{text-transform:none}
+.r-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 16px}
+.r-nums small{display:block;font-size:10.8px;color:var(--texto-3);text-transform:lowercase}
+.r-nums b{display:block;font-size:19px;font-weight:600;color:var(--texto);margin:2px 0 1px}
+.r-nums em{font-style:normal;font-size:10.8px;color:var(--texto-3)}
+.leg.linha{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+.leg.linha b{margin-left:4px}
 </style>
 </head>
 <body>
-<div class="folha">
+<div class="folha" id="folha">
 <div class="cab-etapa"><span class="eyebrow-etapa">planê.mob · horas</span><h3>as <em>horas</em></h3>
 <p>Conta sozinho o tempo em que você está mexendo no SketchUp e pausa quando você para. Separa por etapa e soma o M00 com os M01, M02… do mesmo projeto.</p></div>
 <div class="sel" id="agora"></div>
-<div id="proj"></div>
+<div class="abas" id="abas"><button data-aba="projeto">projeto</button><button data-aba="dia">dia a dia</button><button data-aba="prazos">prazos</button></div>
+<div id="conteudo"></div>
+<div id="config">
 <div class="grupo" id="g-todos"><h4>todos os projetos</h4><div class="lista" id="todos"></div></div>
-<div class="grupo"><h4>pausa</h4>
+<div class="grupo"><h4>ajustes</h4>
 <div class="pilulas" id="ocioso"></div>
-<p class="nota">Parou de mexer por mais tempo que isso (café, ligação, reunião), o tempo parado não conta. As horas ficam guardadas neste computador, não dentro do arquivo.</p></div>
+<p class="nota">Parou de mexer por mais tempo que isso (almoço, café, ligação, reunião), o tempo parado não conta e aparece como parada no dia a dia. As horas ficam guardadas neste computador, não dentro do arquivo.</p>
+<div class="campo-l"><span>quem trabalha</span><input type="text" id="pessoa" maxlength="40" placeholder="seu nome"></div>
+<label class="campo-l"><input type="checkbox" id="resumo-ao-abrir"> mostrar o resumo do projeto ao abrir um arquivo</label>
+</div>
+</div>
 </div>
 <script>
 (function () {
   var naSketchUp = !!(window.sketchup && window.sketchup.pronto);
   var ETAPAS = [['modelagem', 'modelagem', '#3e4b57'], ['marcenaria', 'marcenaria', '#c9a59c'], ['detalhamento', 'detalhamento', '#9fb0bf']];
-  var st = null, escolhido = null;
+  var COR_ETAPA = {}; ETAPAS.forEach(function (e) { COR_ETAPA[e[0]] = e[2]; });
+  // tons para os projetos na linha do tempo: só a paleta azul e rosa
+  var CORES = ['#3e4b57', '#c9a59c', '#9fb0bf', '#a88a80', '#6f7f8c', '#e0c7bf', '#56697a', '#b9918a'];
+  var ENTREGAS_PADRAO = [['EP', 'Estudo preliminar'], ['AP', 'Anteprojeto'], ['PE', 'Projeto executivo'], ['DET', 'Detalhamento']];
+  var SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var st = null, escolhido = null, aba = 'projeto', escopo = 'dia', diaSel = null, abertos = {}, rascunho = null;
 
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function fmt(s) {
     s = Math.round(s || 0);
     if (s < 60) return s ? '< 1 min' : '0 min';
@@ -69,8 +153,14 @@ button.lin.ativo{background:var(--acento-claro);border-radius:8px}
     var h = Math.floor(m / 60), r = m % 60;
     return h + ' h' + (r ? ' ' + (r < 10 ? '0' : '') + r : '');
   }
+  function pct(v, t) { return t ? Math.round(100 * v / t) : 0; }
   function data(d) { var p = d.split('-'); return p[2] + '/' + p[1]; }
   function dataLonga(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function hm(ts) { var x = new Date(ts * 1000); return (x.getHours() < 10 ? '0' : '') + x.getHours() + ':' + (x.getMinutes() < 10 ? '0' : '') + x.getMinutes(); }
+  function chave(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
+  function dt(d) { return new Date(d + 'T12:00:00'); }
+  function mais(d, n) { var x = dt(d); x.setDate(x.getDate() + n); return chave(x); }
+  function corridos(a, b) { return Math.round((dt(b) - dt(a)) / 86400000); }
   function soma(o) { var t = 0; ETAPAS.forEach(function (e) { t += (o && o[e[0]]) || 0; }); return t; }
   function somar(a, b) { ETAPAS.forEach(function (e) { a[e[0]] = (a[e[0]] || 0) + ((b && b[e[0]]) || 0); }); return a; }
   function enviar(acao, dados) { if (naSketchUp) window.sketchup[acao](JSON.stringify(dados || {})); }
@@ -78,86 +168,408 @@ button.lin.ativo{background:var(--acento-claro);border-radius:8px}
     if (!total) return '<div class="barra ' + (classe || '') + '"></div>';
     return '<div class="barra ' + (classe || '') + '">' + ETAPAS.map(function (e) { var v = (o && o[e[0]]) || 0; return v ? '<span style="width:' + (100 * v / total) + '%;background:' + e[2] + '"></span>' : ''; }).join('') + '</div>';
   }
+  function somarMapa(a, b) { Object.keys(b || {}).forEach(function (k) { a[k] = (a[k] || 0) + b[k]; }); return a; }
+  function ordenado(m) { return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (x, y) { return y[1] - x[1]; }); }
 
-  // projetos = pastas: junta os arquivos de cada uma
+  // ------------------------------------------------------------ dias úteis (seg a sex, sem feriados nacionais)
+  function pascoa(a) {
+    var b = a % 19, c = Math.floor(a / 100), d = a % 100, e = Math.floor(c / 4), f = c % 4, g = Math.floor((c + 8) / 25), h = Math.floor((c - g + 1) / 3);
+    var i = (19 * b + c - e - h + 15) % 30, k = Math.floor(d / 4), l = d % 4, m = (32 + 2 * f + 2 * k - i - l) % 7, n = Math.floor((b + 11 * i + 22 * m) / 451);
+    var mes = Math.floor((i + m - 7 * n + 114) / 31), dia = ((i + m - 7 * n + 114) % 31) + 1;
+    return chave(new Date(a, mes - 1, dia, 12));
+  }
+  var feriadosCache = {};
+  function feriados(ano) {
+    if (feriadosCache[ano]) return feriadosCache[ano];
+    var p = pascoa(ano), f = {};
+    ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'].forEach(function (x) { f[ano + '-' + x] = 1; });
+    [-48, -47, -2, 60].forEach(function (n) { f[mais(p, n)] = 1; }); // carnaval, sexta santa, corpus christi
+    return (feriadosCache[ano] = f);
+  }
+  function util(d) { var w = dt(d).getDay(); return w > 0 && w < 6 && !feriados(+d.slice(0, 4))[d]; }
+  // dias úteis depois de a até b (inclui b)
+  function uteis(a, b) { if (!a || !b || b <= a) return 0; var n = 0, x = a; while (x < b) { x = mais(x, 1); if (util(x)) n++; } return n; }
+
+  // ------------------------------------------------------------ projetos (pastas) e trechos
   function projetos() {
     var ps = {};
     Object.keys(st.arquivos || {}).forEach(function (k) {
-      var a = st.arquivos[k], chave = a.pasta || '';
-      var p = ps[chave] || (ps[chave] = { chave: chave, nome: a.projeto || 'sem projeto', arquivos: [], etapas: {}, dias: {}, ultimo: '' });
+      var a = st.arquivos[k], ch = a.pasta || '';
+      var p = ps[ch] || (ps[ch] = { chave: ch, nome: a.projeto || 'sem projeto', arquivos: [], etapas: {}, dias: {}, cenas: {}, ambientes: {}, ultimo: '', ultimoTs: 0 });
       var tot = {};
       Object.keys(a.dias || {}).forEach(function (d) { somar(tot, a.dias[d]); somar(p.dias[d] || (p.dias[d] = {}), a.dias[d]); });
       somar(p.etapas, tot);
+      somarMapa(p.cenas, a.cenas); somarMapa(p.ambientes, a.ambientes);
       p.arquivos.push({ chave: k, nome: a.nome, etapas: tot, total: soma(tot), ultimo: a.ultimo || '' });
       if ((a.ultimo || '') > p.ultimo) p.ultimo = a.ultimo || '';
     });
-    return Object.keys(ps).map(function (k) { var p = ps[k]; p.total = soma(p.etapas); p.arquivos.sort(function (x, y) { return x.nome < y.nome ? -1 : 1; }); return p; })
-      .sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; });
+    var lista = Object.keys(ps).map(function (k) { var p = ps[k]; p.total = soma(p.etapas); p.arquivos.sort(function (x, y) { return x.nome < y.nome ? -1 : 1; }); return p; });
+    lista.forEach(function (p) { p.diasTrab = Object.keys(p.dias).filter(function (d) { return soma(p.dias[d]) >= 30; }).length; });
+    Object.keys(st.trechos || {}).forEach(function (d) { (st.trechos[d] || []).forEach(function (x) { var p = ps[pastaDe(x[2])]; if (p && x[1] > p.ultimoTs) p.ultimoTs = x[1]; }); });
+    lista.sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : a.ultimo > b.ultimo ? -1 : b.ultimoTs - a.ultimoTs; });
+    var cor = {}; lista.forEach(function (p, i) { p.cor = CORES[i % CORES.length]; cor[p.chave] = p.cor; });
+    lista.cor = cor;
+    return lista;
+  }
+  function pastaDe(arq) { var a = (st.arquivos || {})[arq]; return a ? (a.pasta || '') : ''; }
+  function nomeProjeto(arq) { var a = (st.arquivos || {})[arq]; return a ? (a.projeto || 'sem projeto') : 'arquivo sem salvar'; }
+  function nomeArquivo(arq) { var a = (st.arquivos || {})[arq]; return a ? a.nome : 'arquivo sem salvar'; }
+
+  // dias do escopo escolhido (dia, semana de seg a dom, mês)
+  function diasDoEscopo() {
+    if (escopo === 'dia') return [diaSel];
+    if (escopo === 'semana') { var w = (dt(diaSel).getDay() + 6) % 7, ini = mais(diaSel, -w), l = []; for (var i = 0; i < 7; i++) l.push(mais(ini, i)); return l; }
+    var x = diaSel.slice(0, 8) + '01', ls = []; while (x.slice(0, 7) === diaSel.slice(0, 7)) { ls.push(x); x = mais(x, 1); }
+    return ls;
+  }
+  function nomeEscopo() {
+    if (escopo === 'dia') return (diaSel === st.hoje ? 'hoje, ' : SEMANA[dt(diaSel).getDay()] + ', ') + data(diaSel);
+    var l = diasDoEscopo();
+    if (escopo === 'semana') return data(l[0]) + ' a ' + data(l[6]);
+    return MESES[+diaSel.slice(5, 7) - 1] + ' ' + diaSel.slice(0, 4);
+  }
+  function andar(n) {
+    if (escopo === 'dia') diaSel = mais(diaSel, n);
+    else if (escopo === 'semana') diaSel = mais(diaSel, 7 * n);
+    else { var x = dt(diaSel.slice(0, 8) + '15'); x.setMonth(x.getMonth() + n); diaSel = chave(x); }
+    if (diaSel > st.hoje) diaSel = st.hoje;
   }
 
+  function resumoDias(dias, lista) {
+    var r = { total: 0, trechos: [], paradas: [], parado: 0, ini: 0, fim: 0, projetos: {}, etapas: {}, cenas: {}, ambientes: {}, arvore: {}, diasCom: 0 };
+    dias.forEach(function (d) {
+      var ts = (st.trechos || {})[d] || [], ps = (st.paradas || {})[d] || [];
+      if (ts.length) r.diasCom++;
+      ts.forEach(function (x) {
+        var s = Math.max(0, x[1] - x[0]), pasta = pastaDe(x[2]);
+        r.total += s; r.trechos.push(x);
+        if (!r.ini || x[0] < r.ini) r.ini = x[0];
+        if (x[1] > r.fim) r.fim = x[1];
+        var pj = r.projetos[pasta] || (r.projetos[pasta] = { chave: pasta, nome: nomeProjeto(x[2]), total: 0, cor: lista.cor[pasta] || CORES[0] });
+        pj.total += s;
+        r.etapas[x[3]] = (r.etapas[x[3]] || 0) + s;
+        if (x[4]) r.cenas[x[4]] = (r.cenas[x[4]] || 0) + s;
+        var amb = x[5] || 'geral';
+        r.ambientes[amb] = (r.ambientes[amb] || 0) + s;
+        var a = (r.arvore[pasta] || (r.arvore[pasta] = {}));
+        var ch = x[3] + '\u0001' + (x[4] || '');
+        a[ch] = (a[ch] || 0) + s;
+      });
+      ps.forEach(function (p) { r.paradas.push(p); r.parado += p[1] - p[0]; });
+    });
+    r.trechos.sort(function (a, b) { return a[0] - b[0]; });
+    r.paradas.sort(function (a, b) { return a[0] - b[0]; });
+    r.listaProjetos = Object.keys(r.projetos).map(function (k) { return r.projetos[k]; }).sort(function (a, b) { return b.total - a.total; });
+    return r;
+  }
+
+  // ------------------------------------------------------------ linha do tempo (svg)
+  function linhaDoTempo(dias, r, larg) {
+    var W = larg || 400, rot = 46, x0 = rot, w = W - rot - 4;
+    var h0 = 8, h1 = 18;
+    dias.forEach(function (d) {
+      ((st.trechos || {})[d] || []).concat((st.paradas || {})[d] || []).forEach(function (x) {
+        var a = new Date(x[0] * 1000), b = new Date(x[1] * 1000);
+        h0 = Math.min(h0, a.getHours()); h1 = Math.max(h1, b.getHours() + (b.getMinutes() ? 1 : 0));
+      });
+    });
+    var linhas = [];
+    if (dias.length === 1) linhas = [['projeto', dias[0], 'p'], ['etapa', dias[0], 'e']];
+    else linhas = dias.map(function (d) { return [SEMANA[dt(d).getDay()] + ' ' + d.slice(8), d, 'p']; });
+    var alt = dias.length === 1 ? 16 : 11, gap = dias.length === 1 ? 7 : 4, topo = 2;
+    var H = topo + linhas.length * (alt + gap) + 12;
+    var s = '<svg class="tempo" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="height:' + H + 'px"><defs><pattern id="hach" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><rect width="2" height="4" fill="#ddcfc8"/></pattern></defs>';
+    var X = function (ts, d) { var b = dt(d); b.setHours(0, 0, 0, 0); var hr = (ts * 1000 - b.getTime()) / 3600000; return x0 + w * (hr - h0) / (h1 - h0); };
+    linhas.forEach(function (l, i) {
+      var y = topo + i * (alt + gap);
+      s += '<text x="0" y="' + (y + alt - 3) + '">' + esc(l[0]) + '</text><rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="' + alt + '" rx="3" fill="#f6f2ef"/>';
+      ((st.paradas || {})[l[1]] || []).forEach(function (p) { var a = X(p[0], l[1]), b = X(p[1], l[1]); s += '<rect x="' + a.toFixed(1) + '" y="' + y + '" width="' + Math.max(.8, b - a).toFixed(1) + '" height="' + alt + '" fill="url(#hach)"/>'; });
+      ((st.trechos || {})[l[1]] || []).forEach(function (x) {
+        var a = X(x[0], l[1]), b = X(x[1], l[1]);
+        var c = l[2] === 'e' ? (COR_ETAPA[x[3]] || '#9fb0bf') : ((projetosCor[pastaDe(x[2])]) || CORES[0]);
+        s += '<rect x="' + a.toFixed(1) + '" y="' + y + '" width="' + Math.max(.8, b - a).toFixed(1) + '" height="' + alt + '" fill="' + c + '"/>';
+      });
+    });
+    var yE = topo + linhas.length * (alt + gap) + 8, passo = (h1 - h0) > 12 ? 4 : 2;
+    for (var hh = h0; hh <= h1; hh++) if ((hh - h0) % passo === 0) s += '<text x="' + (x0 + w * (hh - h0) / (h1 - h0)).toFixed(1) + '" y="' + yE + '" text-anchor="' + (hh === h1 ? 'end' : hh === h0 ? 'start' : 'middle') + '">' + (hh < 10 ? '0' : '') + hh + 'h</text>';
+    return s + '</svg>';
+  }
+  var projetosCor = {};
+
+  // ------------------------------------------------------------ prazos
+  function prazosDe(p) {
+    var o = (st.projetos || {})[p.chave];
+    return o && o.entregas ? o : null;
+  }
+  function entregasValidas(pz) { return (pz && pz.entregas || []).filter(function (e) { return e.tem !== false && e.data; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; }); }
+  function proxima(pz) { return entregasValidas(pz).filter(function (e) { return e.data >= st.hoje; })[0]; }
+  function chipsEntregas(pz) {
+    var l = entregasValidas(pz), prox = proxima(pz);
+    if (!l.length) return '';
+    return '<div class="chips">' + l.map(function (e) {
+      if (e.data < st.hoje) return '<span class="chip passou">' + esc(e.sigla) + ' ' + data(e.data) + '</span>';
+      return '<span class="chip' + (e === prox ? ' prox' : '') + '">' + esc(e.sigla) + ' ' + corridos(st.hoje, e.data) + 'd</span>';
+    }).join('') + '</div>';
+  }
+  function textoProxima(pz) {
+    var e = proxima(pz);
+    if (!e) return '';
+    var n = corridos(st.hoje, e.data), u = uteis(st.hoje, e.data);
+    return '<p class="entrega">Próxima entrega: <b>' + esc(e.nome || e.sigla) + '</b> · ' + dataLonga(e.data) + ' · ' + (n === 0 ? 'é hoje' : 'faltam ' + n + ' dia' + (n > 1 ? 's' : '') + ' (' + u + ' útei' + (u === 1 ? 'l' : 's') + ')') + '</p>';
+  }
+  function quando(p) {
+    if (p.ultimoTs) { var d = chave(new Date(p.ultimoTs * 1000)); return (d === st.hoje ? 'hoje' : d === mais(st.hoje, -1) ? 'ontem' : data(d)) + ' às ' + hm(p.ultimoTs); }
+    return p.ultimo ? (p.ultimo === st.hoje ? 'hoje' : data(p.ultimo)) : '—';
+  }
+
+  // ------------------------------------------------------------ telas
   function desenhar() {
-    var lista = projetos();
+    if (st.modo === 'resumo') return desenharResumo();
+    var lista = projetos(); projetosCor = lista.cor;
     var ag = document.getElementById('agora');
     if (!st.atual) ag.innerHTML = '<b>Arquivo sem salvar</b><small>As horas já estão contando; quando você salvar, elas vão para o projeto da pasta.</small>';
-    else ag.innerHTML = '<span class="pulso"></span><b>' + esc(st.nome_projeto) + '</b> · contando agora' + (st.etapa ? ': ' + esc(st.etapa) : '') + '<small>' + esc(((st.arquivos[st.atual] || {}).nome) || 'este arquivo') + ' · pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada</small>';
+    else ag.innerHTML = '<span class="pulso"></span><b>' + esc(st.nome_projeto) + '</b> · contando agora' + (st.etapa ? ': ' + esc(st.etapa) : '') + '<small>' + esc(((st.arquivos[st.atual] || {}).nome) || 'este arquivo') + (st.cena ? ' · cena ' + esc(st.cena) : '') + ' · pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada</small>';
     if (escolhido == null || !lista.some(function (p) { return p.chave === escolhido; })) escolhido = st.projeto_atual && lista.some(function (p) { return p.chave === st.projeto_atual; }) ? st.projeto_atual : (lista[0] ? lista[0].chave : null);
+    if (!diaSel) diaSel = st.hoje;
+    [].forEach.call(document.querySelectorAll('#abas button'), function (b) { b.classList.toggle('ativo', b.dataset.aba === aba); });
     var p = lista.filter(function (x) { return x.chave === escolhido; })[0];
-    document.getElementById('proj').innerHTML = p ? projetoHtml(p) : '<div class="grupo"><h4>este projeto</h4><p class="vazio">Ainda não tem horas contadas. Elas aparecem aqui assim que você começar a mexer num arquivo salvo.</p></div>';
-    document.getElementById('g-todos').hidden = lista.length < 2;
+    var c = document.getElementById('conteudo');
+    if (aba === 'dia') c.innerHTML = diaHtml(lista);
+    else if (aba === 'prazos') c.innerHTML = p ? prazosHtml(p) : vazio();
+    else c.innerHTML = p ? projetoHtml(p) : vazio();
+    document.getElementById('g-todos').hidden = lista.length < 2 || aba === 'dia';
     document.getElementById('todos').innerHTML = lista.map(function (x) {
       return '<button class="lin' + (x.chave === escolhido ? ' ativo' : '') + '" data-proj="' + esc(x.chave) + '"><span><b>' + esc(x.nome) + '</b></span><b>' + fmt(x.total) + '</b><small>' + x.arquivos.length + ' arquivo(s) · último dia ' + (x.ultimo ? data(x.ultimo) : '—') + '</small></button>';
     }).join('');
-    document.getElementById('ocioso').innerHTML = [3, 5, 10, 15].map(function (m) { return '<button class="pilula pequena' + (Math.round(st.ocioso / 60) === m ? ' ativo' : '') + '" data-ocioso="' + m + '">' + m + ' min</button>'; }).join('');
+    document.getElementById('ocioso').innerHTML = [3, 5, 10, 15].map(function (m) { return '<button class="pilula pequena' + (Math.round(st.ocioso / 60) === m ? ' ativo' : '') + '" data-ocioso="' + m + '">pausa ' + m + ' min</button>'; }).join('');
+    var pe = document.getElementById('pessoa'); if (document.activeElement !== pe) pe.value = st.pessoa || '';
+    document.getElementById('resumo-ao-abrir').checked = st.resumo_ao_abrir !== false;
+  }
+  function vazio() { return '<div class="grupo"><h4>este projeto</h4><p class="vazio">Ainda não tem horas contadas. Elas aparecem aqui assim que você começar a mexer num arquivo salvo.</p></div>'; }
+
+  function topLista(id, mapa, total, rotulo) {
+    var l = ordenado(mapa);
+    if (!l.length) return '';
+    var todos = abertos[id], mostra = todos ? l : l.slice(0, 4);
+    return '<div class="grupo"><h4>' + rotulo + '</h4><div class="leg">' + mostra.map(function (x) {
+      return '<div><span>' + esc(x[0]) + '</span><b>' + fmt(x[1]) + '</b><em>' + pct(x[1], total) + '%</em></div>';
+    }).join('') + '</div>' + (l.length > 4 ? '<p class="nota"><button class="link" data-abrir="' + id + '">' + (todos ? 'mostrar menos' : 'ver todos (' + l.length + ')') + '</button></p>' : '') + '</div>';
   }
 
   function projetoHtml(p) {
     var hoje = (p.dias[st.hoje] && soma(p.dias[st.hoje])) || 0;
-    var sete = 0, lim = new Date(st.hoje + 'T12:00:00'); lim.setDate(lim.getDate() - 6);
-    var limS = lim.toISOString().slice(0, 10);
-    Object.keys(p.dias).forEach(function (d) { if (d >= limS) sete += soma(p.dias[d]); });
     var dias = Object.keys(p.dias).sort().reverse();
     var maxDia = Math.max.apply(null, dias.map(function (d) { return soma(p.dias[d]); }).concat([1]));
+    var pz = prazosDe(p);
     var h = '<div class="grupo"><h4>' + (p.chave === st.projeto_atual ? 'este projeto' : 'projeto') + ' · ' + esc(p.nome) + '</h4>';
-    h += '<div class="nums"><div class="num"><small>total</small><b>' + fmt(p.total) + '</b></div><div class="num"><small>hoje</small><b>' + fmt(hoje) + '</b></div><div class="num"><small>últimos 7 dias</small><b>' + fmt(sete) + '</b></div></div>';
-    h += barra(p.etapas, p.total);
-    h += '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(v) + '</b><em>' + (p.total ? Math.round(100 * v / p.total) : 0) + '%</em></div>'; }).join('') + '</div></div>';
+    h += '<div class="nums"><div class="num"><small>tempo total</small><b>' + fmt(p.total) + '</b><em>hoje ' + fmt(hoje) + '</em></div><div class="num"><small>dias trabalhados</small><b>' + p.diasTrab + '</b><em>última vez ' + quando(p) + '</em></div><div class="num"><small>média diária</small><b>' + fmt(p.diasTrab ? p.total / p.diasTrab : 0) + '</b><em>só dias trabalhados</em></div></div>';
+    h += textoProxima(pz) + chipsEntregas(pz);
+    if (pz && +pz.horas_previstas > 0) { var pv = +pz.horas_previstas * 3600; h += '<p class="prev">Previsto ' + fmt(pv) + ' · contado ' + fmt(p.total) + ' (' + pct(p.total, pv) + '%)</p>' + '<div class="barra"><span style="width:' + Math.min(100, pct(p.total, pv)) + '%;background:' + (p.total > pv ? '#a88a80' : '#3e4b57') + '"></span></div>'; }
+    h += '<p class="nota" style="margin:0 0 4px">tempo por etapa</p>' + barra(p.etapas, p.total);
+    h += '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(v) + '</b><em>' + pct(v, p.total) + '%</em></div>'; }).join('') + '</div></div>';
+    h += '<div class="grupo"><h4>histórico diário</h4>' + dias.slice(0, 14).map(function (d) {
+      var o = p.dias[d], t = soma(o);
+      return '<div class="dia"><span>' + SEMANA[dt(d).getDay()] + ' ' + data(d) + '</span><div style="width:' + Math.max(4, 100 * t / maxDia) + '%">' + barra(o, t) + '</div><b>' + fmt(t) + '</b></div>';
+    }).join('') + (dias.length > 14 ? '<p class="nota">e mais ' + (dias.length - 14) + ' dia(s) no relatório completo</p>' : '') + '</div>';
+    h += topLista('cenas', p.cenas, p.total, 'tempo por cena');
+    h += topLista('ambientes', p.ambientes, p.total, 'tempo por ambiente ou móvel');
     h += '<div class="grupo"><h4>por arquivo</h4><div class="lista">' + p.arquivos.map(function (a) {
       return '<div class="lin"><span>' + esc(a.nome) + '</span><b>' + fmt(a.total) + '</b>' + barra(a.etapas, a.total, 'mini') + '</div>';
     }).join('') + '</div></div>';
-    h += '<div class="grupo"><h4>por dia</h4>' + dias.slice(0, 14).map(function (d) {
-      var o = p.dias[d], t = soma(o);
-      return '<div class="dia"><span>' + data(d) + '</span><div style="width:' + Math.max(4, 100 * t / maxDia) + '%">' + barra(o, t) + '</div><b>' + fmt(t) + '</b></div>';
-    }).join('') + (dias.length > 14 ? '<p class="nota">e mais ' + (dias.length - 14) + ' dia(s) no relatório completo</p>' : '') + '</div>';
+    h += '<div class="grupo"><h4>quem está no projeto</h4>' + pessoaHtml(p) + '</div>';
     h += '<div class="acoes"><button class="botao primario" id="relatorio">relatório completo</button></div>';
-    h += '<div class="acoes" style="margin-top:8px"><button class="botao" id="plane">mandar para a planê</button></div>';
+    h += '<div class="acoes tres" style="margin-top:8px"><button class="botao" id="pdf">PDF</button><button class="botao" id="planilha">planilha</button><button class="botao" id="plane">mandar para a planê</button></div>';
     h += '<p class="nota">Na planê você escolhe o projeto e as horas entram como trabalho feito, dia a dia. Mandar de novo só atualiza, não duplica. <button class="link" id="apagar">apagar as horas deste projeto</button></p>';
     return h;
+  }
+  function pessoaHtml(p) {
+    var nome = st.pessoa || 'você', agora = p.chave === st.projeto_atual;
+    return '<div class="pessoa"><span class="av">' + esc(nome.charAt(0).toUpperCase()) + '</span><span><b>' + esc(nome) + '</b><small>' + (agora ? 'trabalhando agora' : 'última vez ' + quando(p)) + '</small></span><b class="t">' + fmt(p.total) + '</b>' + (agora ? '<span class="on"></span>' : '') + '</div>';
+  }
+
+  function diaHtml(lista) {
+    var dias = diasDoEscopo(), r = resumoDias(dias, lista);
+    var h = '<div class="nav"><div class="pilulas">' + [['dia', 'diário'], ['semana', 'semanal'], ['mes', 'mensal']].map(function (e) { return '<button class="pilula pequena' + (escopo === e[0] ? ' ativo' : '') + '" data-escopo="' + e[0] + '">' + e[1] + '</button>'; }).join('') + '</div>';
+    h += '<button class="seta" data-andar="-1" aria-label="anterior">‹</button><span class="qual">' + nomeEscopo() + '</span><button class="seta" data-andar="1" aria-label="próximo"' + (dias[dias.length - 1] >= st.hoje ? ' disabled' : '') + '>›</button></div>';
+    var limite = mais(st.hoje, -34);
+    if (dias[dias.length - 1] < limite) return h + '<p class="vazio">O dia a dia guarda as últimas semanas. Para dias mais antigos, o total por dia está no relatório completo do projeto.</p>';
+    var rotulo = escopo === 'dia' ? 'do dia' : escopo === 'semana' ? 'da semana' : 'do mês';
+    h += '<div class="nums n2"><div class="num"><small>total ' + rotulo + '</small><b>' + fmt(r.total) + '</b><em>' + (escopo === 'dia' ? r.trechos.length + ' trecho(s) no SketchUp' : r.diasCom + ' dia(s) com trabalho') + '</em></div>';
+    h += '<div class="num"><small>' + (escopo === 'dia' ? 'janela do dia' : 'média por dia') + '</small><b>' + (escopo === 'dia' ? (r.ini ? hm(r.ini) + ' – ' + hm(r.fim) : '—') : fmt(r.diasCom ? r.total / r.diasCom : 0)) + '</b><em>' + (escopo === 'dia' ? 'primeiro e último sinal' : 'só dias trabalhados') + '</em></div>';
+    h += '<div class="num"><small>ocioso descontado</small><b>' + fmt(r.parado) + '</b><em>' + (r.paradas.length ? r.paradas.length + ' parada' + (r.paradas.length > 1 ? 's' : '') + ', não conta' : 'nenhuma parada') + '</em></div>';
+    h += '<div class="num"><small>projetos</small><b>' + r.listaProjetos.length + '</b><em>' + esc(r.listaProjetos.map(function (x) { return x.nome; }).join(' · ') || '—') + '</em></div></div>';
+    if (!r.trechos.length && !r.paradas.length) return h + '<p class="vazio">Nenhum trabalho contado ' + (escopo === 'dia' ? 'neste dia' : escopo === 'semana' ? 'nesta semana' : 'neste mês') + '.</p>';
+    h += '<div class="grupo"><h4>linha do tempo</h4>' + linhaDoTempo(dias, r) + '<div class="leg">' + r.listaProjetos.map(function (x) { return '<div><i style="background:' + x.cor + '"></i><span>' + esc(x.nome) + '</span><b>' + fmt(x.total) + '</b><em>' + pct(x.total, r.total) + '%</em></div>'; }).join('') +
+      (r.parado ? '<div class="parado"><i></i><span>parado (não conta)</span><b>' + fmt(r.parado) + '</b><em></em></div>' : '') + '</div>';
+    if (escopo === 'dia') h += '<div class="leg linha" style="margin-top:8px">' + ETAPAS.filter(function (e) { return r.etapas[e[0]]; }).map(function (e) { return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(r.etapas[e[0]]) + '</b></div>'; }).join('') + '</div>';
+    h += '</div>';
+    if (escopo !== 'dia') h += '<div class="grupo"><h4>por etapa</h4>' + barra(r.etapas, r.total) + '<div class="leg">' + ETAPAS.map(function (e) { var v = r.etapas[e[0]] || 0; return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(v) + '</b><em>' + pct(v, r.total) + '%</em></div>'; }).join('') + '</div></div>';
+    h += topLista('d-cenas', r.cenas, r.total, 'por cena');
+    h += topLista('d-amb', r.ambientes, r.total, 'por ambiente ou móvel');
+    if (escopo === 'dia') h += trechosHtml(r, lista);
+    h += '<div class="acoes tres"><button class="botao primario" id="rel-dia">ver relatório</button><button class="botao" id="pdf-dia">PDF</button><button class="botao" id="planilha-dia">planilha</button></div>';
+    return h;
+  }
+
+  // trechos e paradas do dia, na ordem
+  function trechosHtml(r, lista) {
+    var itens = r.trechos.map(function (x) { return { t: x[0], x: x }; }).concat(r.paradas.map(function (p) { return { t: p[0], p: p }; })).sort(function (a, b) { return a.t - b.t; });
+    var todos = abertos.trechos, mostra = todos ? itens : itens.slice(0, 14);
+    return '<div class="grupo"><h4>trechos do dia</h4><div class="trechos">' + mostra.map(function (it) {
+      if (it.p) return '<div class="tr parada"><span class="h">' + hm(it.p[0]) + '<small>' + hm(it.p[1]) + '</small></span><i></i><span class="o"><b>parada</b><small>não conta</small></span><span class="d">' + fmt(it.p[1] - it.p[0]) + '</span></div>';
+      var x = it.x, cor = lista.cor[pastaDe(x[2])] || CORES[0];
+      return '<div class="tr"><span class="h">' + hm(x[0]) + '<small>' + hm(x[1]) + '</small></span><i style="background:' + cor + '"></i><span class="o"><b>' + esc(x[3]) + (x[4] ? ' · ' + esc(x[4]) : '') + '</b><small>' + esc(st.pessoa || 'você') + ' · ' + esc(nomeProjeto(x[2])) + ' · ' + esc(nomeArquivo(x[2])) + (x[5] ? ' · ' + esc(x[5]) : '') + '</small></span><span class="d">' + fmt(x[1] - x[0]) + '</span></div>';
+    }).join('') + '</div>' + (itens.length > 14 ? '<p class="nota"><button class="link" data-abrir="trechos">' + (todos ? 'mostrar menos' : 'ver todos (' + itens.length + ')') + '</button></p>' : '') + '</div>';
+  }
+
+  function prazosHtml(p) {
+    var pz = rascunho && rascunho.chave === p.chave ? rascunho.dados : null;
+    if (!pz) {
+      var salvo = prazosDe(p);
+      pz = salvo ? JSON.parse(JSON.stringify(salvo)) : { inicio: Object.keys(p.dias).sort()[0] || st.hoje, horas_previstas: '', entregas: ENTREGAS_PADRAO.map(function (e) { return { sigla: e[0], nome: e[1], data: '', tem: true, revisao: false }; }) };
+      rascunho = { chave: p.chave, dados: pz, mudou: false };
+    }
+    var h = '<div class="grupo"><h4>prazos · ' + esc(p.nome) + '</h4>';
+    h += '<p class="nota" style="margin:0 0 12px">Marque as etapas que este projeto tem e a data de cada entrega. Os dias úteis contam de segunda a sexta, sem os feriados nacionais.</p>';
+    h += '<div class="campos"><label>início do projeto<input type="date" data-pz="inicio" value="' + esc(pz.inicio || '') + '"></label><label>horas previstas<input type="number" min="0" step="1" data-pz="horas_previstas" value="' + esc(pz.horas_previstas || '') + '" placeholder="opcional"></label></div>';
+    var ant = pz.inicio;
+    h += '<div class="etapas">' + pz.entregas.map(function (e, i) {
+      var u = e.tem !== false && e.data && ant ? uteis(ant, e.data) : 0, de = ant;
+      if (e.tem !== false && e.data) ant = e.data;
+      return '<div class="ent' + (e.tem === false ? ' fora' : '') + '"><div class="l1"><input class="sig" data-ent="' + i + '" data-campo="sigla" value="' + esc(e.sigla) + '" maxlength="4"><input class="nome" data-ent="' + i + '" data-campo="nome" value="' + esc(e.nome) + '"><button class="x" data-tirar="' + i + '" aria-label="tirar etapa">×</button></div>' +
+        '<div class="l2"><label><input type="checkbox" data-ent="' + i + '" data-campo="tem"' + (e.tem !== false ? ' checked' : '') + '> tem esta etapa</label><input type="date" data-ent="' + i + '" data-campo="data" value="' + esc(e.data || '') + '">' +
+        '<label><input type="checkbox" data-ent="' + i + '" data-campo="revisao"' + (e.revisao ? ' checked' : '') + '> prevê revisão</label>' +
+        (u ? '<span class="uteis"><b>' + u + '</b>dias úteis<br><small style="color:var(--texto-3)">de ' + data(de) + ' a ' + data(e.data) + '</small></span>' : '') + '</div></div>';
+    }).join('') + '</div><p class="nota"><button class="link" id="mais-etapa">+ etapa</button></p>';
+    var vs = pz.entregas.filter(function (e) { return e.tem !== false && e.data; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+    if (pz.inicio && vs.length) {
+      var fim = vs[vs.length - 1].data, tot = Math.max(1, corridos(pz.inicio, fim)), x = pz.inicio;
+      h += '<div class="grupo" style="margin-top:14px"><h4>cronograma</h4><p class="nota" style="margin:0 0 6px">' + tot + ' dias corridos · ' + uteis(pz.inicio, fim) + ' dias úteis</p><div class="crono">' + vs.map(function (e, i) {
+        var w = 100 * Math.max(0, corridos(x, e.data)) / tot; x = e.data;
+        return '<span style="width:' + w + '%;background:' + CORES[i % CORES.length] + '">' + esc(e.sigla) + '</span>';
+      }).join('') + (st.hoje >= pz.inicio && st.hoje <= fim ? '<span class="hoje" style="left:' + (100 * corridos(pz.inicio, st.hoje) / tot) + '%"></span>' : '') + '</div>';
+      h += '<div class="crono-d"><span>' + data(pz.inicio) + '</span><span>' + data(fim) + '</span></div>';
+      var falta = st.hoje < fim ? uteis(st.hoje, fim) : 0;
+      h += '<div class="grande"><b>' + falta + '</b> dias úteis até o fim do projeto · última entrega em ' + dataLonga(fim) + '</div>';
+      if (+pz.horas_previstas > 0) { var pv = pz.horas_previstas * 3600; h += '<p class="prev">Contado até agora ' + fmt(p.total) + ' de ' + fmt(pv) + ' previstas (' + pct(p.total, pv) + '%)</p>'; }
+      h += '</div>';
+    }
+    h += '</div><div class="acoes"><button class="botao primario" id="salvar-prazos"' + (rascunho.mudou ? '' : ' disabled') + '>' + (rascunho.mudou ? 'salvar prazos' : 'prazos salvos') + '</button></div>';
+    return h;
+  }
+
+  function desenharResumo() {
+    document.body.classList.add('resumo');
+    var lista = projetos(); projetosCor = lista.cor;
+    var p = lista.filter(function (x) { return x.chave === st.projeto_atual; })[0];
+    var f = document.getElementById('folha');
+    if (!p) { f.innerHTML = '<p class="vazio">Este projeto ainda não tem horas.</p>'; return; }
+    var hojeTodos = 0; lista.forEach(function (x) { hojeTodos += (x.dias[st.hoje] && soma(x.dias[st.hoje])) || 0; });
+    var pz = prazosDe(p);
+    var h = '<div class="cab-etapa"><span class="eyebrow-etapa">resumo do projeto</span><h3>' + esc(p.nome) + '</h3></div>';
+    h += '<div class="r-nums"><div><small>tempo dedicado</small><b>' + fmt(p.total) + '</b><em>desde o início</em></div><div><small>sua última vez aqui</small><b>' + (p.ultimoTs ? quando(p).split(' às ')[0] : quando(p)) + '</b><em>' + (p.ultimoTs ? 'às ' + hm(p.ultimoTs) : '') + '</em></div><div><small>hoje</small><b>' + fmt(hojeTodos) + '</b><em>todos os projetos</em></div></div>';
+    h += textoProxima(pz) + chipsEntregas(pz);
+    h += '<div class="grupo"><h4>por etapa</h4>' + barra(p.etapas, p.total) + '<div class="leg linha">' + ETAPAS.filter(function (e) { return p.etapas[e[0]]; }).map(function (e) { return '<div><i style="background:' + e[2] + '"></i>' + e[1] + '<b>' + fmt(p.etapas[e[0]]) + '</b></div>'; }).join('') + '</div></div>';
+    h += '<div class="grupo"><h4>quem está no projeto</h4>' + pessoaHtml(p) + '</div>';
+    h += '<div class="acoes"><button class="botao" id="r-completo">relatório completo</button><button class="botao primario" id="r-comecar">começar a trabalhar</button></div>';
+    h += '<p class="nota"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="r-desligar"> não mostrar mais ao abrir um arquivo</label></p>';
+    f.innerHTML = h;
   }
 
   function atual() { return projetos().filter(function (x) { return x.chave === escolhido; })[0]; }
 
-  // relatório: página que abre no navegador (dá para imprimir em PDF)
-  function relatorio(p) {
-    var dias = Object.keys(p.dias).sort();
-    var cor = {}; ETAPAS.forEach(function (e) { cor[e[0]] = e[2]; });
+  // ------------------------------------------------------------ relatórios (abrem no navegador; o PDF já abre pedindo para imprimir)
+  var CSS_REL = 'body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;color:#3e4b57;background:#f5f1ee;margin:0;padding:40px}main{max-width:820px;margin:0 auto;background:#fff;border-radius:18px;padding:36px 40px}' +
+    '.ey{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a88a80}h1{font-family:"The Seasons","Cormorant Garamond",Georgia,serif;font-weight:400;font-size:34px;margin:6px 0 2px}.sub{color:#8b939a;font-size:13px}' +
+    '.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0}.nums div{border:1px solid #ebe1dc;border-radius:12px;padding:12px 14px}.nums small{color:#8b939a;font-size:11px}.nums b{display:block;font-size:20px;margin-top:2px}.nums em{display:block;font-style:normal;color:#8b939a;font-size:10.5px;margin-top:2px}' +
+    'h2{font-size:12px;letter-spacing:.1em;text-transform:lowercase;color:#a88a80;margin:28px 0 10px}table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#8b939a;font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid #ddcfc8}td{padding:6px 8px;border-bottom:1px solid #ebe1dc}td.n,th.n{text-align:right;white-space:nowrap}tr.t td{font-weight:600;border-bottom:0}tr.sub td{color:#66717b;font-size:12px}tr.sub td:first-child{padding-left:22px}tr.par td{color:#8b939a}' +
+    '.b{display:flex;height:9px;border-radius:99px;overflow:hidden;background:#ebe1dc;min-width:80px}.b span{display:block}.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#66717b;margin-top:8px}.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}' +
+    '.duas{display:grid;grid-template-columns:1fr 1fr;gap:28px}svg text{font-family:inherit;font-size:9px;fill:#8b939a}svg{width:100%;display:block}' +
+    '.rod{margin-top:28px;font-size:11px;color:#8b939a}@media print{body{background:#fff;padding:0}main{padding:0;max-width:none}h2{break-after:avoid}tr{break-inside:avoid}}@page{margin:14mm}';
+  function pagina(titulo, corpo, pdf) {
+    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + CSS_REL + '</style></head><body><main>' + corpo +
+      '<div class="rod">Tempo contado pela planê.mob enquanto o arquivo estava em uso (pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada). Gerado em ' + dataLonga(st.hoje) + ' às ' + hm(st.agora || Date.now() / 1000) + '.</div></main>' +
+      (pdf ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script>' : '') + '</body></html>';
+  }
+  function tabelaMapa(mapa, total, rotulo) {
+    var l = ordenado(mapa);
+    if (!l.length) return '';
+    return '<table><tr><th>' + rotulo + '</th><th class="n">tempo</th><th class="n">%</th></tr>' + l.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="n">' + fmt(x[1]) + '</td><td class="n">' + pct(x[1], total) + '%</td></tr>'; }).join('') + '</table>';
+  }
+  function barraRel(o, t) { return '<div class="b">' + ETAPAS.map(function (e) { var v = o[e[0]] || 0; return v && t ? '<span style="width:' + (100 * v / t) + '%;background:' + e[2] + '"></span>' : ''; }).join('') + '</div>'; }
+
+  function relatorio(p, pdf) {
+    var dias = Object.keys(p.dias).sort().filter(function (d) { return soma(p.dias[d]) > 0; });
+    var pz = prazosDe(p);
     function f0(v) { return v >= 30 ? fmt(v) : '—'; }
-    function bar(o, t) { return '<div class="b">' + ETAPAS.map(function (e) { var v = o[e[0]] || 0; return v && t ? '<span style="width:' + (100 * v / t) + '%;background:' + e[2] + '"></span>' : ''; }).join('') + '</div>'; }
-    var css = 'body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;color:#3e4b57;background:#f5f1ee;margin:0;padding:40px}main{max-width:820px;margin:0 auto;background:#fff;border-radius:18px;padding:36px 40px}' +
-      '.ey{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a88a80}h1{font-family:"The Seasons","Cormorant Garamond",Georgia,serif;font-weight:400;font-size:34px;margin:6px 0 2px}.sub{color:#8b939a;font-size:13px}' +
-      '.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}.nums div{border:1px solid #ebe1dc;border-radius:12px;padding:12px 14px}.nums small{color:#8b939a;font-size:11px}.nums b{display:block;font-size:22px;margin-top:2px}' +
-      'h2{font-size:12px;letter-spacing:.1em;text-transform:lowercase;color:#a88a80;margin:28px 0 10px}table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#8b939a;font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid #ddcfc8}td{padding:7px 8px;border-bottom:1px solid #ebe1dc}td.n,th.n{text-align:right;white-space:nowrap}tr.t td{font-weight:600;border-bottom:0}' +
-      '.b{display:flex;height:9px;border-radius:99px;overflow:hidden;background:#ebe1dc;min-width:80px}.b span{display:block}.leg{display:flex;gap:16px;font-size:12px;color:#66717b;margin-top:8px}.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}' +
-      '.rod{margin-top:28px;font-size:11px;color:#8b939a}@media print{body{background:#fff;padding:0}main{padding:0}}';
-    var h = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horas · ' + esc(p.nome) + '</title><style>' + css + '</style></head><body><main>';
-    h += '<div class="ey">planê.mob · relatório de horas</div><h1>' + esc(p.nome) + '</h1><div class="sub">' + (dias.length ? dataLonga(dias[0]) + ' a ' + dataLonga(dias[dias.length - 1]) + ' · ' + dias.length + ' dia(s) de trabalho' : '') + '</div>';
-    h += '<div class="nums"><div><small>total</small><b>' + fmt(p.total) + '</b></div><div><small>média por dia trabalhado</small><b>' + fmt(dias.length ? p.total / dias.length : 0) + '</b></div><div><small>arquivos</small><b>' + p.arquivos.length + '</b></div></div>';
-    h += '<h2>por etapa</h2>' + bar(p.etapas, p.total) + '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<span><i style="background:' + e[2] + '"></i>' + e[1] + ' · ' + fmt(v) + ' (' + (p.total ? Math.round(100 * v / p.total) : 0) + '%)</span>'; }).join('') + '</div>';
+    var h = '<div class="ey">planê.mob · relatório de horas do projeto</div><h1>' + esc(p.nome) + '</h1><div class="sub">' + (dias.length ? 'desde o início · ' + dataLonga(dias[0]) + ' a ' + dataLonga(dias[dias.length - 1]) : '') + '</div>';
+    h += '<div class="nums"><div><small>tempo total</small><b>' + fmt(p.total) + '</b><em>trabalhado</em></div><div><small>dias trabalhados</small><b>' + p.diasTrab + '</b><em>' + (dias.length ? data(dias[0]) + ' a ' + data(dias[dias.length - 1]) : '') + '</em></div><div><small>média diária</small><b>' + fmt(p.diasTrab ? p.total / p.diasTrab : 0) + '</b><em>só dias trabalhados</em></div><div><small>profissionais</small><b>1</b><em>' + esc(st.pessoa || '') + '</em></div></div>';
+    var ents = entregasValidas(pz);
+    if (ents.length) {
+      var ant = pz.inicio;
+      h += '<h2>prazos</h2><table><tr><th>etapa</th><th>entrega</th><th class="n">dias úteis</th><th class="n">situação</th></tr>' + ents.map(function (e) {
+        var u = ant ? uteis(ant, e.data) : 0; ant = e.data;
+        var sit = e.data < st.hoje ? 'passou' : e.data === st.hoje ? 'hoje' : 'faltam ' + corridos(st.hoje, e.data) + ' dias';
+        return '<tr><td><b>' + esc(e.sigla) + '</b> ' + esc(e.nome) + '</td><td>' + dataLonga(e.data) + (e.revisao ? ' · prevê revisão' : '') + '</td><td class="n">' + (u || '—') + '</td><td class="n">' + sit + '</td></tr>';
+      }).join('') + '</table>';
+      if (+pz.horas_previstas > 0) h += '<p class="sub">Previsto ' + fmt(pz.horas_previstas * 3600) + ' · contado ' + fmt(p.total) + ' (' + pct(p.total, pz.horas_previstas * 3600) + '%)</p>';
+    }
+    h += '<h2>tempo por etapa</h2>' + barraRel(p.etapas, p.total) + '<div class="leg">' + ETAPAS.map(function (e) { var v = p.etapas[e[0]] || 0; return '<span><i style="background:' + e[2] + '"></i>' + e[1] + ' · ' + fmt(v) + ' (' + pct(v, p.total) + '%)</span>'; }).join('') + '</div>';
+    var tc = tabelaMapa(p.cenas, p.total, 'cena'), ta = tabelaMapa(p.ambientes, p.total, 'ambiente ou móvel');
+    if (tc || ta) h += '<div class="duas"><div><h2>tempo por cena</h2>' + (tc || '<p class="sub">—</p>') + '</div><div><h2>tempo por ambiente</h2>' + (ta || '<p class="sub">—</p>') + '</div></div>';
+    h += '<h2>tempo por profissional</h2><table><tr><th>profissional</th><th class="n">tempo</th><th class="n">%</th></tr><tr><td>' + esc(st.pessoa || 'você') + '</td><td class="n">' + fmt(p.total) + '</td><td class="n">100%</td></tr></table>';
     var cab = '<tr><th></th>' + ETAPAS.map(function (e) { return '<th class="n">' + e[1] + '</th>'; }).join('') + '<th class="n">total</th></tr>';
     h += '<h2>por arquivo</h2><table>' + cab + p.arquivos.map(function (a) { return '<tr><td>' + esc(a.nome) + '</td>' + ETAPAS.map(function (e) { return '<td class="n">' + f0(a.etapas[e[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + fmt(a.total) + '</b></td></tr>'; }).join('') +
       '<tr class="t"><td>total</td>' + ETAPAS.map(function (e) { return '<td class="n">' + fmt(p.etapas[e[0]]) + '</td>'; }).join('') + '<td class="n">' + fmt(p.total) + '</td></tr></table>';
-    h += '<h2>por dia</h2><table>' + cab.replace('<th></th>', '<th>dia</th>') + dias.map(function (d) { var o = p.dias[d]; return '<tr><td>' + dataLonga(d) + '</td>' + ETAPAS.map(function (e) { return '<td class="n">' + f0(o[e[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + fmt(soma(o)) + '</b></td></tr>'; }).join('') + '</table>';
-    h += '<div class="rod">Tempo contado pela planê.mob enquanto o arquivo estava em uso (pausa depois de ' + Math.round(st.ocioso / 60) + ' min parada). Gerado em ' + dataLonga(st.hoje) + '.</div></main></body></html>';
-    return h;
+    h += '<h2>histórico diário</h2><table>' + cab.replace('<th></th>', '<th>dia</th>') + dias.map(function (d) { var o = p.dias[d]; return '<tr><td>' + SEMANA[dt(d).getDay()] + ' ' + dataLonga(d) + '</td>' + ETAPAS.map(function (e) { return '<td class="n">' + f0(o[e[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + fmt(soma(o)) + '</b></td></tr>'; }).join('') + '</table>';
+    return pagina('Horas · ' + p.nome, h, pdf);
+  }
+
+  function relatorioDia(pdf) {
+    var lista = projetos(); projetosCor = lista.cor;
+    var dias = diasDoEscopo(), r = resumoDias(dias, lista);
+    var tit = escopo === 'dia' ? 'relatório diário de horas' : escopo === 'semana' ? 'relatório semanal de horas' : 'relatório mensal de horas';
+    var quando = escopo === 'dia' ? ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][dt(diaSel).getDay()] + ', ' + +diaSel.slice(8) + ' de ' + MESES[+diaSel.slice(5, 7) - 1] + ' de ' + diaSel.slice(0, 4) : nomeEscopo();
+    var h = '<div class="ey">planê.mob · ' + tit + '</div><h1>' + esc(st.pessoa || 'Horas') + '</h1><div class="sub">' + quando + '</div>';
+    h += '<div class="nums"><div><small>total ' + (escopo === 'dia' ? 'do dia' : '') + '</small><b>' + fmt(r.total) + '</b><em>no SketchUp</em></div>' +
+      (escopo === 'dia' ? '<div><small>primeiro e último sinal</small><b>' + (r.ini ? hm(r.ini) + ' – ' + hm(r.fim) : '—') + '</b><em>janela do dia</em></div>' : '<div><small>dias com trabalho</small><b>' + r.diasCom + '</b><em>média ' + fmt(r.diasCom ? r.total / r.diasCom : 0) + '</em></div>') +
+      '<div><small>ocioso descontado</small><b>' + fmt(r.parado) + '</b><em>' + r.paradas.length + ' parada(s) de ' + Math.round(st.ocioso / 60) + ' min ou mais</em></div><div><small>projetos</small><b>' + r.listaProjetos.length + '</b><em>' + esc(r.listaProjetos.map(function (x) { return x.nome; }).join(' · ')) + '</em></div></div>';
+    h += '<h2>linha do tempo</h2>' + linhaDoTempo(dias, r, 740) + '<div class="leg">' + r.listaProjetos.map(function (x) { return '<span><i style="background:' + x.cor + '"></i>' + esc(x.nome) + '</span>'; }).join('') + ETAPAS.map(function (e) { return escopo === 'dia' ? '<span><i style="background:' + e[2] + '"></i>' + e[1] + '</span>' : ''; }).join('') + '<span><i style="background:repeating-linear-gradient(45deg,#ddcfc8 0 2px,#fff 2px 4px)"></i>parado (não conta)</span></div>';
+    h += '<div class="duas"><div><h2>por projeto, etapa e cena</h2><table><tr><th>projeto · etapa</th><th>cena</th><th class="n">tempo</th><th class="n">%</th></tr>' + r.listaProjetos.map(function (x) {
+      var arv = ordenado(r.arvore[x.chave] || {});
+      return '<tr class="t"><td>' + esc(x.nome) + '</td><td></td><td class="n">' + fmt(x.total) + '</td><td class="n">' + pct(x.total, r.total) + '%</td></tr>' + arv.map(function (a) { var p2 = a[0].split('\u0001'); return '<tr class="sub"><td>' + esc(p2[0]) + '</td><td>' + esc(p2[1] || '—') + '</td><td class="n">' + fmt(a[1]) + '</td><td class="n">' + pct(a[1], r.total) + '%</td></tr>'; }).join('');
+    }).join('') + '<tr class="t"><td>total</td><td></td><td class="n">' + fmt(r.total) + '</td><td class="n">100%</td></tr></table></div><div><h2>por ambiente ou móvel</h2>' + (tabelaMapa(r.ambientes, r.total, 'ambiente') || '<p class="sub">—</p>') + '<p class="sub" style="font-size:11px">"geral": sem um grupo em edição nem móvel selecionado.</p></div></div>';
+    if (escopo === 'dia') {
+      var itens = r.trechos.map(function (x) { return { t: x[0], x: x }; }).concat(r.paradas.map(function (p) { return { t: p[0], p: p }; })).sort(function (a, b) { return a.t - b.t; });
+      h += '<h2>trechos do dia</h2><table><tr><th>início</th><th>fim</th><th class="n">tempo</th><th>projeto</th><th>etapa</th><th>cena</th><th>ambiente</th></tr>' + itens.map(function (it) {
+        if (it.p) return '<tr class="par"><td>' + hm(it.p[0]) + '</td><td>' + hm(it.p[1]) + '</td><td class="n">' + fmt(it.p[1] - it.p[0]) + '</td><td colspan="4">parada, não conta</td></tr>';
+        var x = it.x; return '<tr><td>' + hm(x[0]) + '</td><td>' + hm(x[1]) + '</td><td class="n">' + fmt(x[1] - x[0]) + '</td><td>' + esc(nomeProjeto(x[2])) + '</td><td>' + esc(x[3]) + '</td><td>' + esc(x[4] || '—') + '</td><td>' + esc(x[5] || 'geral') + '</td></tr>';
+      }).join('') + '</table>';
+    } else {
+      h += '<h2>por dia</h2><table><tr><th>dia</th><th class="n">tempo</th><th class="n">parado</th></tr>' + dias.map(function (d) { var rd = resumoDias([d], lista); return rd.total || rd.parado ? '<tr><td>' + SEMANA[dt(d).getDay()] + ' ' + dataLonga(d) + '</td><td class="n">' + fmt(rd.total) + '</td><td class="n">' + (rd.parado ? fmt(rd.parado) : '—') + '</td></tr>' : ''; }).join('') + '</table>';
+    }
+    return pagina('Horas · ' + nomeEscopo(), h, pdf);
+  }
+
+  // ------------------------------------------------------------ planilhas (CSV com ;)
+  function csv(linhas) { return linhas.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n'); }
+  function min(s) { return (Math.round((s || 0) / 6) / 10).toString().replace('.', ','); }
+  function planilhaProjeto(p) {
+    var l = [['data', 'projeto', 'arquivo', 'etapa', 'minutos']];
+    p.arquivos.forEach(function (a) { var dias = (st.arquivos[a.chave] || {}).dias || {}; Object.keys(dias).sort().forEach(function (d) { ETAPAS.forEach(function (e) { var v = dias[d][e[0]]; if (v >= 1) l.push([dataLonga(d), p.nome, a.nome, e[1], min(v)]); }); }); });
+    l.sort(function (a, b) { return a[0] === 'data' ? -1 : b[0] === 'data' ? 1 : (a[0].split('/').reverse().join('') < b[0].split('/').reverse().join('') ? -1 : 1); });
+    return csv(l);
+  }
+  function planilhaDia() {
+    var lista = projetos(), r = resumoDias(diasDoEscopo(), lista);
+    var l = [['data', 'início', 'fim', 'minutos', 'projeto', 'arquivo', 'etapa', 'cena', 'ambiente', 'profissional']];
+    var itens = r.trechos.map(function (x) { return { t: x[0], x: x }; }).concat(r.paradas.map(function (p) { return { t: p[0], p: p }; })).sort(function (a, b) { return a.t - b.t; });
+    itens.forEach(function (it) {
+      var d = dataLonga(chave(new Date(it.t * 1000)));
+      if (it.p) l.push([d, hm(it.p[0]), hm(it.p[1]), min(it.p[1] - it.p[0]), 'parada (não conta)', '', '', '', '', st.pessoa || '']);
+      else { var x = it.x; l.push([d, hm(x[0]), hm(x[1]), min(x[1] - x[0]), nomeProjeto(x[2]), nomeArquivo(x[2]), x[3], x[4] || '', x[5] || 'geral', st.pessoa || '']); }
+    });
+    return csv(l);
   }
 
   // para a planê: compacto e sem acento quebrado (base64 de UTF-8, seguro na URL)
@@ -168,22 +580,60 @@ button.lin.ativo{background:var(--acento-claro);border-radius:8px}
     return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  function rel(html, nome, pdf) { if (naSketchUp) enviar('relatorio', { projeto: nome, html: html, pdf: !!pdf }); else window.__relatorio = html; }
+  function plan(texto, nome) { if (naSketchUp) enviar('planilha', { nome: nome, csv: texto }); else window.__planilha = texto; }
+
+  // ------------------------------------------------------------ eventos
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('button');
     if (!t) return;
-    if (t.dataset.proj != null) { escolhido = t.dataset.proj; desenhar(); window.scrollTo(0, 0); return; }
+    if (t.id === 'r-completo') { enviar('completo'); return; }
+    if (t.id === 'r-comecar') { enviar('fechar'); return; }
+    if (t.dataset.aba) { aba = t.dataset.aba; desenhar(); return; }
+    if (t.dataset.proj != null) { if (rascunho && rascunho.mudou && rascunho.chave !== t.dataset.proj && !confirm('Sair sem salvar os prazos?')) return; escolhido = t.dataset.proj; rascunho = null; desenhar(); window.scrollTo(0, 0); return; }
     if (t.dataset.ocioso) { enviar('ocioso', { segundos: +t.dataset.ocioso * 60 }); if (!naSketchUp) { st.ocioso = +t.dataset.ocioso * 60; desenhar(); } return; }
+    if (t.dataset.escopo) { escopo = t.dataset.escopo; abertos.trechos = false; desenhar(); return; }
+    if (t.dataset.andar) { andar(+t.dataset.andar); abertos.trechos = false; desenhar(); return; }
+    if (t.dataset.abrir) { abertos[t.dataset.abrir] = !abertos[t.dataset.abrir]; desenhar(); return; }
+    if (t.dataset.tirar != null) { rascunho.dados.entregas.splice(+t.dataset.tirar, 1); rascunho.mudou = true; desenhar(); return; }
+    if (t.id === 'mais-etapa') { rascunho.dados.entregas.push({ sigla: '', nome: 'Nova etapa', data: '', tem: true }); rascunho.mudou = true; desenhar(); return; }
+    if (t.id === 'rel-dia' || t.id === 'pdf-dia') { rel(relatorioDia(t.id === 'pdf-dia'), (st.pessoa || 'dia') + ' ' + nomeEscopo().replace(/\//g, '-'), t.id === 'pdf-dia'); return; }
+    if (t.id === 'planilha-dia') { plan(planilhaDia(), 'trechos ' + nomeEscopo().replace(/\//g, '-')); return; }
     var p = atual();
     if (!p) return;
-    if (t.id === 'relatorio') { var h = relatorio(p); if (naSketchUp) enviar('relatorio', { projeto: p.nome, html: h }); else { window.__relatorio = h; } }
+    if (t.id === 'salvar-prazos') {
+      var dados = rascunho.dados;
+      if (naSketchUp) enviar('prazos', { pasta: p.chave, dados: dados }); else { st.projetos = st.projetos || {}; st.projetos[p.chave] = JSON.parse(JSON.stringify(dados)); }
+      rascunho = null; desenhar(); return;
+    }
+    if (t.id === 'relatorio' || t.id === 'pdf') rel(relatorio(p, t.id === 'pdf'), p.nome, t.id === 'pdf');
+    if (t.id === 'planilha') plan(planilhaProjeto(p), p.nome);
     if (t.id === 'plane') { var d = pacote(p); if (naSketchUp) enviar('plane', { dados: d }); else window.__plane = d; }
     if (t.id === 'apagar') enviar('apagar', { chave: p.chave, tipo: 'projeto', nome: p.nome });
   });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.id === 'pessoa') { enviar('pessoa', { nome: t.value }); if (!naSketchUp) { st.pessoa = t.value; desenhar(); } return; }
+    if (t.id === 'resumo-ao-abrir') { enviar('resumo', { ligado: t.checked }); return; }
+    if (t.id === 'r-desligar') { enviar('resumo', { ligado: !t.checked }); return; }
+    if (!rascunho) return;
+    if (t.dataset.pz) { rascunho.dados[t.dataset.pz] = t.value; rascunho.mudou = true; desenhar(); return; }
+    if (t.dataset.ent != null) {
+      var e = rascunho.dados.entregas[+t.dataset.ent];
+      e[t.dataset.campo] = t.type === 'checkbox' ? t.checked : (t.dataset.campo === 'sigla' ? t.value.toUpperCase() : t.value);
+      rascunho.mudou = true; desenhar();
+    }
+  });
 
   window.Horas = {
-    receber: function (s) { st = s; desenhar(); },
+    receber: function (s) { st = s; if (!document.activeElement || !/INPUT/.test(document.activeElement.tagName)) desenhar(); },
     relatorio: function () { return relatorio(atual()); },
-    pacote: function () { return pacote(atual()); }
+    relatorioDia: function () { return relatorioDia(); },
+    planilhaDia: function () { return planilhaDia(); },
+    planilhaProjeto: function () { return planilhaProjeto(atual()); },
+    pacote: function () { return pacote(atual()); },
+    ir: function (a, e, d) { aba = a || aba; escopo = e || escopo; if (d) diaSel = d; desenhar(); },
+    uteis: uteis
   };
 
   if (naSketchUp) {
@@ -191,19 +641,37 @@ button.lin.ativo{background:var(--acento-claro);border-radius:8px}
     setInterval(function () { if (!document.hidden) window.sketchup.estado(''); }, 30000);
   } else {
     // exemplo para conferir a janela fora do SketchUp
-    var hoje = new Date(), dd = function (n) { var x = new Date(hoje); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+    var hoje = new Date(), dd = function (n) { var x = new Date(hoje); x.setDate(x.getDate() - n); return chave(x); };
     var dias = function (lista) { var o = {}; lista.forEach(function (l) { o[dd(l[0])] = { modelagem: l[1] * 60, marcenaria: l[2] * 60, detalhamento: l[3] * 60 }; }); return o; };
-    var base = 'c:/projetos/apto 82 morumbi';
+    var base = 'c:/projetos/apto 82 morumbi', m00 = base + '/marcenaria/m00 - apto 82 morumbi.skp', m01 = base + '/marcenaria/m01 - cozinha.skp', lago = 'c:/projetos/casa lago/m00 - casa lago.skp';
+    var trechos = {}, paradas = {};
+    // um dia de trabalho: [hora, minuto, minutos, arquivo, etapa, cena, ambiente]
+    var roteiro = [[9, 30, 1, lago, 'modelagem', 'Planta', ''], [9, 31, 2, lago, 'modelagem', 'Vista geral', 'Sala'], [9, 34, 3, m00, 'modelagem', 'Planta', ''], [9, 37, 14, m00, 'marcenaria', 'Cozinha', 'Cozinha'],
+      [9, 52, 6, m00, 'marcenaria', 'Cozinha', 'Armário pia'], [10, 6, 18, m00, 'marcenaria', 'Quarto', 'Guarda-roupa casal'], [10, 25, 9, m00, 'modelagem', 'Vista geral', ''], [10, 41, 22, m01, 'detalhamento', '01 Vista frontal', ''],
+      [11, 5, 12, m01, 'detalhamento', '03 Corte A', ''], [11, 18, 7, m00, 'marcenaria', 'Cozinha', 'Torre quente'], [12, 40, 16, m00, 'marcenaria', 'Quarto', 'Cabeceira'], [13, 2, 9, m00, 'modelagem', 'Planta', ''],
+      [13, 20, 11, m01, 'detalhamento', '05 Planta de cotas', ''], [15, 58, 9, lago, 'modelagem', 'Vista geral', 'Sala']];
+    var tsDe = function (n, h, m) { var x = new Date(hoje); x.setDate(x.getDate() - n); x.setHours(h, m, 0, 0); return Math.round(x.getTime() / 1000); };
+    [0, 1, 2, 4].forEach(function (n, i) {
+      var d = dd(n), l = trechos[d] = [];
+      roteiro.forEach(function (r, j) { if ((j + i) % 5 === 4 && n) return; var a = tsDe(n, r[0] + (n === 2 ? 1 : 0), r[1]); l.push([a, a + r[2] * 60, r[3], r[4], r[5], r[6]]); });
+      paradas[d] = [[tsDe(n, 11, 25), tsDe(n, 12, 40)], [tsDe(n, 13, 31), tsDe(n, 13, 44)]];
+      if (n === 0) paradas[d].push([tsDe(0, 14, 0), tsDe(0, 15, 58)]);
+    });
     window.Horas.receber({
-      hoje: dd(0), ocioso: 300, etapa: 'marcenaria', atual: base + '/marcenaria/m00 - apto 82 morumbi.skp', projeto_atual: base, nome_projeto: 'Apto 82 Morumbi',
+      hoje: dd(0), agora: Math.round(Date.now() / 1000), ocioso: 300, etapa: 'marcenaria', cena: 'Cozinha', atual: m00, projeto_atual: base, nome_projeto: 'Apto 82 Morumbi', pessoa: 'Laís', resumo_ao_abrir: true,
+      trechos: trechos, paradas: paradas,
+      projetos: { [base]: { inicio: dd(6), horas_previstas: 40, entregas: [{ sigla: 'EP', nome: 'Estudo preliminar', data: dd(-12), tem: true }, { sigla: 'AP', nome: 'Anteprojeto', data: dd(-26), tem: true, revisao: true }, { sigla: 'PE', nome: 'Projeto executivo', data: dd(-61), tem: true }, { sigla: 'DET', nome: 'Detalhamento', data: dd(-68), tem: true }] } },
       arquivos: {
-        [base + '/marcenaria/m00 - apto 82 morumbi.skp']: { nome: 'M00 - Apto 82 Morumbi', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 48, 72, 0], [1, 95, 130, 0], [2, 140, 60, 0], [4, 180, 20, 0], [5, 75, 0, 0]]) },
-        [base + '/marcenaria/m01 - cozinha.skp']: { nome: 'M01 - Cozinha', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 5, 0, 64], [1, 0, 0, 38]]) },
+        [m00]: { nome: 'M00 - Apto 82 Morumbi', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 48, 72, 0], [1, 95, 130, 0], [2, 140, 60, 0], [4, 180, 20, 0], [5, 75, 0, 0]]),
+          cenas: { 'Cozinha': 9100, 'Quarto': 6800, 'Planta': 4200, 'Vista geral': 2500 }, ambientes: { 'Guarda-roupa casal': 5200, 'Armário pia': 3600, 'Torre quente': 2400, 'Cabeceira': 2100, 'Cozinha': 1500 } },
+        [m01]: { nome: 'M01 - Cozinha', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(0), dias: dias([[0, 5, 0, 64], [1, 0, 0, 38]]), cenas: { '01 Vista frontal': 3100, '03 Corte A': 1900, '05 Planta de cotas': 1300 } },
         [base + '/marcenaria/m02 - painel tv.skp']: { nome: 'M02 - Painel TV', projeto: 'Apto 82 Morumbi', pasta: base, ultimo: dd(1), dias: dias([[1, 3, 0, 41]]) },
-        'c:/projetos/casa lago/m00 - casa lago.skp': { nome: 'M00 - Casa Lago', projeto: 'Casa Lago', pasta: 'c:/projetos/casa lago', ultimo: dd(8), dias: dias([[8, 210, 95, 0], [9, 160, 40, 0]]) },
+        [lago]: { nome: 'M00 - Casa Lago', projeto: 'Casa Lago', pasta: 'c:/projetos/casa lago', ultimo: dd(0), dias: dias([[0, 12, 0, 0], [8, 210, 95, 0], [9, 160, 40, 0]]), cenas: { 'Vista geral': 900, 'Planta': 300 }, ambientes: { 'Sala': 1100 } },
         'c:/projetos/studio vila/m00.skp': { nome: 'M00', projeto: 'Studio Vila', pasta: 'c:/projetos/studio vila', ultimo: dd(15), dias: dias([[15, 90, 30, 0]]) }
       }
     });
+    if (/resumo/.test(location.hash)) { st.modo = 'resumo'; desenhar(); }
+    var m = /aba=(\w+)/.exec(location.hash); if (m) window.Horas.ir(m[1], (/escopo=(\w+)/.exec(location.hash) || [])[1]);
   }
 })();
 </script>
