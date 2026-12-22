@@ -1208,9 +1208,44 @@
         var pts = cantoArredondado(raioC, T, Tf, k === 1);
         fab.objeto({ nome: 'Canto arredondado R' + Math.round(raioC / 10) + ' cm', grupo: 'caixa', mat: matExt, x: k === 0 ? 0 : L - raioC, y: -Tf, z: z0 + T, dx: raioC, dy: raioC, dz: hLat,
           forma: { plano: 'xy', pts: pts }, obs: 'MDF curvado (flexível) ou maciço torneado, colado na lateral; a frente começa depois dele' });
+        if (estilo === 'ripada') ripasNaCurva(k === 1, z0 + T, hLat);
         if (calcoCanto > 0.5) fab.chapa({ nome: 'Calço da lateral (canto arredondado)', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: k === 0 ? T : L - T - calcoCanto, y: yL, z: z0 + T, dx: calcoCanto, dy: Math.min(Dc, profUtil) - yL - 5, dz: hLat - T, veio: 'z', fitas: [], obs: 'Afasta corrediças e dobradiças da curva do canto' });
       }
     });
+    // frente ripada com canto arredondado: as ripas seguem a curva (qualquer raio), sem o canto liso no meio.
+    // Verticais: ripas retas em leque, tangentes ao arco, com o mesmo passo da frente. Horizontais: ripas curvadas.
+    function ripasNaCurva(direita, zc, hc) {
+      if (ripa.modelo === 'canelado') { if (!cont.avisoCurvaCanelado) { cont.avisoCurvaCanelado = true; info('Canelado é usinado na chapa: no canto arredondado ele não acompanha a curva (fica liso). Para seguir a curva, use ripas sobre a chapa.'); } return; }
+      var r = raioC, e = ripa.modelo === 'sobre' ? ripa.espessura : Math.min(ripa.espessura, 20), w = ripa.largura;
+      var cx = direita ? L - r : r, cy = r - Tf, a0 = direita ? Math.PI * 1.5 : Math.PI, rm = r + e / 2;
+      var obsC = 'acompanha o canto arredondado R' + Math.round(r / 10) + ' cm' + (ripa.perfil !== 'reto' ? ' · perfil ' + RIPA_PERFIS[ripa.perfil] : '');
+      function poli(pts, z, dz, nome, obs) {
+        var bx = Math.min.apply(null, pts.map(function (q) { return q[0]; })), by = Math.min.apply(null, pts.map(function (q) { return q[1]; }));
+        var mx = Math.max.apply(null, pts.map(function (q) { return q[0]; })), my = Math.max.apply(null, pts.map(function (q) { return q[1]; }));
+        fab.objeto({ nome: nome, grupo: 'frente', mat: 'frente', x: bx, y: by, z: z, dx: mx - bx, dy: my - by, dz: dz,
+          forma: { plano: 'xy', pts: pts.map(function (q) { return [Math.round((q[0] - bx) * 10) / 10, Math.round((q[1] - by) * 10) / 10]; }) }, obs: obs });
+      }
+      var n = 0;
+      if (ripa.direcao === 'horizontal') {
+        var passoH = w + ripa.espaco, nH = Math.max(1, Math.floor((hc + ripa.espaco) / passoH)), z0H = zc + (hc - (nH * w + (nH - 1) * ripa.espaco)) / 2;
+        var seg = Math.max(8, Math.ceil(r / 10)), arco = [];
+        for (var q = 0; q <= seg; q++) { var aq = a0 + (Math.PI / 2) * q / seg; arco.push([Math.cos(aq), Math.sin(aq)]); }
+        var banda = arco.map(function (u) { return [cx + u[0] * (r + e), cy + u[1] * (r + e)]; }).concat(arco.slice().reverse().map(function (u) { return [cx + u[0] * r, cy + u[1] * r]; }));
+        for (var h = 0; h < nH; h++) { poli(banda, z0H + h * passoH, w, 'Ripa curvada', 'Ripa curvada (MDF flexível ou maciço vergado) · ' + obsC); n++; }
+      } else {
+        var passo = w + ripa.espaco, arcoL = rm * Math.PI / 2;
+        var nV = Math.max(1, Math.floor((arcoL + ripa.espaco) / passo)), s0 = (arcoL - (nV * w + (nV - 1) * ripa.espaco)) / 2;
+        for (var i = 0; i < nV; i++) {
+          var a = a0 + (s0 + i * passo + w / 2) / rm, ux = Math.cos(a), uy = Math.sin(a), tx = -uy, ty = ux;
+          var px = cx + ux * r, py = cy + uy * r;
+          poli([[px - tx * w / 2, py - ty * w / 2], [px + tx * w / 2, py + ty * w / 2], [px + tx * w / 2 + ux * e, py + ty * w / 2 + uy * e], [px - tx * w / 2 + ux * e, py - ty * w / 2 + uy * e]],
+            zc, hc, 'Ripa da curva', 'Ripa colada no canto, em leque · ' + obsC);
+          n++;
+        }
+      }
+      cont.ripas += n;
+      cont.ripasCurva = (cont.ripasCurva || 0) + n;
+    }
     if (raioC && embutida) info('Cantos arredondados com frentes embutidas: o canto fica na frente da caixa e as frentes começam depois dele.');
     if (hLat > usavelC) aviso('Laterais com ' + fmtCm(hLat) + ' passam do comprimento útil da chapa (' + fmtCm(usavelC) + ').');
     if (Dc > usavelL) aviso('Profundidade de ' + fmtCm(Dc) + ' passa da largura útil da chapa (' + fmtCm(usavelL) + ').');

@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.54.1
+- Frente ripada com canto arredondado: as ripas agora seguem a curva do canto, em qualquer raio, sem o pedaço liso no meio. Ripas verticais dão a volta em leque com o mesmo espaçamento da frente, e as horizontais saem curvadas (MDF flexível ou maciço vergado). As ripas da curva entram na contagem de ripas do relatório
+
 ## 1.54.0
 - Horas do projeto, dia a dia: o que você fez em cada trecho do dia (de que hora a que hora, em qual projeto, etapa, cena e móvel), a linha do tempo do dia, da semana e do mês, a janela do dia (primeiro e último sinal) e o tempo parado que não conta (almoço, reunião) separado. Tempo por cena e por ambiente ou móvel no projeto
 - Prazos do projeto: marque as etapas (EP, AP, PE, DET ou as suas) e a data de cada entrega; a planê.mob conta os dias úteis sem os feriados nacionais, mostra o cronograma, a próxima entrega e as horas previstas contra as contadas

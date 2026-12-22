@@ -1,10 +1,8 @@
 {
-  "versao": "1.54.0",
+  "versao": "1.54.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "ffbfdc2f8117d11cb5e2ba7e7a9a4d7322507966eae0e8bf3f0f8cba4c23086a",
+  "sha256": "801c4aee08b9f95f4a8b905c62d9ed5c7a599849aa39dce779a638476bafe2a7",
   "notas": [
-    "Horas do projeto, dia a dia: o que você fez em cada trecho do dia (de que hora a que hora, em qual projeto, etapa, cena e móvel), a linha do tempo do dia, da semana e do mês, a janela do dia (primeiro e último sinal) e o tempo parado que não conta (almoço, reunião) separado. Tempo por cena e por ambiente ou móvel no projeto",
-    "Prazos do projeto: marque as etapas (EP, AP, PE, DET ou as suas) e a data de cada entrega; a planê.mob conta os dias úteis sem os feriados nacionais, mostra o cronograma, a próxima entrega e as horas previstas contra as contadas",
-    "Resumo do projeto ao abrir um arquivo que já tem horas (tempo dedicado, sua última vez aqui, hoje, por etapa, próxima entrega), com opção de desligar. Relatórios do projeto e do dia em PDF e planilha (abre no Excel)"
+    "Frente ripada com canto arredondado: as ripas agora seguem a curva do canto, em qualquer raio, sem o pedaço liso no meio. Ripas verticais dão a volta em leque com o mesmo espaçamento da frente, e as horizontais saem curvadas (MDF flexível ou maciço vergado). As ripas da curva entram na contagem de ripas do relatório"
   ]
 }

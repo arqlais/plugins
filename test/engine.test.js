@@ -985,3 +985,33 @@ test('conferência: puxadores de frentes vizinhas que se encostam', () => {
   assert.strictEqual(E.conflitosPuxadores([{ nome: 'Perfil testeira 45°', grupo: 'ferragem', conj: 'C1', col: 0, x: 0, y: -18, z: 0, dx: 600, dy: 18, dz: 18 }, { nome: 'Perfil testeira 45°', grupo: 'ferragem', conj: 'C2', col: 1, x: 603, y: -18, z: 0, dx: 600, dy: 18, dz: 18 }]).length, 0, 'perfil contínuo é de propósito');
   cenarios().forEach(([nome, s]) => { const r = E.conferirPuxadores(E.calcular(s))[0]; assert.ok(r.ok, nome + ': ' + r.detalhe); });
 });
+
+test('frente ripada com canto arredondado: as ripas seguem a curva em qualquer raio', () => {
+  for (const raio of [20, 35, 50, 80, 150]) for (const direcao of ['vertical', 'horizontal']) {
+    const s = E.specPadrao('balcao'); s.cantos = { ativo: true, raio };
+    s.frentes.estilo = 'ripada'; s.frentes.ripa = Object.assign({}, s.frentes.ripa, { modelo: 'sobre', direcao, largura: 20, espaco: 10, espessura: 9 });
+    const m = E.calcular(s);
+    const canto = m.pecas.filter((p) => /^Canto arredondado/.test(p.nome));
+    const rs = m.pecas.filter((p) => /^Ripa (da curva|curvada)/.test(p.nome));
+    assert.ok(rs.length >= 2, `R${raio} ${direcao}: ripas na curva (${rs.length})`);
+    const r = canto[0].dx, Tf = -canto[0].y;
+    for (const p of rs) {
+      assert.strictEqual(p.forma.plano, 'xy');
+      const pts = p.forma.pts.map((q) => [p.x + q[0], p.y + q[1]]);
+      const dir = pts[0][0] > s.L / 2;
+      const cx = dir ? s.L - r : r, cy = r - Tf;
+      pts.forEach(([x, y]) => {
+        const d = Math.hypot(x - cx, y - cy);
+        assert.ok(d >= r - 0.6, `R${raio} ${direcao}: ripa não entra na curva (${d.toFixed(1)} < ${r})`);
+        assert.ok(d <= r + 9 + 10.6 + 0.6, `R${raio} ${direcao}: ripa encostada na curva`);
+        assert.ok(dir ? x >= cx - 0.6 : x <= cx + 0.6, 'fica no quarto de círculo do canto');
+        assert.ok(y <= cy + 0.6, 'fica no quarto de círculo do canto');
+      });
+    }
+    if (direcao === 'vertical') {
+      // ripas em leque sem se encostar: ângulos crescentes com passo ≥ largura
+      const esq = rs.filter((p) => p.x < s.L / 2).map((p) => { const c = p.forma.pts.reduce((a, q) => [a[0] + (p.x + q[0]) / 4, a[1] + (p.y + q[1]) / 4], [0, 0]); return Math.atan2(c[1] - (r - Tf), c[0] - r); }).sort((a, b) => a - b);
+      for (let i = 1; i < esq.length; i++) assert.ok((esq[i] - esq[i - 1]) * (r + 4.5) >= 29, `R${raio}: passo das ripas na curva`);
+    }
+  }
+});
