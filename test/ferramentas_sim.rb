@@ -111,6 +111,31 @@ class TesteFerramentasSim < Minitest::Test
     assert_equal 0, dentro, 'ripa atravessando a porta'
   end
 
+  def test_ripado_segue_a_curva_do_painel_em_arco
+    # painel de 120 x 200 cm com o canto de cima à direita em arco de raio 60 cm
+    pts = [pt(0, 0, 0), pt(120, 0, 0), pt(120, 0, 140)]
+    (1..16).each { |i| a = Math::PI / 2 * i / 16; pts << pt(60 + 60 * Math.cos(a), 0, 140 + 60 * Math.sin(a)) }
+    pts << pt(0, 0, 200)
+    f = m.entities.add_face(*pts)
+    sel(f)
+    ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2, 'recuo' => 2))
+    g = grupos(/Ripado/)[0]
+    curvas = g.definition.entities.grep(Sketchup::Group).select { |x| x.name == 'Ripa (na curva)' }
+    retas = g.definition.entities.grep(Sketchup::ComponentInstance).reject { |x| x.is_a?(Sketchup::Group) }
+    assert_operator curvas.size, :>=, 8, 'as ripas debaixo do arco são cortadas na curva'
+    # cada ripa da curva chega a 2 cm (recuo) do arco, em vez de parar no ponto mais baixo
+    curvas.each do |r|
+      b = r.bounds
+      xc = (b.min.x + b.max.x) / 2 / 1.cm
+      next if xc <= 61
+      topo_arco = 140 + Math.sqrt([60**2 - (xc - 60)**2, 0].max)
+      assert_in_delta topo_arco - 2, b.max.z / 1.cm, 3.5, "ripa em x=#{xc.round} acompanha o arco"
+    end
+    # as ripas da parte reta (à esquerda) continuam inteiras, sem degrau
+    ruins = retas.reject { |x| (x.bounds.max.z / 1.cm - 198).abs < 0.6 || x.bounds.max.x / 1.cm <= 62 }
+    assert_empty ruins.map { |x| [x.bounds.min.x / 1.cm, x.bounds.max.x / 1.cm, x.bounds.max.z / 1.cm].map(&:round) }
+  end
+
   def test_ripado_clicando_na_face_dentro_de_grupo
     g = m.entities.add_group
     f = g.entities.add_face(pt(0, 0, 0), pt(200, 0, 0), pt(200, 0, 250), pt(0, 0, 250))

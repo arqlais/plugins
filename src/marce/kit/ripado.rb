@@ -72,7 +72,21 @@ module ArqLais
                 painel(fg.entities, pl[:fora], pl[:furos], fr, fesp)
                 fg.material = fmat
               end
-              pl[:ripas].each do |x0, y0, w, h|
+              pl[:ripas].each do |rp|
+                if rp.is_a?(Hash)
+                  # ripa cortada na curva da face: um grupo próprio com o contorno de verdade
+                  comps << rp[:comp]
+                  rg = g.entities.add_group
+                  rg.name = 'Ripa (na curva)'
+                  f = rg.entities.add_face(rp[:pts].map { |q| G.para_3d(q, fr, fesp) })
+                  if f
+                    f.reverse! if f.normal.dot(fr[:n]) > 0
+                    f.pushpull(-prof)
+                  end
+                  rg.material = mat
+                  next
+                end
+                x0, y0, w, h = rp
                 c = vertical ? h : w
                 comps << c
                 chave = format('%s %.2f', vertical ? 'v' : 'h', B.to_cm(c))
@@ -118,6 +132,11 @@ module ArqLais
             a1 = a0 + larg
             iv = [a0 + eps, (a0 + a1) / 2.0, a1 - eps].map { |c| trechos(lab, c) }.reduce { |x, y| cruzar(x, y) }
             iv.each do |b0, b1|
+              curva = na_curva(lab, a0, a1, eps, (b0 + b1) / 2.0, recuo, larg)
+              if curva
+                ripas << { pts: curva[:pts].map { |a, b| xy.call(a, b) }, comp: curva[:comp] }
+                next
+              end
               b0 += recuo
               b1 -= recuo
               next if b1 - b0 < larg * 0.5
@@ -126,6 +145,36 @@ module ArqLais
             end
           end
           ripas
+        end
+
+        # Onde a borda da face é curva (arco, canto arredondado, rampa), a ponta da ripa segue o contorno em
+        # vez de parar na altura mais baixa: amostra a borda ao longo da largura da ripa e devolve o contorno
+        # [a, b] da ripa, com o recuo medido na perpendicular da borda. Borda reta: nil (fica o retângulo).
+        AMOSTRAS = 9
+        def na_curva(lab, a0, a1, eps, meio, recuo, larg)
+          as = Array.new(AMOSTRAS) { |i| a0 + eps + (a1 - a0 - 2 * eps) * i / (AMOSTRAS - 1).to_f }
+          iv = as.map { |c| trechos(lab, c).find { |x, y| x <= meio && y >= meio } }
+          return nil if iv.any?(&:nil?)
+          lo = iv.map(&:first)
+          hi = iv.map(&:last)
+          tol = [larg * 0.01, 0.02].max
+          return nil if lo.max - lo.min < tol && hi.max - hi.min < tol
+          # degrau (canto de porta, janela): não é curva, a ripa fica reta e para antes dele
+          salto = [larg * 2, (a1 - a0)].max
+          return nil if [lo, hi].any? { |vs| vs.each_cons(2).any? { |x, y| (y - x).abs > salto } }
+          inclina = lambda do |vs, i|
+            j0 = [i - 1, 0].max
+            j1 = [i + 1, vs.size - 1].min
+            (vs[j1] - vs[j0]) / (as[j1] - as[j0])
+          end
+          lo = lo.each_with_index.map { |v, i| v + recuo * Math.sqrt(1 + inclina.call(lo, i)**2) }
+          hi = hi.each_with_index.map { |v, i| v - recuo * Math.sqrt(1 + inclina.call(hi, i)**2) }
+          return nil if lo.zip(hi).any? { |x, y| y - x < larg * 0.5 }
+          # as pontas da ripa vão até a0 e a1 (as amostras começam e terminam um pouquinho para dentro)
+          as[0] = a0
+          as[-1] = a1
+          pts = as.zip(lo) + as.zip(hi).reverse
+          { pts: pts, comp: hi.max - lo.min }
         end
 
         # trechos de b onde a reta a = c está dentro da face

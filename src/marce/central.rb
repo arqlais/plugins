@@ -45,7 +45,18 @@ module ArqLais
         @dlg = UI::HtmlDialog.new(dialog_title: 'planê.mob · central', preferences_key: 'ArqLais_Marce_Central', scrollable: true, resizable: true,
                                   width: 440, height: 820, min_width: 380, min_height: 480, style: UI::HtmlDialog::STYLE_UTILITY)
         @dlg.set_file(File.join(PASTA_UI, 'central.html'))
-        @dlg.add_action_callback('pronto') { |_c, _j| @dlg.execute_script("centralVersao(#{Util.json(VERSAO)})") }
+        @dlg.add_action_callback('pronto') do |_c, _j|
+          @dlg.execute_script("centralVersao(#{Util.json(VERSAO)})")
+          # a central agora é a porta de entrada: procura versão nova aqui também (no máximo uma vez por dia)
+          tid = UI.start_timer(1, false) do
+            UI.stop_timer(tid)
+            begin
+              Atualizar.checagem_automatica
+            rescue StandardError
+              nil
+            end
+          end
+        end
         @dlg.add_action_callback('acao') { |_c, j| executar((Util.ler_json(j) || {})['id'].to_s) }
         @dlg.show
       end

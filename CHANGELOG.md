@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.55.0
+- O botão da planê.mob agora abre a central com todas as funções (marcenaria, detalhamento, ambiente, decoração, horas…), em vez de ir direto para a marcenaria. Com um móvel selecionado, continua abrindo direto para editar; a marcenaria também fica em Extensões › planê.mob › Marcenaria
+- Ripado na parede, forro ou painel com borda curva (arco, canto arredondado, rampa): as ripas sobem até a curva, cada uma cortada no formato da borda, com o recuo acompanhando o arco, em vez de parar em degraus
+
 ## 1.54.1
 - Frente ripada com canto arredondado: as ripas agora seguem a curva do canto, em qualquer raio, sem o pedaço liso no meio. Ripas verticais dão a volta em leque com o mesmo espaçamento da frente, e as horizontais saem curvadas (MDF flexível ou maciço vergado). As ripas da curva entram na contagem de ripas do relatório
 

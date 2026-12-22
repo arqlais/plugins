@@ -36,8 +36,18 @@ module ArqLais
     @limpou_temp = true
 
     # ------------------------------------------------------------ comandos
-    # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar;
-    # sem seleção, a janela mostra os móveis do arquivo (editar ou gerar relatório) e o "móvel novo"
+    # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar; sem seleção,
+    # abre a central com TODAS as funções (marcenaria, detalhamento, ambiente, decoração, horas…)
+    def self.cmd_principal
+      if Util.movel_selecionado(Sketchup.active_model)
+        cmd_novo
+      else
+        Central.abrir
+      end
+    end
+
+    # Marcenaria: com um móvel selecionado, abre para editar; sem seleção, a janela mostra os móveis do
+    # arquivo (editar ou gerar relatório) e o "móvel novo"
     def self.cmd_novo
       model = Sketchup.active_model
       grupo = Util.movel_selecionado(model)
@@ -122,7 +132,8 @@ module ArqLais
 
     unless file_loaded?(__FILE__) || @menus_criados
       @menus_criados = true
-      c_novo = comando('planê.mob', 'Abre a planê.mob: o móvel selecionado para editar, os móveis do arquivo, um móvel novo e as ferramentas', 'novo') { cmd_novo }
+      c_novo = comando('planê.mob', 'Abre a planê.mob com todas as funções (com um móvel selecionado, abre direto para editar)', 'novo') { cmd_principal }
+      c_marcenaria = comando('Marcenaria (móvel novo ou dos móveis do arquivo)', 'Abre a janela da marcenaria: o móvel selecionado para editar, os móveis do arquivo e um móvel novo', nil) { cmd_novo }
       c_editar = comando('Editar móvel', 'Abre o móvel selecionado para editar', 'editar') { cmd_editar }
       c_abrir = comando('Abrir/fechar portas e gavetas', 'Clique numa porta, gaveta ou aramado para abrir/fechar', 'abrir') { cmd_abrir_fechar }
       c_rel = comando('Relatório executivo', 'Gera o relatório executivo do móvel selecionado', 'relatorio') { cmd_relatorio }
@@ -147,6 +158,7 @@ module ArqLais
       menu = UI.menu('Extensions').add_submenu('planê.mob')
       menu.add_item(c_central)
       menu.add_item(c_novo)
+      menu.add_item(c_marcenaria)
       menu.add_separator
       m_marc = menu.add_submenu('Marcenaria')
       m_marc.add_item(c_editar)
