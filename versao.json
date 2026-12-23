@@ -1,8 +1,9 @@
 {
-  "versao": "1.56.1",
+  "versao": "1.56.2",
   "rbz": "dist/marce.rbz",
-  "sha256": "2d481a5a1f87ad8c0980de03cac881750796e11306c8a4a4b33bd947ed2e6a7d",
+  "sha256": "5861863e835ea246a6203312d0e5cbf933ee6ab34718cd61b7d1f4762da307b4",
   "notas": [
-    "Ripado em ilha com canto arredondado: as faces da curva agora se ligam às retas mesmo com faces viradas ao contrário ou com a curva num grupo próprio dentro da ilha. As ripas dão a volta inteira, sem a curva ficar vazia, e sempre para fora"
+    "A central procura versão nova toda vez que abre (antes só uma vez por dia, e a atualização podia não chegar)",
+    "Ripado na curva: a curva se liga à parte reta também quando as arestas têm alturas diferentes (parte reta até o piso e curva parando no rodapé, por exemplo)"
   ]
 }

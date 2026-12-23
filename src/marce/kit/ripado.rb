@@ -187,12 +187,9 @@ module ArqLais
           end
           # arestas verticais pela posição no modelo (não pela entidade): pega faces viradas ao contrário,
           # faces de grupos diferentes e o mesmo objeto do SketchUp visto por caminhos diferentes
-          chave = lambda do |p1, p2|
-            a = [p1.x, p1.y, p1.z].map { |v| v.round(2) }
-            b = [p2.x, p2.y, p2.z].map { |v| v.round(2) }
-            [a, b].sort
-          end
-          por_aresta = Hash.new { |h, k| h[k] = [] }
+          # (liga pela linha vertical em planta e pela altura em comum: as arestas não precisam ser do mesmo
+          # tamanho, como quando a parte reta desce até o piso e a curva para no rodapé)
+          verts = [] # [i, x, y, z0, z1, ponto]
           segs.each_with_index do |sg, i|
             next unless sg
             sg[:face].edges.each do |e|
@@ -200,17 +197,33 @@ module ArqLais
               p2 = e.end.position.transform(sg[:tr])
               d = p1.vector_to(p2)
               next if d.length < 1e-6 || d.normalize.z.abs < 0.99
-              k = chave.call(p1, p2)
-              por_aresta[k] << [i, p1] unless por_aresta[k].any? { |x, _| x == i }
+              verts << [i, p1.x, p1.y, [p1.z, p2.z].min, [p1.z, p2.z].max, p1]
             end
           end
+          tol_xy = 0.02 # ~0,5 mm
+          celulas = Hash.new { |h, k| h[k] = [] }
+          verts.each_with_index { |v, k| celulas[[(v[1] / 0.1).floor, (v[2] / 0.1).floor]] << k }
           viz = Hash.new { |h, k| h[k] = [] }
-          por_aresta.each_value do |lista|
-            next unless lista.size == 2
-            (i, pt), (j, _) = lista
-            next if segs[i][:fr][:n].dot(segs[j][:fr][:n]).abs < DOBRA_MAX
-            viz[i] << [j, pt]
-            viz[j] << [i, pt]
+          verts.each_with_index do |v, k|
+            cx = (v[1] / 0.1).floor
+            cy = (v[2] / 0.1).floor
+            (-1..1).each do |dx|
+              (-1..1).each do |dy|
+                celulas[[cx + dx, cy + dy]].each do |k2|
+                  next unless k2 > k
+                  w = verts[k2]
+                  next if w[0] == v[0]
+                  next if (w[1] - v[1]).abs > tol_xy || (w[2] - v[2]).abs > tol_xy
+                  next if [v[4], w[4]].min - [v[3], w[3]].max < 0.1 # precisa de altura em comum
+                  i = v[0]
+                  j = w[0]
+                  next if segs[i][:fr][:n].dot(segs[j][:fr][:n]).abs < DOBRA_MAX
+                  next if viz[i].any? { |x, _| x == j }
+                  viz[i] << [j, v[5]]
+                  viz[j] << [i, v[5]]
+                end
+              end
+            end
           end
           # mesma orientação em cada pedaço ligado: vale a da maioria das faces (as ripas vão para fora)
           comp = {}

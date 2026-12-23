@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.56.2",
+    "notas": [
+      "A central procura versão nova toda vez que abre (antes só uma vez por dia, e a atualização podia não chegar)",
+      "Ripado na curva: a curva se liga à parte reta também quando as arestas têm alturas diferentes (parte reta até o piso e curva parando no rodapé, por exemplo)"
+    ]
+  },
+  {
     "versao": "1.56.1",
     "notas": [
       "Ripado em ilha com canto arredondado: as faces da curva agora se ligam às retas mesmo com faces viradas ao contrário ou com a curva num grupo próprio dentro da ilha. As ripas dão a volta inteira, sem a curva ficar vazia, e sempre para fora"

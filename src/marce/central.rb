@@ -47,11 +47,14 @@ module ArqLais
         @dlg.set_file(File.join(PASTA_UI, 'central.html'))
         @dlg.add_action_callback('pronto') do |_c, _j|
           @dlg.execute_script("centralVersao(#{Util.json(VERSAO)})")
-          # a central agora é a porta de entrada: procura versão nova aqui também (no máximo uma vez por dia)
+          # a central é a porta de entrada: procura versão nova aqui
           tid = UI.start_timer(1, false) do
             UI.stop_timer(tid)
             begin
-              Atualizar.checagem_automatica
+              # toda vez que a central abre (sem o limite de uma vez por dia): é por aqui que a versão nova chega
+              Atualizar.verificar do |info, _erro|
+                Aviso.disponivel(info) if info && info['nova']
+              end
             rescue StandardError
               nil
             end

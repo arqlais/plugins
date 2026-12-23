@@ -309,6 +309,25 @@ class TesteFerramentasSim < Minitest::Test
     assert_operator ps.max - ps.min, :<, 0.7, "espaço igual (#{ps.min.round(2)}..#{ps.max.round(2)})"
   end
 
+  def test_ripado_liga_a_curva_que_comeca_mais_alto_que_a_parte_reta
+    # parte reta do piso ao topo; os segmentos da curva começam 10 cm acima (rodapé recuado embaixo)
+    m.entities.add_face(pt(0, 0, 0), pt(100, 0, 0), pt(100, 0, 90), pt(0, 0, 90))
+    ang = (1..6).map { |i| i * 15 * Math::PI / 180 }
+    x, y = 100.0, 0.0
+    ang.each do |a|
+      nx = x + 5 * Math.cos(a)
+      ny = y + 5 * Math.sin(a)
+      m.entities.add_face(pt(x, y, 10), pt(nx, ny, 10), pt(nx, ny, 90), pt(x, y, 90))
+      x, y = nx, ny
+    end
+    sel(m.entities.grep(Sketchup::Face))
+    r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    assert_match(/superfície/, r['msg'])
+    assert_equal 1, grupos(/Ripado/).size
+    rs = ripas_de_pe(grupos(/Ripado/)[0])
+    assert_operator rs.count { |q| q.bounds.center.x / 1.cm > 101 }, :>=, 3, 'tem ripa na curva'
+  end
+
   def test_ripado_em_paredes_em_l_continua_face_por_face
     a = m.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
     b = m.entities.add_face(pt(300, 0, 0), pt(300, 200, 0), pt(300, 200, 260), pt(300, 0, 260))
