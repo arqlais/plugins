@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.56.4
+- Rodapé: não vai mais parar longe da parede. Ele só é puxado para a face de dentro quando é parede mesmo (mesma espessura ao longo do trecho, até 35 cm); cortina, painel, porta ou móvel atrás não puxam mais o rodapé
+
 ## 1.56.3
 - Ripado: clicando ou selecionando qualquer parte da ilha, as ripas seguem pelas faces que continuam dela sem canto vivo, mesmo quando a curva está em outro grupo ou componente. A curva não fica mais vazia
 - Ripado na seleção: vale junto o que estiver selecionado solto e dentro de grupos

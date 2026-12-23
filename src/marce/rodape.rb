@@ -244,6 +244,26 @@ module ArqLais
         nil
       end
 
+      ESPESSURA_MAX = 350.mm # parede mais grossa que isso não é puxada (o raio achou outra coisa)
+
+      # confere a espessura medida: o raio para o lado s precisa sair por dentro do material (bater no verso)
+      # na mesma distância na maioria dos pontos conferidos (três ao longo do trecho, a 4 e a 15 cm do piso)
+      def parede_mesmo?(model, a, b, s, dist)
+        return false if dist.nil? || dist > ESPESSURA_MAX
+        comp = a.distance(b)
+        ts = comp > 60.mm ? [0.2, 0.5, 0.8] : [0.5]
+        certos = 0
+        ts.each do |t|
+          q = Geom::Point3d.new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z)
+          [40.mm, 150.mm].each do |h|
+            r = olhar(model, q.offset(Geom::Vector3d.new(0, 0, h)).offset(s, 1.mm), s)
+            certos += 1 if r && r[:verso] && (r[:dist] - dist).abs < 3.mm
+          end
+        end
+        # um ponto pode cair num encontro de paredes ou num vão: basta a maioria (4 de 6, ou os 2 do trecho curto)
+        certos >= (ts.size == 1 ? 2 : 4)
+      end
+
       # lado do ambiente (vetor) e recuo (polegadas) de um trecho
       # a e b no sistema do contexto aberto; para_piso leva desse sistema para o do piso (quando o piso
       # está dentro de outro grupo); parede_n = normal da parede no mesmo sistema
@@ -253,7 +273,10 @@ module ArqLais
         meio = Geom::Point3d.new((a.x + b.x) / 2, (a.y + b.y) / 2, a.z)
         alto = Geom::Vector3d.new(0, 0, 40.mm)
         olhos = [p, p.reverse].map { |s| olhar(model, meio.offset(alto).offset(s, 1.mm), s) }
-        solido_h = olhos.map { |h| h && h[:verso] && h[:dist] < 500.mm }
+        # só é parede quando o raio sai por dentro dela do mesmo jeito em vários pontos do trecho e em duas
+        # alturas (cortina, painel solto, porta ou móvel atrás não contam: o rodapé não é puxado até eles)
+        olhos = olhos.each_with_index.map { |h, k| h && h[:verso] && parede_mesmo?(model, a, b, k.zero? ? p : p.reverse, h[:dist]) ? h : (h && h.merge(verso: false)) }
+        solido_h = olhos.map { |h| h && h[:verso] && h[:dist] <= ESPESSURA_MAX }
         # material em cima: um raio para cima, um pouco para cada lado, sai por dentro de um sólido
         # (parede, pilar, caixa) e bate no verso da face de cima, qualquer que seja a largura dele
         cima = Geom::Vector3d.new(0, 0, 1)
@@ -287,7 +310,7 @@ module ArqLais
         elsif solido[0] != solido[1]
           conf = 3
           k = solido[0] ? 0 : 1
-          if solido_h[k] && no_piso[k] && !no_piso[1 - k] && olhos[k][:dist] < 500.mm
+          if solido_h[k] && no_piso[k] && !no_piso[1 - k]
             # o piso passa por baixo da parede: a aresta está na face de fora; puxa para a face de dentro
             n = k.zero? ? p : p.reverse
             recuo = olhos[k][:dist] + 1.mm

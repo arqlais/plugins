@@ -1,5 +1,11 @@
 [
   {
+    "versao": "1.56.4",
+    "notas": [
+      "Rodapé: não vai mais parar longe da parede. Ele só é puxado para a face de dentro quando é parede mesmo (mesma espessura ao longo do trecho, até 35 cm); cortina, painel, porta ou móvel atrás não puxam mais o rodapé"
+    ]
+  },
+  {
     "versao": "1.56.3",
     "notas": [
       "Ripado: clicando ou selecionando qualquer parte da ilha, as ripas seguem pelas faces que continuam dela sem canto vivo, mesmo quando a curva está em outro grupo ou componente. A curva não fica mais vazia",

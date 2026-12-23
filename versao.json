@@ -1,9 +1,8 @@
 {
-  "versao": "1.56.3",
+  "versao": "1.56.4",
   "rbz": "dist/marce.rbz",
-  "sha256": "88ee22fd16af2cf5071b338821b2d14b8252bb80a03efbed2f7d00c003bd6eec",
+  "sha256": "ea7b22f52936c9da682d108b889fd37bb3d856b53db511c7a43bab32f814be70",
   "notas": [
-    "Ripado: clicando ou selecionando qualquer parte da ilha, as ripas seguem pelas faces que continuam dela sem canto vivo, mesmo quando a curva está em outro grupo ou componente. A curva não fica mais vazia",
-    "Ripado na seleção: vale junto o que estiver selecionado solto e dentro de grupos"
+    "Rodapé: não vai mais parar longe da parede. Ele só é puxado para a face de dentro quando é parede mesmo (mesma espessura ao longo do trecho, até 35 cm); cortina, painel, porta ou móvel atrás não puxam mais o rodapé"
   ]
 }
