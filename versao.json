@@ -1,8 +1,8 @@
 {
-  "versao": "1.55.2",
+  "versao": "1.55.3",
   "rbz": "dist/marce.rbz",
-  "sha256": "0c5496800793024116dcc83d6a0322b76b1941c7a93559bf9c9bf02f2a0dee22",
+  "sha256": "4c55daa35649b25a0dc6f782d6f7624a6ae82998d73bdcc7045f68f91d9268ef",
   "notas": [
-    "Corrigido: depois da atualização sem reiniciar o SketchUp, o botão M ainda abria direto a marcenaria. Agora ele abre a central com todas as ferramentas na hora, e a marcenaria abre quando você escolhe ela lá"
+    "Ripado em superfície curva (cilindro, ilha com canto arredondado, parede curva): as faces da curva viram uma faixa só e as ripas se dividem igualmente pelo comprimento todo, com qualquer número de segmentos. Antes cada segmento recebia as suas ripas, que saíam amontoadas, com vãos diferentes, ou nem cabiam nos segmentos estreitos. Ripas deitadas dão a volta inteira na mesma altura"
   ]
 }

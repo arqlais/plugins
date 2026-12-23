@@ -50,8 +50,12 @@ module ArqLais
           vertical = p['sentido'] != 'horizontal'
           fundo = B.lig?(p['fundo'])
           fesp = fundo ? B.cm([B.num(p['fundo_esp'], 1.5), 0.1].max) : 0
-          plano = faces.map { |f, tr| distribuir_na_face(f, tr, larg, vao, recuo, vertical, p['alinhar'].to_s) }
-          total = plano.sum { |pl| pl[:ripas].size }
+          # faces de uma mesma superfície curva (cilindro, parede curva em segmentos) viram UMA faixa: as ripas
+          # se dividem igualmente pelo comprimento todo, não face por face
+          grupos, soltas = faixas(faces)
+          plano = grupos.map { |fx| distribuir_na_faixa(fx, larg, vao, recuo, vertical, p['alinhar'].to_s) } +
+                  soltas.map { |f, tr| distribuir_na_face(f, tr, larg, vao, recuo, vertical, p['alinhar'].to_s) }
+          total = plano.sum { |pl| (pl[:partes] || [pl]).sum { |pt| pt[:ripas].size } }
           return B.erro('Nenhuma ripa coube na face. Diminua a largura ou o recuo.') if total.zero?
           return B.erro("Ficariam #{total} ripas: é demais para uma vez só (máximo #{MAX_RIPAS}). Aumente o espaço entre elas ou faça por partes.") if total > MAX_RIPAS
           cr = cor(p['cor_ripa'], 'freijo')
@@ -62,17 +66,18 @@ module ArqLais
             fmat = fundo ? B.material("planê.mob · fundo do ripado #{cf[0]}", cf[1]) : nil
             cache = {}
             plano.each do |pl|
-              fr = pl[:fr]
               g = B.model.active_entities.add_group
-              g.name = 'Ripado'
+              g.name = pl[:partes] ? 'Ripado (curvo)' : 'Ripado'
               g.layer = B.etiqueta('planê.mob · ripado')
+              (pl[:partes] || [pl]).each do |pt|
+              fr = pt[:fr]
               if fundo
                 fg = g.entities.add_group
                 fg.name = 'Fundo'
-                painel(fg.entities, pl[:fora], pl[:furos], fr, fesp)
+                painel(fg.entities, pt[:fora], pt[:furos], fr, fesp)
                 fg.material = fmat
               end
-              pl[:ripas].each do |rp|
+              pt[:ripas].each do |rp|
                 if rp.is_a?(Hash)
                   # ripa cortada na curva da face: um grupo próprio com o contorno de verdade
                   comps << rp[:comp]
@@ -95,13 +100,17 @@ module ArqLais
                 inst = g.entities.add_instance(d, Geom::Transformation.axes(o, fr[:u], fr[:v], fr[:n]))
                 inst.material = mat
               end
+              end
               B.marcar(g, 'ripado', 'opcoes' => JSON.generate(p))
             end
           end
           barra = B.cm([B.num(p['barra'], 300), 30].max)
           barras = barras_necessarias(comps, barra)
-          area = plano.sum { |pl| B.m2(G.area(pl[:fora]) - pl[:furos].sum { |hh| G.area(hh) }) }
-          B.ok("Ripado feito: #{total} ripas em #{plano.size} face(s). Um Ctrl+Z desfaz.",
+          area = plano.sum { |pl| (pl[:partes] || [pl]).sum { |pt| B.m2(G.area(pt[:fora]) - pt[:furos].sum { |hh| G.area(hh) }) } }
+          nfaces = plano.sum { |pl| (pl[:partes] || [pl]).size }
+          curvas = plano.count { |pl| pl[:partes] }
+          onde = curvas.positive? ? "#{nfaces} face(s), #{curvas} superfície(s) curva(s) com as ripas divididas por igual" : "#{nfaces} face(s)"
+          B.ok("Ripado feito: #{total} ripas em #{onde}. Um Ctrl+Z desfaz.",
                'stats' => [['ripas', total.to_s], ['metros de ripa', "#{B.br(B.to_m(comps.sum))} m"],
                            ["barras de #{B.br(B.to_cm(barra), 0)} cm", barras.to_s], ['área', "#{B.br(area)} m²"]])
         end
@@ -110,6 +119,129 @@ module ArqLais
           fr = G.referencial(face, tr)
           fora, furos = G.contornos_2d(face, tr, fr)
           { fr: fr, fora: fora, furos: furos, ripas: posicoes([fora] + furos, larg, vao, recuo, vertical, alinhar) }
+        end
+
+        # ---- superfície curva em segmentos ----
+        # Junta as faces de pé que se tocam numa aresta vertical com pouca dobra (até 40°): são os segmentos de
+        # um cilindro ou de uma parede curva. Devolve [faixas, faces soltas]; cada faixa é a lista ordenada de
+        # segmentos { face, tr, fr, a0, a1, lab, fora, furos } (a cresce no sentido u de todas) e se é fechada.
+        DOBRA_MAX = Math.cos(40 * Math::PI / 180)
+
+        def faixas(faces)
+          segs = faces.map do |f, tr|
+            fr = G.referencial(f, tr)
+            next nil if fr[:n].z.abs > 0.05
+            fora, furos = G.contornos_2d(f, tr, fr)
+            as = fora.map(&:first)
+            { face: f, tr: tr, fr: fr, a0: as.min, a1: as.max, fora: fora, furos: furos, lab: [fora] + furos }
+          end
+          por_aresta = {}
+          segs.each_with_index do |sg, i|
+            next unless sg
+            sg[:face].edges.each do |e|
+              d = e.line[1].transform(sg[:tr])
+              next unless d.normalize.z.abs > 0.99
+              (por_aresta[[e.object_id, sg[:tr].to_a]] ||= []) << [i, e]
+            end
+          end
+          prox = {} # i → j (j continua i no sentido +u)
+          ant = {}
+          por_aresta.each_value do |lista|
+            next unless lista.size == 2
+            (i, e), (j, _) = lista
+            si, sj = segs[i], segs[j]
+            next if si[:fr][:n].dot(sj[:fr][:n]) < DOBRA_MAX
+            pt = e.start.position.transform(si[:tr])
+            ai = G.para_2d(pt, si[:fr])[0]
+            aj = G.para_2d(pt, sj[:fr])[0]
+            tol = [(si[:a1] - si[:a0]) * 0.02, 0.01].max
+            if (ai - si[:a1]).abs < tol && (aj - sj[:a0]).abs < tol
+              prox[i] = j; ant[j] = i
+            elsif (ai - si[:a0]).abs < tol && (aj - sj[:a1]).abs < tol
+              prox[j] = i; ant[i] = j
+            end
+          end
+          usados = {}
+          grupos = []
+          # cadeias abertas começam onde não há anterior; as que sobram são fechadas (cilindro)
+          inicios = prox.keys.reject { |i| ant.key?(i) } + prox.keys
+          inicios.each do |i0|
+            next if usados[i0]
+            cadeia = [i0]
+            usados[i0] = true
+            k = i0
+            while (j = prox[k]) && !usados[j]
+              cadeia << j
+              usados[j] = true
+              k = j
+            end
+            fechada = prox[k] == i0
+            grupos << { segs: cadeia.map { |i| segs[i] }, fechada: fechada } if cadeia.size >= 2
+            cadeia.each { |i| usados[i] = false } if cadeia.size < 2
+          end
+          nos_grupos = grupos.flat_map { |gx| gx[:segs] }.map(&:object_id)
+          soltas = faces.each_with_index.reject { |_ft, i| segs[i] && nos_grupos.include?(segs[i].object_id) }.map(&:first)
+          [grupos, soltas]
+        end
+
+        # ripas divididas por igual ao longo da faixa: cada ripa vai na face onde cai o seu meio
+        def distribuir_na_faixa(fx, larg, vao, recuo, vertical, alinhar)
+          sg = fx[:segs]
+          ini_s = []
+          acc = 0.0
+          sg.each { |x| ini_s << acc; acc += x[:a1] - x[:a0] }
+          total = acc
+          partes = sg.map { |x| { fr: x[:fr], fora: x[:fora], furos: x[:furos], ripas: [] } }
+          passo = larg + vao
+          if vertical
+            if fx[:fechada]
+              n = (total / passo).floor
+              meios = n.positive? ? Array.new(n) { |k| (k + 0.5) * total / n } : []
+            else
+              util = total - 2 * recuo
+              return { partes: partes } if util < larg
+              n = ((util - larg) / passo).floor + 1
+              p_ = n > 1 ? (util - larg) / (n - 1) : 0
+              p_ = passo if alinhar == 'inicio'
+              meios = Array.new(n) { |k| recuo + larg / 2.0 + k * p_ }
+              meios = meios.map { |m| m + (util - larg - (n - 1) * p_) / 2.0 } if alinhar != 'inicio' && n == 1
+            end
+            meios.each do |m|
+              i = (ini_s.rindex { |s0| s0 <= m } || 0)
+              x = sg[i]
+              a_c = x[:a0] + (m - ini_s[i])
+              e = [(x[:a1] - x[:a0]) * 0.02, 1e-3].max
+              cs = [a_c - larg / 2.0, a_c, a_c + larg / 2.0].map { |c| [[c, x[:a0] + e].max, x[:a1] - e].min }
+              iv = cs.map { |c| trechos(x[:lab], c) }.reduce { |p1, p2| cruzar(p1, p2) }
+              iv.each do |b0, b1|
+                b0 += recuo
+                b1 -= recuo
+                next if b1 - b0 < larg * 0.5
+                partes[i][:ripas] << [a_c - larg / 2.0, b0, larg, b1 - b0]
+              end
+            end
+          else
+            # deitadas: cada fileira corre a faixa inteira, um pedaço reto em cada face (as alturas são as mesmas)
+            zs = sg.flat_map { |x| x[:fora].map { |q| G.para_3d(q, x[:fr]).z } }
+            z0 = zs.min + recuo
+            z1 = zs.max - recuo
+            return { partes: partes } if z1 - z0 < larg
+            n = ((z1 - z0 - larg) / passo).floor + 1
+            zi = alinhar == 'inicio' ? z0 : z0 + (z1 - z0 - (n - 1) * passo - larg) / 2.0
+            n.times do |k|
+              zb = zi + k * passo
+              sg.each_with_index do |x, i|
+                bz = zb - x[:fr][:origem].z
+                a0 = x[:a0]
+                a1 = x[:a1]
+                a0 += recuo if i.zero? && !fx[:fechada]
+                a1 -= recuo if i == sg.size - 1 && !fx[:fechada]
+                next if a1 - a0 < larg * 0.25
+                partes[i][:ripas] << [a0, bz, a1 - a0, larg]
+              end
+            end
+          end
+          { partes: partes }
         end
 
         # retângulos [x, y, largura, altura] das ripas no plano da face (furos ficam livres)

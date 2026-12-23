@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.55.3
+- Ripado em superfície curva (cilindro, ilha com canto arredondado, parede curva): as faces da curva viram uma faixa só e as ripas se dividem igualmente pelo comprimento todo, com qualquer número de segmentos. Antes cada segmento recebia as suas ripas, que saíam amontoadas, com vãos diferentes, ou nem cabiam nos segmentos estreitos. Ripas deitadas dão a volta inteira na mesma altura
+
 ## 1.55.2
 - Corrigido: depois da atualização sem reiniciar o SketchUp, o botão M ainda abria direto a marcenaria. Agora ele abre a central com todas as ferramentas na hora, e a marcenaria abre quando você escolhe ela lá
 

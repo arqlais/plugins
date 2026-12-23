@@ -136,6 +136,62 @@ class TesteFerramentasSim < Minitest::Test
     assert_empty ruins.map { |x| [x.bounds.min.x / 1.cm, x.bounds.max.x / 1.cm, x.bounds.max.z / 1.cm].map(&:round) }
   end
 
+  # cilindro de raio 150 cm e 80 cm de altura em N segmentos (como o SketchUp desenha um círculo puxado)
+  def cilindro(n, r = 150, h = 80)
+    pts = Array.new(n) { |i| a = 2 * Math::PI * i / n; [r * Math.cos(a), r * Math.sin(a)] }
+    Array.new(n) do |i|
+      p1 = pts[i]
+      p2 = pts[(i + 1) % n]
+      f = m.entities.add_face(pt(p1[0], p1[1], 0), pt(p2[0], p2[1], 0), pt(p2[0], p2[1], h), pt(p1[0], p1[1], h))
+      meio = Geom::Vector3d.new((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, 0)
+      f.reverse! if f.normal.dot(meio) < 0
+      f
+    end
+  end
+
+  def centros_angulares(g)
+    g.definition.entities.grep(Sketchup::ComponentInstance).reject { |x| x.name == 'Fundo' }.map do |x|
+      c = x.bounds.center
+      Math.atan2(c.y, c.x) % (2 * Math::PI)
+    end.sort
+  end
+
+  def test_ripado_no_cilindro_divide_as_ripas_por_igual_em_qualquer_numero_de_segmentos
+    [24, 52, 96].each do |n|
+      Sketchup.reset_model!
+      sel(cilindro(n))
+      r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+      assert_match(/superfície/, r['msg'])
+      g = grupos(/Ripado/)
+      assert_equal 1, g.size, "#{n} segmentos: um ripado só para a superfície inteira"
+      ang = centros_angulares(g[0])
+      # perímetro do polígono (≈ 942 cm), passo 6 cm → 156 ou 157 ripas, todas com o mesmo espaço
+      assert_equal (2 * n * 150 * Math.sin(Math::PI / n) / 6).floor, ang.size, "#{n} segmentos"
+      difs = ang.each_cons(2).map { |a, b| b - a } << (ang[0] + 2 * Math::PI - ang[-1])
+      assert_operator difs.max - difs.min, :<, 0.004, "#{n} segmentos: espaço igual entre as ripas (#{difs.min.round(4)}..#{difs.max.round(4)} rad)"
+      # todas de pé, inteiras na altura
+      g[0].definition.entities.grep(Sketchup::ComponentInstance).each { |x| assert_in_delta 80, (x.bounds.max.z - x.bounds.min.z) / 1.cm, 0.6 }
+    end
+  end
+
+  def test_ripado_deitado_no_cilindro_da_a_volta_inteira
+    sel(cilindro(52))
+    ok!(run_kit('ripado', 'build', 'sentido' => 'horizontal', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    g = grupos(/Ripado/)[0]
+    zs = g.definition.entities.grep(Sketchup::ComponentInstance).map { |x| (x.bounds.min.z / 1.cm).round(1) }
+    # 13 fileiras, cada uma com um pedaço em cada um dos 52 segmentos
+    assert_equal 13, zs.uniq.size
+    zs.tally.each_value { |c| assert_equal 52, c }
+  end
+
+  def test_ripado_em_paredes_em_l_continua_face_por_face
+    a = m.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
+    b = m.entities.add_face(pt(300, 0, 0), pt(300, 200, 0), pt(300, 200, 260), pt(300, 0, 260))
+    sel(a, b)
+    ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    assert_equal 2, grupos(/Ripado/).size, 'canto de 90° não é curva'
+  end
+
   def test_ripado_clicando_na_face_dentro_de_grupo
     g = m.entities.add_group
     f = g.entities.add_face(pt(0, 0, 0), pt(200, 0, 0), pt(200, 0, 250), pt(0, 0, 250))
