@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.55.2
+- Corrigido: depois da atualização sem reiniciar o SketchUp, o botão M ainda abria direto a marcenaria. Agora ele abre a central com todas as ferramentas na hora, e a marcenaria abre quando você escolhe ela lá
+
 ## 1.55.1
 - O botão M da planê.mob abre sempre a central, com todas as ferramentas organizadas por assunto (marcenaria, detalhamento, ambiente, decoração, modelo e plugin). A marcenaria fica em destaque no topo e abre a janela do móvel só quando você escolhe ela (com um móvel selecionado, ela já abre nele para editar). O ? de cada ferramenta mostra como usar
 - Na janela da marcenaria, o logo planê.mob no menu lateral volta para a central

@@ -43,9 +43,15 @@ module ArqLais
       Central.abrir
     end
 
+    # O botão M das versões antigas chama cmd_novo; depois da atualização sem reiniciar, o botão continua o
+    # mesmo, então cmd_novo também abre a central (a janela da marcenaria é cmd_marcenaria)
+    def self.cmd_novo
+      cmd_principal
+    end
+
     # Marcenaria: com um móvel selecionado, abre para editar; sem seleção, a janela mostra os móveis do
     # arquivo (editar ou gerar relatório) e o "móvel novo"
-    def self.cmd_novo
+    def self.cmd_marcenaria
       model = Sketchup.active_model
       grupo = Util.movel_selecionado(model)
       if grupo
@@ -130,7 +136,7 @@ module ArqLais
     unless file_loaded?(__FILE__) || @menus_criados
       @menus_criados = true
       c_novo = comando('planê.mob', 'Abre a planê.mob com todas as funções organizadas; a marcenaria abre quando você escolhe ela', 'novo') { cmd_principal }
-      c_marcenaria = comando('Marcenaria (móvel novo ou dos móveis do arquivo)', 'Abre a janela da marcenaria: o móvel selecionado para editar, os móveis do arquivo e um móvel novo', nil) { cmd_novo }
+      c_marcenaria = comando('Marcenaria (móvel novo ou dos móveis do arquivo)', 'Abre a janela da marcenaria: o móvel selecionado para editar, os móveis do arquivo e um móvel novo', nil) { cmd_marcenaria }
       c_editar = comando('Editar móvel', 'Abre o móvel selecionado para editar', 'editar') { cmd_editar }
       c_abrir = comando('Abrir/fechar portas e gavetas', 'Clique numa porta, gaveta ou aramado para abrir/fechar', 'abrir') { cmd_abrir_fechar }
       c_rel = comando('Relatório executivo', 'Gera o relatório executivo do móvel selecionado', 'relatorio') { cmd_relatorio }
@@ -219,7 +225,7 @@ module ArqLais
           sub.add_item(c_rel)
           sub.add_item(c_detalhar)
         elsif Volume.provavel?(model)
-          ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_novo }
+          ctx.add_submenu('planê.mob').add_item('Criar móvel neste volume') { cmd_marcenaria }
         elsif model.selection.any? { |e| Rodape.rodape?(e) }
           ctx.add_item('Editar rodapé (planê.mob)') { Rodape.abrir }
         elsif Kit::Nome.selecionado(model.selection.to_a)

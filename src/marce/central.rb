@@ -5,7 +5,7 @@ module ArqLais
     module Central
       # id da janela → o que roda (exatamente o mesmo comando do menu)
       ACOES = {
-        'novo' => -> { Marce.cmd_novo },
+        'novo' => -> { Marce.cmd_marcenaria },
         'editar' => -> { Marce.cmd_editar },
         'abrir_fechar' => -> { Marce.cmd_abrir_fechar },
         'abrir_tudo' => -> { Marce.cmd_tudo(true) },
@@ -13,7 +13,7 @@ module ArqLais
         'relatorio' => -> { Marce.cmd_relatorio },
         'prancha' => -> { Marce.cmd_atualizar_prancha },
         'lista' => -> { Marce.cmd_lista_projeto },
-        'biblioteca' => -> { Marce.cmd_novo },
+        'biblioteca' => -> { Marce.cmd_marcenaria },
         'regras' => -> { Biblioteca.editar_regras },
         'detalhar' => -> { Detalhar.abrir },
         'cenas' => -> { Detalhar.cmd_cenas },
