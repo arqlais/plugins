@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.55.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.55.1', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -431,7 +431,7 @@
     st.visitadas = st.visitadas || {};
     st.visitadas[st.aba] = true;
     var r = (st.modelo && st.modelo.resumo) || {};
-    var h = '<div class="trilho-logo" title="planê.mob"><svg viewBox="0 0 100 100"><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="#f5f1ee" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>planê<i>.mob</i></span></div>';
+    var h = '<div class="trilho-logo" title="voltar para a central (todas as funções)" data-act="central" style="cursor:pointer"><svg viewBox="0 0 100 100"><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="#f5f1ee" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>planê<i>.mob</i></span></div>';
     h += '<div class="trilho-etapas">' + abasAtivas().map(function (a, k) {
       var alerta = a[0] === 'montagem' && r.erros ? '<i class="trilho-alerta" title="' + r.erros + ' erro(s) na conferência"></i>' : '';
       return '<button data-act="aba:' + a[0] + '" class="etapa' + (st.aba === a[0] ? ' ativo' : '') + (st.visitadas[a[0]] ? ' visitada' : '') + '" title="' + esc(a[1] + ' · ' + a[3]) + '">' +

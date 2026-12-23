@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.55.1
+- O botão M da planê.mob abre sempre a central, com todas as ferramentas organizadas por assunto (marcenaria, detalhamento, ambiente, decoração, modelo e plugin). A marcenaria fica em destaque no topo e abre a janela do móvel só quando você escolhe ela (com um móvel selecionado, ela já abre nele para editar). O ? de cada ferramenta mostra como usar
+- Na janela da marcenaria, o logo planê.mob no menu lateral volta para a central
+
 ## 1.55.0
 - O botão da planê.mob agora abre a central com todas as funções (marcenaria, detalhamento, ambiente, decoração, horas…), em vez de ir direto para a marcenaria. Com um móvel selecionado, continua abrindo direto para editar; a marcenaria também fica em Extensões › planê.mob › Marcenaria
 - Ripado na parede, forro ou painel com borda curva (arco, canto arredondado, rampa): as ripas sobem até a curva, cada uma cortada no formato da borda, com o recuo acompanhando o arco, em vez de parar em degraus

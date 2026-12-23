@@ -36,14 +36,11 @@ module ArqLais
     @limpou_temp = true
 
     # ------------------------------------------------------------ comandos
-    # Botão principal: com um móvel da planê.mob selecionado, abre direto para editar; sem seleção,
-    # abre a central com TODAS as funções (marcenaria, detalhamento, ambiente, decoração, horas…)
+    # Botão principal (o M): abre sempre a central com TODAS as funções, organizadas por assunto
+    # (marcenaria, detalhamento, ambiente, decoração, modelo e plugin). A janela da marcenaria abre
+    # quando você escolhe marcenaria lá (com um móvel selecionado, ela já abre nele para editar).
     def self.cmd_principal
-      if Util.movel_selecionado(Sketchup.active_model)
-        cmd_novo
-      else
-        Central.abrir
-      end
+      Central.abrir
     end
 
     # Marcenaria: com um móvel selecionado, abre para editar; sem seleção, a janela mostra os móveis do
@@ -132,7 +129,7 @@ module ArqLais
 
     unless file_loaded?(__FILE__) || @menus_criados
       @menus_criados = true
-      c_novo = comando('planê.mob', 'Abre a planê.mob com todas as funções (com um móvel selecionado, abre direto para editar)', 'novo') { cmd_principal }
+      c_novo = comando('planê.mob', 'Abre a planê.mob com todas as funções organizadas; a marcenaria abre quando você escolhe ela', 'novo') { cmd_principal }
       c_marcenaria = comando('Marcenaria (móvel novo ou dos móveis do arquivo)', 'Abre a janela da marcenaria: o móvel selecionado para editar, os móveis do arquivo e um móvel novo', nil) { cmd_novo }
       c_editar = comando('Editar móvel', 'Abre o móvel selecionado para editar', 'editar') { cmd_editar }
       c_abrir = comando('Abrir/fechar portas e gavetas', 'Clique numa porta, gaveta ou aramado para abrir/fechar', 'abrir') { cmd_abrir_fechar }
