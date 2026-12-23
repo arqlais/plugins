@@ -1,5 +1,8 @@
 # Novidades da planê.mob
 
+## 1.56.1
+- Ripado em ilha com canto arredondado: as faces da curva agora se ligam às retas mesmo com faces viradas ao contrário ou com a curva num grupo próprio dentro da ilha. As ripas dão a volta inteira, sem a curva ficar vazia, e sempre para fora
+
 ## 1.56.0
 - Ripado: nova opção "do início ao fim" em começar. A primeira ripa encosta no começo da forma e a última no fim; a largura das ripas fica a que você escolheu e só o espaço entre elas se ajusta, o mais perto do que você pediu. A prévia e o resultado mostram o espaço que ficou
 - Ripado em volta fechada (cilindro, ilha): a quantidade de ripas é a que deixa o espaço mais perto do pedido

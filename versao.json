@@ -1,9 +1,8 @@
 {
-  "versao": "1.56.0",
+  "versao": "1.56.1",
   "rbz": "dist/marce.rbz",
-  "sha256": "a7d048b5fa4abdc98244b5b8fd14bcf4529b43d84ada5d0adb3e9e06fc69cbbe",
+  "sha256": "2d481a5a1f87ad8c0980de03cac881750796e11306c8a4a4b33bd947ed2e6a7d",
   "notas": [
-    "Ripado: nova opção \"do início ao fim\" em começar. A primeira ripa encosta no começo da forma e a última no fim; a largura das ripas fica a que você escolheu e só o espaço entre elas se ajusta, o mais perto do que você pediu. A prévia e o resultado mostram o espaço que ficou",
-    "Ripado em volta fechada (cilindro, ilha): a quantidade de ripas é a que deixa o espaço mais perto do pedido"
+    "Ripado em ilha com canto arredondado: as faces da curva agora se ligam às retas mesmo com faces viradas ao contrário ou com a curva num grupo próprio dentro da ilha. As ripas dão a volta inteira, sem a curva ficar vazia, e sempre para fora"
   ]
 }

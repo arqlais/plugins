@@ -125,10 +125,13 @@ module ArqLais
 
         # faces da seleção; um grupo com a forma dentro de outro grupo (ou componente) também vale
         def faces_da_selecao
-          faces = B.faces_selecionadas
+          sel = B.selecao.to_a
+          faces = sel.grep(Sketchup::Face).map { |f| [f, B.ident] }
           return faces unless faces.empty?
-          fila = B.selecao.to_a.select { |e| B.instancia?(e) }.map { |e| [e, e.transformation] }
-          3.times do
+          # grupos e componentes selecionados: as faces deles e as dos grupos de dentro (canto curvo num grupo
+          # próprio, por exemplo), até 3 níveis
+          fila = sel.select { |e| B.instancia?(e) }.map { |e| [e, e.transformation] }
+          4.times do
             prox = []
             fila.each do |inst, tr|
               B.entidades_de(inst).each do |e|
@@ -139,7 +142,6 @@ module ArqLais
                 end
               end
             end
-            break unless faces.empty?
             fila = prox
           end
           faces
@@ -150,7 +152,8 @@ module ArqLais
         def superficie(face, tr)
           fr = G.referencial(face, tr)
           return [[face, tr]] if fr[:n].z.abs > 0.05
-          vistos = { face => true }
+          id = ->(f) { f.respond_to?(:entityID) ? f.entityID : f.object_id }
+          vistos = { id.call(face) => face }
           fila = [face]
           until fila.empty?
             f = fila.shift
@@ -158,16 +161,16 @@ module ArqLais
             f.edges.each do |e|
               next unless e.line[1].transform(tr).normalize.z.abs > 0.99
               e.faces.each do |o|
-                next if vistos[o]
+                next if vistos.key?(id.call(o))
                 no = o.normal.transform(tr).normalize
-                next if no.z.abs > 0.05 || nf.dot(no) < DOBRA_MAX
-                vistos[o] = true
+                next if no.z.abs > 0.05 || nf.dot(no).abs < DOBRA_MAX
+                vistos[id.call(o)] = o
                 fila << o
               end
             end
             break if vistos.size > 2000
           end
-          vistos.keys.map { |f| [f, tr] }
+          vistos.values.map { |f| [f, tr] }
         end
 
         # ---- superfície curva em segmentos ----
@@ -180,56 +183,96 @@ module ArqLais
           segs = faces.map do |f, tr|
             fr = G.referencial(f, tr)
             next nil if fr[:n].z.abs > 0.05
-            fora, furos = G.contornos_2d(f, tr, fr)
-            as = fora.map(&:first)
-            { face: f, tr: tr, fr: fr, a0: as.min, a1: as.max, fora: fora, furos: furos, lab: [fora] + furos }
+            { face: f, tr: tr, fr: fr, invertida: false }
           end
-          por_aresta = {}
+          # arestas verticais pela posição no modelo (não pela entidade): pega faces viradas ao contrário,
+          # faces de grupos diferentes e o mesmo objeto do SketchUp visto por caminhos diferentes
+          chave = lambda do |p1, p2|
+            a = [p1.x, p1.y, p1.z].map { |v| v.round(2) }
+            b = [p2.x, p2.y, p2.z].map { |v| v.round(2) }
+            [a, b].sort
+          end
+          por_aresta = Hash.new { |h, k| h[k] = [] }
           segs.each_with_index do |sg, i|
             next unless sg
             sg[:face].edges.each do |e|
-              d = e.line[1].transform(sg[:tr])
-              next unless d.normalize.z.abs > 0.99
-              (por_aresta[[e.object_id, sg[:tr].to_a]] ||= []) << [i, e]
+              p1 = e.start.position.transform(sg[:tr])
+              p2 = e.end.position.transform(sg[:tr])
+              d = p1.vector_to(p2)
+              next if d.length < 1e-6 || d.normalize.z.abs < 0.99
+              k = chave.call(p1, p2)
+              por_aresta[k] << [i, p1] unless por_aresta[k].any? { |x, _| x == i }
             end
           end
-          prox = {} # i → j (j continua i no sentido +u)
-          ant = {}
+          viz = Hash.new { |h, k| h[k] = [] }
           por_aresta.each_value do |lista|
             next unless lista.size == 2
-            (i, e), (j, _) = lista
-            si, sj = segs[i], segs[j]
-            next if si[:fr][:n].dot(sj[:fr][:n]) < DOBRA_MAX
-            pt = e.start.position.transform(si[:tr])
-            ai = G.para_2d(pt, si[:fr])[0]
-            aj = G.para_2d(pt, sj[:fr])[0]
-            tol = [(si[:a1] - si[:a0]) * 0.02, 0.01].max
-            if (ai - si[:a1]).abs < tol && (aj - sj[:a0]).abs < tol
-              prox[i] = j; ant[j] = i
-            elsif (ai - si[:a0]).abs < tol && (aj - sj[:a1]).abs < tol
-              prox[j] = i; ant[i] = j
+            (i, pt), (j, _) = lista
+            next if segs[i][:fr][:n].dot(segs[j][:fr][:n]).abs < DOBRA_MAX
+            viz[i] << [j, pt]
+            viz[j] << [i, pt]
+          end
+          # mesma orientação em cada pedaço ligado: vale a da maioria das faces (as ripas vão para fora)
+          comp = {}
+          viz.each_key do |r|
+            next if comp[r]
+            membros = []
+            sinal = { r => 1 }
+            fila = [r]
+            comp[r] = r
+            until fila.empty?
+              a = fila.shift
+              membros << a
+              viz[a].each do |b, _|
+                next if comp[b]
+                comp[b] = r
+                sinal[b] = sinal[a] * (segs[a][:fr][:n].dot(segs[b][:fr][:n]) >= 0 ? 1 : -1)
+                fila << b
+              end
+            end
+            virar = membros.count { |x| sinal[x] < 0 } > membros.size / 2.0 ? 1 : -1
+            membros.each do |x|
+              next unless sinal[x] == virar
+              fr = segs[x][:fr]
+              segs[x][:fr] = { origem: fr[:origem], u: fr[:u].reverse, v: fr[:v], n: fr[:n].reverse }
+            end
+          end
+          segs.each do |sg|
+            next unless sg
+            fora, furos = G.contornos_2d(sg[:face], sg[:tr], sg[:fr])
+            as = fora.map(&:first)
+            sg.merge!(a0: as.min, a1: as.max, fora: fora, furos: furos, lab: [fora] + furos)
+          end
+          prox = {}
+          ant = {}
+          viz.each do |i, lista|
+            lista.each do |j, pt|
+              si, sj = segs[i], segs[j]
+              ai = G.para_2d(pt, si[:fr])[0]
+              aj = G.para_2d(pt, sj[:fr])[0]
+              ti = [(si[:a1] - si[:a0]) * 0.02, 0.01].max
+              tj = [(sj[:a1] - sj[:a0]) * 0.02, 0.01].max
+              next unless (ai - si[:a1]).abs < ti && (aj - sj[:a0]).abs < tj
+              prox[i] = j
+              ant[j] = i
             end
           end
           usados = {}
           grupos = []
-          # cadeias abertas começam onde não há anterior; as que sobram são fechadas (cilindro)
-          inicios = prox.keys.reject { |i| ant.key?(i) } + prox.keys
-          inicios.each do |i0|
+          # cadeias abertas começam onde não há anterior; as que sobram são fechadas (cilindro, ilha)
+          (prox.keys.reject { |i| ant.key?(i) } + prox.keys).each do |i0|
             next if usados[i0]
             cadeia = [i0]
-            usados[i0] = true
             k = i0
-            while (j = prox[k]) && !usados[j]
+            while (j = prox[k]) && !cadeia.include?(j) && !usados[j]
               cadeia << j
-              usados[j] = true
               k = j
             end
-            fechada = prox[k] == i0
-            grupos << { segs: cadeia.map { |i| segs[i] }, fechada: fechada } if cadeia.size >= 2
-            cadeia.each { |i| usados[i] = false } if cadeia.size < 2
+            next if cadeia.size < 2
+            cadeia.each { |x| usados[x] = true }
+            grupos << { segs: cadeia.map { |x| segs[x] }, fechada: prox[k] == i0 }
           end
-          nos_grupos = grupos.flat_map { |gx| gx[:segs] }.map(&:object_id)
-          soltas = faces.each_with_index.reject { |_ft, i| segs[i] && nos_grupos.include?(segs[i].object_id) }.map(&:first)
+          soltas = faces.each_index.reject { |i| usados[i] }.map { |i| faces[i] }
           [grupos, soltas]
         end
 

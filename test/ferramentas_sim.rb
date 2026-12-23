@@ -262,6 +262,53 @@ class TesteFerramentasSim < Minitest::Test
     end
   end
 
+  def test_ripado_na_ilha_com_faces_viradas_e_curvas_em_grupos_separados
+    # como vem de muitos modelos: as faces retas viradas ao contrário e cada canto curvo num grupo próprio
+    g = ilha
+    vir = g.entities.grep(Sketchup::Face).select { |f| f.normal.z.abs < 0.1 && [f.bounds.max.x - f.bounds.min.x, f.bounds.max.y - f.bounds.min.y].max / 1.cm > 50 }
+    assert_equal 4, vir.size
+    vir.each(&:reverse!)
+    fora = m.entities.add_group
+    [g].each { |x| x }
+    sel(g)
+    r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    assert_match(/superfície/, r['msg'])
+    ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7, "espaço igual (#{ps.min.round(2)}..#{ps.max.round(2)})"
+    # todas para fora da ilha
+    ripas.each do |x|
+      c = x.bounds.center
+      dentro = c.x / 1.cm > 1 && c.x / 1.cm < 199 && c.y / 1.cm > 1 && c.y / 1.cm < 99
+      cx, cy = [[c.x / 1.cm, 20].max, 180].min, [[c.y / 1.cm, 20].max, 80].min
+      dist = Math.hypot(c.x / 1.cm - cx, c.y / 1.cm - cy)
+      refute(dentro && dist < 19.5, "ripa para dentro em #{(c.x / 1.cm).round},#{(c.y / 1.cm).round}")
+    end
+    fora.erase! if fora.valid?
+  end
+
+  def test_ripado_na_ilha_com_os_cantos_curvos_em_grupos_proprios
+    g = ilha
+    # leva os segmentos curvos de cada canto para um grupo próprio dentro da ilha
+    curvas = g.entities.grep(Sketchup::Face).select { |f| f.normal.z.abs < 0.1 && [f.bounds.max.x - f.bounds.min.x, f.bounds.max.y - f.bounds.min.y].max / 1.cm < 10 }
+    assert_equal 32, curvas.size
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].each do |sx, sy|
+      cg = g.entities.add_group
+      curvas.select { |f| c = f.bounds.center; (c.x / 1.cm - 100) * sx > 0 && (c.y / 1.cm - 50) * sy > 0 }.each do |f|
+        q = f.outer_loop.vertices.map(&:position)
+        nf = cg.entities.add_face(*q)
+        nf.reverse! if nf.normal.dot(f.normal) < 0
+        f.erase!
+      end
+    end
+    sel(g)
+    r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    assert_match(/superfície/, r['msg'])
+    ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7, "espaço igual (#{ps.min.round(2)}..#{ps.max.round(2)})"
+  end
+
   def test_ripado_em_paredes_em_l_continua_face_por_face
     a = m.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
     b = m.entities.add_face(pt(300, 0, 0), pt(300, 200, 0), pt(300, 200, 260), pt(300, 0, 260))
