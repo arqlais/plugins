@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.56.3
+- Ripado: clicando ou selecionando qualquer parte da ilha, as ripas seguem pelas faces que continuam dela sem canto vivo, mesmo quando a curva está em outro grupo ou componente. A curva não fica mais vazia
+- Ripado na seleção: vale junto o que estiver selecionado solto e dentro de grupos
+
 ## 1.56.2
 - A central procura versão nova toda vez que abre (antes só uma vez por dia, e a atualização podia não chegar)
 - Ripado na curva: a curva se liga à parte reta também quando as arestas têm alturas diferentes (parte reta até o piso e curva parando no rodapé, por exemplo)

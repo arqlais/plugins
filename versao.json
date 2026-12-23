@@ -1,9 +1,9 @@
 {
-  "versao": "1.56.2",
+  "versao": "1.56.3",
   "rbz": "dist/marce.rbz",
-  "sha256": "5861863e835ea246a6203312d0e5cbf933ee6ab34718cd61b7d1f4762da307b4",
+  "sha256": "88ee22fd16af2cf5071b338821b2d14b8252bb80a03efbed2f7d00c003bd6eec",
   "notas": [
-    "A central procura versão nova toda vez que abre (antes só uma vez por dia, e a atualização podia não chegar)",
-    "Ripado na curva: a curva se liga à parte reta também quando as arestas têm alturas diferentes (parte reta até o piso e curva parando no rodapé, por exemplo)"
+    "Ripado: clicando ou selecionando qualquer parte da ilha, as ripas seguem pelas faces que continuam dela sem canto vivo, mesmo quando a curva está em outro grupo ou componente. A curva não fica mais vazia",
+    "Ripado na seleção: vale junto o que estiver selecionado solto e dentro de grupos"
   ]
 }

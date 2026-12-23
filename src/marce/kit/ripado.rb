@@ -19,14 +19,14 @@ module ArqLais
           when 'build'
             faces = faces_da_selecao
             return B.erro('Selecione a face (parede, forro, porta) onde vai o ripado, ou use "clicar na face".') if faces.empty?
-            fazer(faces, p)
+            fazer(superficie(faces), p)
           when 'pick'
             Sketchup.active_model.select_tool(
               Pickers::FacePicker.new('Ripado: clique na face onde vão as ripas') do |face, tr, _pt|
                 Sketchup.active_model.select_tool(nil)
                 res = begin
                   # a face clicada leva junto a superfície curva inteira (o segmento sozinho é mais estreito que a ripa)
-                  fazer(superficie(face, tr), p)
+                  fazer(superficie([[face, tr]]), p)
                 rescue StandardError => e
                   B.erro("Não foi possível: #{e.message}")
                 end
@@ -124,53 +124,74 @@ module ArqLais
         end
 
         # faces da seleção; um grupo com a forma dentro de outro grupo (ou componente) também vale
+        LIMITE_FACES = 200_000
+
+        def ripado?(e)
+          e.name.to_s.start_with?('Ripado') || e.name.to_s.start_with?('Ripa ')
+        end
+
+        # faces de ents e dos grupos/componentes de dentro (até 4 níveis), com a transformação até o contexto
+        def coletar(ents, tr, nivel, out)
+          ents.each do |e|
+            break if out.size >= LIMITE_FACES
+            if e.is_a?(Sketchup::Face)
+              out << [e, tr]
+            elsif nivel.positive? && B.instancia?(e) && !(e.respond_to?(:hidden?) && e.hidden?) && !ripado?(e)
+              coletar(B.entidades_de(e), tr * e.transformation, nivel - 1, out)
+            end
+          end
+          out
+        end
+
+        # faces soltas selecionadas + as dos grupos e componentes selecionados (e dos grupos de dentro deles,
+        # como um canto curvo num grupo próprio)
         def faces_da_selecao
           sel = B.selecao.to_a
           faces = sel.grep(Sketchup::Face).map { |f| [f, B.ident] }
-          return faces unless faces.empty?
-          # grupos e componentes selecionados: as faces deles e as dos grupos de dentro (canto curvo num grupo
-          # próprio, por exemplo), até 3 níveis
-          fila = sel.select { |e| B.instancia?(e) }.map { |e| [e, e.transformation] }
-          4.times do
-            prox = []
-            fila.each do |inst, tr|
-              B.entidades_de(inst).each do |e|
-                if e.is_a?(Sketchup::Face)
-                  faces << [e, tr]
-                elsif B.instancia?(e)
-                  prox << [e, tr * e.transformation]
-                end
-              end
-            end
-            fila = prox
-          end
+          sel.select { |e| B.instancia?(e) && !ripado?(e) }.each { |e| coletar(B.entidades_de(e), e.transformation, 4, faces) }
           faces
         end
 
-        # a face clicada e as vizinhas de pé ligadas por aresta vertical com pouca dobra (a curva toda e as
-        # partes retas que continuam dela); canto vivo de 90° para a busca
-        def superficie(face, tr)
-          fr = G.referencial(face, tr)
-          return [[face, tr]] if fr[:n].z.abs > 0.05
-          id = ->(f) { f.respond_to?(:entityID) ? f.entityID : f.object_id }
-          vistos = { id.call(face) => face }
-          fila = [face]
-          until fila.empty?
-            f = fila.shift
-            nf = f.normal.transform(tr).normalize
-            f.edges.each do |e|
-              next unless e.line[1].transform(tr).normalize.z.abs > 0.99
-              e.faces.each do |o|
-                next if vistos.key?(id.call(o))
-                no = o.normal.transform(tr).normalize
-                next if no.z.abs > 0.05 || nf.dot(no).abs < DOBRA_MAX
-                vistos[id.call(o)] = o
-                fila << o
-              end
+        def chave_face(f, tr)
+          o = f.vertices[0].position.transform(tr)
+          [f.respond_to?(:entityID) ? f.entityID : f.object_id, o.x.round(2), o.y.round(2), o.z.round(2)]
+        end
+
+        # As faces dadas e todas as faces de pé que continuam delas sem canto vivo (a curva toda e as partes
+        # retas), mesmo em outro grupo ou componente do contexto aberto. Canto de 90° para a busca.
+        def superficie(sementes)
+          cands = coletar(B.model.active_entities, B.ident, 4, [])
+          segs = []
+          indice = {}
+          por = lambda do |f, tr|
+            fr = G.referencial(f, tr)
+            next nil if fr[:n].z.abs > 0.05
+            k = chave_face(f, tr)
+            indice[k] ||= begin
+              segs << { face: f, tr: tr, fr: fr }
+              segs.size - 1
             end
-            break if vistos.size > 2000
           end
-          vistos.values.map { |f| [f, tr] }
+          ini = sementes.map { |f, tr| por.call(f, tr) }.compact
+          return sementes if ini.empty?
+          cands.each { |f, tr| por.call(f, tr) }
+          viz = ligacoes(segs)
+          visto = {}
+          fila = ini.dup
+          ini.each { |x| visto[x] = true }
+          until fila.empty?
+            a = fila.shift
+            viz[a].each do |b, _|
+              next if visto[b]
+              visto[b] = true
+              fila << b
+            end
+          end
+          # só parede reta em volta (pedaços do mesmo plano, sem curva nenhuma): fica o que foi pedido
+          n0 = segs[ini[0]][:fr][:n]
+          return sementes if visto.keys.all? { |x| segs[x][:fr][:n].dot(n0).abs > 0.9998 }
+          deitadas = sementes.select { |f, tr| G.referencial(f, tr)[:n].z.abs > 0.05 }
+          deitadas + visto.keys.sort.map { |x| [segs[x][:face], segs[x][:tr]] }
         end
 
         # ---- superfície curva em segmentos ----
@@ -179,16 +200,9 @@ module ArqLais
         # segmentos { face, tr, fr, a0, a1, lab, fora, furos } (a cresce no sentido u de todas) e se é fechada.
         DOBRA_MAX = Math.cos(40 * Math::PI / 180)
 
-        def faixas(faces)
-          segs = faces.map do |f, tr|
-            fr = G.referencial(f, tr)
-            next nil if fr[:n].z.abs > 0.05
-            { face: f, tr: tr, fr: fr, invertida: false }
-          end
-          # arestas verticais pela posição no modelo (não pela entidade): pega faces viradas ao contrário,
-          # faces de grupos diferentes e o mesmo objeto do SketchUp visto por caminhos diferentes
-          # (liga pela linha vertical em planta e pela altura em comum: as arestas não precisam ser do mesmo
-          # tamanho, como quando a parte reta desce até o piso e a curva para no rodapé)
+        # quem encosta em quem: faces de pé que dividem uma linha vertical (mesma posição em planta, com altura
+        # em comum) e com pouca dobra entre elas. segs: [{ face:, tr:, fr: } ou nil] → { i => [[j, ponto], ...] }
+        def ligacoes(segs)
           verts = [] # [i, x, y, z0, z1, ponto]
           segs.each_with_index do |sg, i|
             next unless sg
@@ -225,6 +239,20 @@ module ArqLais
               end
             end
           end
+          viz
+        end
+
+        def faixas(faces)
+          segs = faces.map do |f, tr|
+            fr = G.referencial(f, tr)
+            next nil if fr[:n].z.abs > 0.05
+            { face: f, tr: tr, fr: fr, invertida: false }
+          end
+          # arestas verticais pela posição no modelo (não pela entidade): pega faces viradas ao contrário,
+          # faces de grupos diferentes e o mesmo objeto do SketchUp visto por caminhos diferentes
+          # (liga pela linha vertical em planta e pela altura em comum: as arestas não precisam ser do mesmo
+          # tamanho, como quando a parte reta desce até o piso e a curva para no rodapé)
+          viz = ligacoes(segs)
           # mesma orientação em cada pedaço ligado: vale a da maioria das faces (as ripas vão para fora)
           comp = {}
           viz.each_key do |r|

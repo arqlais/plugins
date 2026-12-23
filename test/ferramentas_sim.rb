@@ -328,6 +328,56 @@ class TesteFerramentasSim < Minitest::Test
     assert_operator rs.count { |q| q.bounds.center.x / 1.cm > 101 }, :>=, 3, 'tem ripa na curva'
   end
 
+  # ilha em que as partes retas são um grupo e cada canto curvo é OUTRO grupo ao lado (irmãos no modelo)
+  def ilha_em_pedacos
+    g = ilha
+    curvas = g.entities.grep(Sketchup::Face).select { |f| f.normal.z.abs < 0.1 && [f.bounds.max.x - f.bounds.min.x, f.bounds.max.y - f.bounds.min.y].max / 1.cm < 10 }
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].each do |sx, sy|
+      cg = m.entities.add_group
+      cg.name = 'canto'
+      curvas.select { |f| c = f.bounds.center; (c.x / 1.cm - 100) * sx > 0 && (c.y / 1.cm - 50) * sy > 0 }.each do |f|
+        q = f.outer_loop.vertices.map(&:position)
+        nf = cg.entities.add_face(*q)
+        nf.reverse! if nf.normal.dot(f.normal) < 0
+        f.erase!
+      end
+    end
+    g
+  end
+
+  def test_ripado_clicando_na_parte_reta_pega_a_curva_que_esta_em_outro_grupo
+    g = ilha_em_pedacos
+    reta = g.entities.grep(Sketchup::Face).find { |f| f.normal.z.abs < 0.1 && (f.bounds.max.x - f.bounds.min.x) / 1.cm > 100 }
+    ok!(run_kit('ripado', 'pick', 'larg' => 2, 'vao' => 2, 'prof' => 1.5))
+    m.tool.instance_variable_get(:@ao_clicar).call(reta, g.transformation, reta.bounds.center)
+    assert @avisos.last[1]['ok'], @avisos.last[1]['msg']
+    assert_match(/superfície/, @avisos.last[1]['msg'])
+    ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
+    perim = 2 * (160 + 60) + 4 * 8 * 2 * 20 * Math.sin(Math::PI / 32)
+    assert_equal (perim / 4).round, ripas.size
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7, "espaço igual (#{ps.min.round(2)}..#{ps.max.round(2)})"
+  end
+
+  def test_ripado_na_selecao_so_do_grupo_das_retas_tambem_pega_as_curvas_ao_lado
+    g = ilha_em_pedacos
+    sel(g)
+    r = ok!(run_kit('ripado', 'build', 'larg' => 2, 'vao' => 2, 'prof' => 1.5))
+    assert_match(/superfície/, r['msg'])
+    ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7
+  end
+
+  def test_ripado_numa_face_nao_invade_a_vizinha_do_mesmo_plano
+    a = m.entities.add_face(pt(0, 0, 0), pt(100, 0, 0), pt(100, 0, 260), pt(0, 0, 260))
+    m.entities.add_face(pt(100, 0, 0), pt(250, 0, 0), pt(250, 0, 260), pt(100, 0, 260))
+    sel(a)
+    ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    rs = grupos(/Ripado/).flat_map { |gg| gg.definition.entities.grep(Sketchup::ComponentInstance) }
+    assert_operator rs.map { |x| x.bounds.max.x / 1.cm }.max, :<=, 100.1
+  end
+
   def test_ripado_em_paredes_em_l_continua_face_por_face
     a = m.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
     b = m.entities.add_face(pt(300, 0, 0), pt(300, 200, 0), pt(300, 200, 260), pt(300, 0, 260))
