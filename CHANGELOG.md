@@ -1,5 +1,9 @@
 # Novidades da planê.mob
 
+## 1.56.0
+- Ripado: nova opção "do início ao fim" em começar. A primeira ripa encosta no começo da forma e a última no fim; a largura das ripas fica a que você escolheu e só o espaço entre elas se ajusta, o mais perto do que você pediu. A prévia e o resultado mostram o espaço que ficou
+- Ripado em volta fechada (cilindro, ilha): a quantidade de ripas é a que deixa o espaço mais perto do pedido
+
 ## 1.55.4
 - Ripado: clicando numa face da curva (canto arredondado da ilha, cilindro), as ripas fazem a volta inteira: a curva e as partes retas que continuam dela, com o mesmo espaço do começo ao fim. Antes o clique pegava só aquele segmento, mais estreito que a ripa, e dava "nenhuma ripa coube"
 - Ripado: selecionando um grupo com a forma dentro de outro grupo, as faces de dentro também são encontradas

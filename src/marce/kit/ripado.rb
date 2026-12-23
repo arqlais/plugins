@@ -53,6 +53,7 @@ module ArqLais
           fesp = fundo ? B.cm([B.num(p['fundo_esp'], 1.5), 0.1].max) : 0
           # faces de uma mesma superfície curva (cilindro, parede curva em segmentos) viram UMA faixa: as ripas
           # se dividem igualmente pelo comprimento todo, não face por face
+          @vaos = []
           grupos, soltas = faixas(faces)
           plano = grupos.map { |fx| distribuir_na_faixa(fx, larg, vao, recuo, vertical, p['alinhar'].to_s) } +
                   soltas.map { |f, tr| distribuir_na_face(f, tr, larg, vao, recuo, vertical, p['alinhar'].to_s) }
@@ -113,7 +114,7 @@ module ArqLais
           onde = curvas.positive? ? "#{nfaces} face(s), #{curvas} superfície(s) curva(s) com as ripas divididas por igual" : "#{nfaces} face(s)"
           B.ok("Ripado feito: #{total} ripas em #{onde}. Um Ctrl+Z desfaz.",
                'stats' => [['ripas', total.to_s], ['metros de ripa', "#{B.br(B.to_m(comps.sum))} m"],
-                           ["barras de #{B.br(B.to_cm(barra), 0)} cm", barras.to_s], ['área', "#{B.br(area)} m²"]])
+                           ["barras de #{B.br(B.to_cm(barra), 0)} cm", barras.to_s], ['área', "#{B.br(area)} m²"]] + espaco_real(vao))
         end
 
         def distribuir_na_face(face, tr, larg, vao, recuo, vertical, alinhar)
@@ -243,16 +244,16 @@ module ArqLais
           passo = larg + vao
           if vertical
             if fx[:fechada]
-              n = (total / passo).floor
-              meios = n.positive? ? Array.new(n) { |k| (k + 0.5) * total / n } : []
+              # volta fechada: o espaço se ajusta para a última ripa fechar com a primeira (mais perto do pedido)
+              n = [(total / passo).round, 1].max
+              meios = Array.new(n) { |k| (k + 0.5) * total / n }
+              anotar_vao(total / n, larg)
             else
               util = total - 2 * recuo
               return { partes: partes } if util < larg
-              n = ((util - larg) / passo).floor + 1
-              p_ = n > 1 ? (util - larg) / (n - 1) : 0
-              p_ = passo if alinhar == 'inicio'
-              meios = Array.new(n) { |k| recuo + larg / 2.0 + k * p_ }
-              meios = meios.map { |m| m + (util - larg - (n - 1) * p_) / 2.0 } if alinhar != 'inicio' && n == 1
+              ini, p_, n = grade(util, larg, vao, alinhar)
+              anotar_vao(p_, larg)
+              meios = Array.new(n) { |k| recuo + ini + larg / 2.0 + k * p_ }
             end
             meios.each do |m|
               i = (ini_s.rindex { |s0| s0 <= m } || 0)
@@ -274,10 +275,11 @@ module ArqLais
             z0 = zs.min + recuo
             z1 = zs.max - recuo
             return { partes: partes } if z1 - z0 < larg
-            n = ((z1 - z0 - larg) / passo).floor + 1
-            zi = alinhar == 'inicio' ? z0 : z0 + (z1 - z0 - (n - 1) * passo - larg) / 2.0
+            zi, pz, n = grade(z1 - z0, larg, vao, alinhar)
+            zi += z0
+            anotar_vao(pz, larg)
             n.times do |k|
-              zb = zi + k * passo
+              zb = zi + k * pz
               sg.each_with_index do |x, i|
                 bz = zb - x[:fr][:origem].z
                 a0 = x[:a0]
@@ -292,6 +294,35 @@ module ArqLais
           { partes: partes }
         end
 
+        # Onde cada ripa começa num trecho de comprimento util: [início da 1ª, passo, quantidade].
+        # 'ajustar' (do início ao fim): a 1ª ripa encosta no começo e a última no fim; a largura da ripa
+        # fica a escolhida e o espaço muda o mínimo para fechar (o mais perto do pedido)
+        def grade(util, larg, vao, alinhar)
+          return [0.0, larg + vao, 0] if util < larg
+          passo = larg + vao
+          if alinhar == 'ajustar'
+            n = [((util + vao) / passo).round, 1].max
+            n -= 1 while n > 1 && (util - n * larg) / (n - 1) < 0
+            return [(util - larg) / 2.0, passo, 1] if n == 1
+            return [0.0, larg + (util - n * larg) / (n - 1), n]
+          end
+          n = ((util - larg) / passo).floor + 1
+          ini = alinhar == 'inicio' ? 0.0 : (util - (n - 1) * passo - larg) / 2.0
+          [ini, passo, n]
+        end
+
+        # o espaço que ficou de fato (muda quando a distribuição fecha do início ao fim ou na volta inteira)
+        def espaco_real(vao)
+          vs = (@vaos || []).select { |v| v >= 0 }
+          return [] if vs.empty? || vs.all? { |v| (v - vao).abs < 0.005.cm }
+          lo, hi = vs.minmax.map { |v| B.br(B.to_cm(v), 2) }
+          [['espaço entre ripas', lo == hi ? "#{lo} cm" : "#{lo} a #{hi} cm"]]
+        end
+
+        def anotar_vao(passo, larg)
+          (@vaos ||= []) << passo - larg
+        end
+
         # retângulos [x, y, largura, altura] das ripas no plano da face (furos ficam livres)
         def posicoes(contornos, larg, vao, recuo, vertical, alinhar)
           # trabalha em (a, b): a atravessa as ripas, b corre ao longo delas
@@ -301,11 +332,11 @@ module ArqLais
           as = lab[0].map(&:first)
           amin = as.min + recuo
           amax = as.max - recuo
-          passo = larg + vao
           ripas = []
           return ripas if amax - amin < larg
-          n = ((amax - amin - larg) / passo).floor + 1
-          ini = alinhar == 'inicio' ? amin : amin + (amax - amin - (n - 1) * passo - larg) / 2.0
+          ini, passo, n = grade(amax - amin, larg, vao, alinhar)
+          ini += amin
+          anotar_vao(passo, larg)
           eps = [larg * 0.02, 1e-3].max
           n.times do |k|
             a0 = ini + k * passo

@@ -105,6 +105,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
   function prevRipado(p) {
     var W = 300, H = 260, k = 0.5, larg = Math.max(0.5, num(p.larg, 4)), vao = Math.max(0, num(p.vao, 2)), rec = Math.max(0, num(p.recuo, 0)), v = p.sentido !== 'horizontal';
     var A = (v ? W : H) - 2 * rec, passo = larg + vao, n = A >= larg ? Math.floor((A - larg) / passo) + 1 : 0, ini = p.alinhar === 'inicio' ? rec : rec + (A - (n - 1) * passo - larg) / 2;
+    if (p.alinhar === 'ajustar' && A >= larg) { n = Math.max(1, Math.round((A + vao) / passo)); while (n > 1 && (A - n * larg) / (n - 1) < 0) n--; if (n > 1) { passo = larg + (A - n * larg) / (n - 1); ini = rec; } else ini = rec + (A - larg) / 2; }
     var cr = corDe(CORES_RIPA, p.cor_ripa), cf = corDe(CORES_FUNDO, p.cor_fundo);
     var x0 = (300 - W * k) / 2, y0 = 8, g = '<rect x="' + x0 + '" y="' + y0 + '" width="' + W * k + '" height="' + H * k + '" fill="' + (p.fundo ? cf : '#fff') + '" stroke="#c9beb8"/>';
     for (var i = 0; i < Math.min(n, 400); i++) {
@@ -112,7 +113,7 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
       g += v ? '<rect x="' + (x0 + a * k).toFixed(2) + '" y="' + (y0 + rec * k) + '" width="' + (larg * k).toFixed(2) + '" height="' + (H - 2 * rec) * k + '" fill="' + cr + '" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>'
         : '<rect x="' + (x0 + rec * k) + '" y="' + (y0 + H * k - (a + larg) * k).toFixed(2) + '" width="' + (W - 2 * rec) * k + '" height="' + (larg * k).toFixed(2) + '" fill="' + cr + '" stroke="rgba(0,0,0,.12)" stroke-width=".3"/>';
     }
-    return '<svg viewBox="0 0 300 146">' + g + '</svg><span class="leg">parede de 3,00 × 2,60 m · ' + n + ' ripas</span>';
+    return '<svg viewBox="0 0 300 146">' + g + '</svg><span class="leg">parede de 3,00 × 2,60 m · ' + n + ' ripas' + (p.alinhar === 'ajustar' && n > 1 ? ' · espaço ' + String(Math.round((passo - larg) * 100) / 100).replace('.', ',') + ' cm' : '') + '</span>';
   }
 
   function arco(cx, cy, r, a0, a1, n) { var o = []; for (var i = 0; i <= n; i++) { var t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } return o; }
@@ -332,7 +333,8 @@ html{background:var(--fundo);height:auto}body{overflow:auto;padding:16px;height:
           { t: 'cor', k: 'cor_ripa', rot: 'cor da ripa', d: 'freijo', ops: CORES_RIPA }] },
         { h: 'prévia', prev: prevRipado },
         { h: 'acabamento', campos: [
-          { t: 'pil', k: 'alinhar', rot: 'começar', d: 'centro', ops: [['centro', 'centralizado'], ['inicio', 'do canto']] },
+          { t: 'pil', k: 'alinhar', rot: 'começar', d: 'centro', ops: [['centro', 'centralizado'], ['inicio', 'do canto'], ['ajustar', 'do início ao fim']] },
+          { t: 'html', html: function (p) { return p.alinhar === 'ajustar' ? '<p class="ajuda" style="margin:0 0 8px">A primeira ripa encosta no começo e a última no fim. A largura das ripas fica a que você escolheu; o espaço muda um pouquinho para fechar certinho, o mais perto do que você pediu.</p>' : ''; } },
           { t: 'num', k: 'recuo', rot: 'recuo das bordas', un: CM, d: 0, passo: 0.5, chips: [0, 2, 5, 10] },
           { t: 'chave', k: 'fundo', rot: 'painel de fundo atrás das ripas', d: false },
           { t: 'num', k: 'fundo_esp', rot: 'espessura do fundo', un: CM, d: 1.5, passo: 0.5, se: function (p) { return p.fundo; } },

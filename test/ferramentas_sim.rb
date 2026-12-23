@@ -166,7 +166,7 @@ class TesteFerramentasSim < Minitest::Test
       assert_equal 1, g.size, "#{n} segmentos: um ripado só para a superfície inteira"
       ang = centros_angulares(g[0])
       # perímetro do polígono (≈ 942 cm), passo 6 cm → 156 ou 157 ripas, todas com o mesmo espaço
-      assert_equal (2 * n * 150 * Math.sin(Math::PI / n) / 6).floor, ang.size, "#{n} segmentos"
+      assert_equal (2 * n * 150 * Math.sin(Math::PI / n) / 6).round, ang.size, "#{n} segmentos"
       difs = ang.each_cons(2).map { |a, b| b - a } << (ang[0] + 2 * Math::PI - ang[-1])
       assert_operator difs.max - difs.min, :<, 0.004, "#{n} segmentos: espaço igual entre as ripas (#{difs.min.round(4)}..#{difs.max.round(4)} rad)"
       # todas de pé, inteiras na altura
@@ -223,7 +223,7 @@ class TesteFerramentasSim < Minitest::Test
     assert_equal 1, rg.size
     ripas = ripas_de_pe(rg[0])
     perim = 2 * (160 + 60) + 4 * 8 * 2 * 20 * Math.sin(Math::PI / 32)
-    assert_equal (perim / 6).floor, ripas.size, 'a volta inteira, retas e curvas'
+    assert_equal (perim / 6).round, ripas.size, 'a volta inteira, retas e curvas'
     ps = passos_na_volta(ripas)
     assert_operator ps.max - ps.min, :<, 0.7, "espaço igual na reta e na curva (#{ps.min.round(2)}..#{ps.max.round(2)} cm)"
     # tem ripa em cada canto arredondado
@@ -242,6 +242,24 @@ class TesteFerramentasSim < Minitest::Test
     ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
     ps = passos_na_volta(ripas)
     assert_operator ps.max - ps.min, :<, 0.7
+  end
+
+  def test_ripado_do_inicio_ao_fim_ajusta_so_o_espaco
+    # parede de 100 cm, ripa 4 + espaço 2 → 17 ripas com espaço 2 cm fecha em 100 (17·4 + 16·2 = 100)
+    # parede de 103 cm: o mais perto é 18 ripas com espaço 1,82 cm (ripa continua 4 cm)
+    [[100, 17, 2.0], [103, 18, 31.0 / 17]].each do |w, n, vao|
+      Sketchup.reset_model!
+      f = m.entities.add_face(pt(0, 0, 0), pt(w, 0, 0), pt(w, 0, 260), pt(0, 0, 260))
+      sel(f)
+      r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2, 'alinhar' => 'ajustar'))
+      rs = grupos(/Ripado/)[0].definition.entities.grep(Sketchup::ComponentInstance).sort_by { |x| x.bounds.min.x }
+      assert_equal n, rs.size, "parede de #{w}"
+      assert_in_delta 0, rs.first.bounds.min.x / 1.cm, 0.01, 'a primeira encosta no começo'
+      assert_in_delta w, rs.last.bounds.max.x / 1.cm, 0.01, 'a última encosta no fim'
+      rs.each { |x| assert_in_delta 4, (x.bounds.max.x - x.bounds.min.x) / 1.cm, 0.01, 'largura da ripa não muda' }
+      rs.each_cons(2) { |a, b| assert_in_delta vao, (b.bounds.min.x - a.bounds.max.x) / 1.cm, 0.01 }
+      assert(r['stats'].any? { |k, _| k == 'espaço entre ripas' }) if vao != 2.0
+    end
   end
 
   def test_ripado_em_paredes_em_l_continua_face_por_face
