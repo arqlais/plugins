@@ -17,7 +17,7 @@ module ArqLais
         def handle(acao, p)
           case acao
           when 'build'
-            faces = B.faces_selecionadas
+            faces = faces_da_selecao
             return B.erro('Selecione a face (parede, forro, porta) onde vai o ripado, ou use "clicar na face".') if faces.empty?
             fazer(faces, p)
           when 'pick'
@@ -25,7 +25,8 @@ module ArqLais
               Pickers::FacePicker.new('Ripado: clique na face onde vão as ripas') do |face, tr, _pt|
                 Sketchup.active_model.select_tool(nil)
                 res = begin
-                  fazer([[face, tr]], p)
+                  # a face clicada leva junto a superfície curva inteira (o segmento sozinho é mais estreito que a ripa)
+                  fazer(superficie(face, tr), p)
                 rescue StandardError => e
                   B.erro("Não foi possível: #{e.message}")
                 end
@@ -119,6 +120,53 @@ module ArqLais
           fr = G.referencial(face, tr)
           fora, furos = G.contornos_2d(face, tr, fr)
           { fr: fr, fora: fora, furos: furos, ripas: posicoes([fora] + furos, larg, vao, recuo, vertical, alinhar) }
+        end
+
+        # faces da seleção; um grupo com a forma dentro de outro grupo (ou componente) também vale
+        def faces_da_selecao
+          faces = B.faces_selecionadas
+          return faces unless faces.empty?
+          fila = B.selecao.to_a.select { |e| B.instancia?(e) }.map { |e| [e, e.transformation] }
+          3.times do
+            prox = []
+            fila.each do |inst, tr|
+              B.entidades_de(inst).each do |e|
+                if e.is_a?(Sketchup::Face)
+                  faces << [e, tr]
+                elsif B.instancia?(e)
+                  prox << [e, tr * e.transformation]
+                end
+              end
+            end
+            break unless faces.empty?
+            fila = prox
+          end
+          faces
+        end
+
+        # a face clicada e as vizinhas de pé ligadas por aresta vertical com pouca dobra (a curva toda e as
+        # partes retas que continuam dela); canto vivo de 90° para a busca
+        def superficie(face, tr)
+          fr = G.referencial(face, tr)
+          return [[face, tr]] if fr[:n].z.abs > 0.05
+          vistos = { face => true }
+          fila = [face]
+          until fila.empty?
+            f = fila.shift
+            nf = f.normal.transform(tr).normalize
+            f.edges.each do |e|
+              next unless e.line[1].transform(tr).normalize.z.abs > 0.99
+              e.faces.each do |o|
+                next if vistos[o]
+                no = o.normal.transform(tr).normalize
+                next if no.z.abs > 0.05 || nf.dot(no) < DOBRA_MAX
+                vistos[o] = true
+                fila << o
+              end
+            end
+            break if vistos.size > 2000
+          end
+          vistos.keys.map { |f| [f, tr] }
         end
 
         # ---- superfície curva em segmentos ----

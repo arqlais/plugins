@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.55.4",
+    "notas": [
+      "Ripado: clicando numa face da curva (canto arredondado da ilha, cilindro), as ripas fazem a volta inteira: a curva e as partes retas que continuam dela, com o mesmo espaço do começo ao fim. Antes o clique pegava só aquele segmento, mais estreito que a ripa, e dava \"nenhuma ripa coube\"",
+      "Ripado: selecionando um grupo com a forma dentro de outro grupo, as faces de dentro também são encontradas"
+    ]
+  },
+  {
     "versao": "1.55.3",
     "notas": [
       "Ripado em superfície curva (cilindro, ilha com canto arredondado, parede curva): as faces da curva viram uma faixa só e as ripas se dividem igualmente pelo comprimento todo, com qualquer número de segmentos. Antes cada segmento recebia as suas ripas, que saíam amontoadas, com vãos diferentes, ou nem cabiam nos segmentos estreitos. Ripas deitadas dão a volta inteira na mesma altura"

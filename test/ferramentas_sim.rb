@@ -184,6 +184,66 @@ class TesteFerramentasSim < Minitest::Test
     zs.tally.each_value { |c| assert_equal 52, c }
   end
 
+  # ilha 200 x 100 cm, 90 cm de altura, com os 4 cantos arredondados R20 (8 segmentos cada), num grupo
+  def ilha(ents = m.entities)
+    g = ents.add_group
+    cs = [[180, 80, 0], [20, 80, 90], [20, 20, 180], [180, 20, 270]]
+    contorno = cs.flat_map { |cx, cy, a0| (0..8).map { |i| a = (a0 + 90.0 * i / 8) * Math::PI / 180; [cx + 20 * Math.cos(a), cy + 20 * Math.sin(a)] } }
+    contorno = contorno.each_with_object([]) { |q, acc| acc << q unless acc.last && (acc.last[0] - q[0]).abs < 1e-6 && (acc.last[1] - q[1]).abs < 1e-6 }
+    n = contorno.size
+    n.times do |i|
+      p1 = contorno[i]
+      p2 = contorno[(i + 1) % n]
+      f = g.entities.add_face(pt(p1[0], p1[1], 0), pt(p2[0], p2[1], 0), pt(p2[0], p2[1], 90), pt(p1[0], p1[1], 90))
+      f.reverse! if f.normal.dot(Geom::Vector3d.new((p1[0] + p2[0]) / 2 - 100, (p1[1] + p2[1]) / 2 - 50, 0)) < 0
+    end
+    topo = g.entities.add_face(*contorno.map { |x, y| pt(x, y, 90) })
+    topo.reverse! if topo.normal.z < 0
+    g
+  end
+
+  def ripas_de_pe(g)
+    g.definition.entities.grep(Sketchup::ComponentInstance).reject { |x| x.name == 'Fundo' }.select { |x| (x.bounds.max.z - x.bounds.min.z) > 50.cm }
+  end
+
+  def passos_na_volta(ripas)
+    cs = ripas.map { |x| c = x.bounds.center; [c.x / 1.cm, c.y / 1.cm] }.sort_by { |x, y| Math.atan2(y - 50, x - 100) }
+    cs.each_with_index.map { |q, i| r = cs[(i + 1) % cs.size]; Math.hypot(r[0] - q[0], r[1] - q[1]) }
+  end
+
+  def test_ripado_clicando_num_segmento_da_curva_da_ilha_faz_a_volta_inteira
+    g = ilha
+    seg = g.entities.grep(Sketchup::Face).find { |f| c = f.bounds.center; f.normal.z.abs < 0.1 && c.x / 1.cm > 190 && c.y / 1.cm > 85 }
+    assert seg, 'segmento do canto'
+    assert_operator seg.bounds.diagonal, :>, 0
+    ok!(run_kit('ripado', 'pick', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    m.tool.instance_variable_get(:@ao_clicar).call(seg, g.transformation, seg.bounds.center)
+    assert @avisos.last[1]['ok'], @avisos.last[1]['msg']
+    rg = grupos(/Ripado/)
+    assert_equal 1, rg.size
+    ripas = ripas_de_pe(rg[0])
+    perim = 2 * (160 + 60) + 4 * 8 * 2 * 20 * Math.sin(Math::PI / 32)
+    assert_equal (perim / 6).floor, ripas.size, 'a volta inteira, retas e curvas'
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7, "espaço igual na reta e na curva (#{ps.min.round(2)}..#{ps.max.round(2)} cm)"
+    # tem ripa em cada canto arredondado
+    [[200, 100], [0, 100], [0, 0], [200, 0]].each do |cx, cy|
+      perto = ripas.count { |x| c = x.bounds.center; Math.hypot(c.x / 1.cm - (cx == 0 ? 6 : 194), c.y / 1.cm - (cy == 0 ? 6 : 94)) < 12 }
+      assert_operator perto, :>=, 3, "ripas no canto #{cx},#{cy}"
+    end
+  end
+
+  def test_ripado_na_ilha_selecionada_como_grupo_dentro_de_grupo
+    fora = m.entities.add_group
+    ilha(fora.entities)
+    sel(fora)
+    r = ok!(run_kit('ripado', 'build', 'larg' => 4, 'vao' => 2, 'prof' => 2))
+    assert_match(/superfície/, r['msg'])
+    ripas = grupos(/Ripado/).flat_map { |gg| ripas_de_pe(gg) }
+    ps = passos_na_volta(ripas)
+    assert_operator ps.max - ps.min, :<, 0.7
+  end
+
   def test_ripado_em_paredes_em_l_continua_face_por_face
     a = m.entities.add_face(pt(0, 0, 0), pt(300, 0, 0), pt(300, 0, 260), pt(0, 0, 260))
     b = m.entities.add_face(pt(300, 0, 0), pt(300, 200, 0), pt(300, 200, 260), pt(300, 0, 260))
